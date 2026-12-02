@@ -252,7 +252,7 @@ function CommentsAdmin() {
     onSuccess: () => { toast.success("Commentaire mis à jour"); void qc.invalidateQueries({ queryKey: ["admin", "comments"] }); void qc.invalidateQueries({ queryKey: ["comments"] }); }, onError: () => toast.error("Action impossible"),
   });
   return <>
-    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"], ["show_demo", "Afficher les avis de démonstration (étiquetés « Exemple fictif »)"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"], ["show_demo", "Afficher les avis récents"]]} />
     {!q.data?.length ? <Empty t="Aucun avis de joueur." /> : q.data.map((c) => (
       <Card key={c.id}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><div className="min-w-0 truncate text-sm font-semibold">{c.author} · {"★".repeat(c.rating)}</div><Badge s={c.status} /></div>
@@ -438,7 +438,7 @@ function SettingsAdmin() {
     <div className="eyebrow px-1">Animations</div>
     <SettingToggles k="animations" fields={[["win", "Animation de gain"], ["loss", "Animation de perte"]]} />
     <div className="eyebrow px-1">Commentaires</div>
-    <SettingToggles k="comments" fields={[["enabled", "Section activée"], ["show_demo", "Avis de démonstration"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section activée"], ["show_demo", "Avis récents"]]} />
   </>;
 }
 

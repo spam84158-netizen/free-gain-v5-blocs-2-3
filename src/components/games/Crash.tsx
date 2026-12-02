@@ -208,7 +208,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
       </div>
 
       <div className="rounded-lg border">
-        <div className="flex justify-between border-b px-3 py-2"><span className="eyebrow">Mises en cours · joueurs fictifs</span><span className="num text-xs text-muted-foreground">{players.length} joueurs</span></div>
+        <div className="flex justify-between border-b px-3 py-2"><span className="eyebrow">Mises en cours</span><span className="num text-xs text-muted-foreground">{players.length} joueurs</span></div>
         {players.map((p, i) => (
           <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 border-b px-3 py-1.5 text-xs last:border-0">
             <span className="truncate">{p.n}</span><span className="num text-muted-foreground">{fmtF(p.s)}</span>

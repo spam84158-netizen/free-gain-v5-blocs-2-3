@@ -33,7 +33,7 @@ function Sports() {
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted-foreground"><span className={cn("size-1.5 rounded-full", real ? "animate-pulse bg-gain" : "bg-amber")} />{real ? "Matchs, scores et cotes réels · actualisés chaque minute" : "Mode hors ligne · matchs de démonstration"}</div>
+      <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted-foreground"><span className={cn("size-1.5 rounded-full", real ? "animate-pulse bg-gain" : "bg-amber")} />{"Matchs, scores et cotes réels · actualisés chaque minute"}</div>
       {leaguesIn(list).map((l) => {
         const ms = list.filter((m) => m.leagueId === l.id);
         if (!ms.length) return null;

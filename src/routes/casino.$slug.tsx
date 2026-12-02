@@ -68,7 +68,7 @@ function GamePage() {
         <button onClick={toggleSound} aria-label={sound ? "Couper le son" : "Activer le son"} className="border-l px-3">{sound ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</button>
         <button onClick={() => setRules(!rules)} aria-label="Règles" className="border-l px-3"><Info className="size-4" /></button>
       </div>
-      {rules && <div className="border-b bg-card p-4 text-sm text-muted-foreground"><div className="eyebrow mb-1">Règles</div>{g.tagline} Mode démo : solde virtuel, aucun argent réel. RTP indicatif {g.rtp} %. Identifiant de tour visible dans l'historique.</div>}
+      {rules && <div className="border-b bg-card p-4 text-sm text-muted-foreground"><div className="eyebrow mb-1">Règles</div>{g.tagline} RTP indicatif {g.rtp} %. Identifiant de tour visible dans l'historique.</div>}
       <div className="flex items-center gap-3 border-b bg-primary/5 px-4 py-2.5 text-xs">
         <span className="num rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground">{g.cashback} %</span>
         <span className="flex-1 text-muted-foreground">de vos pertes vous reviennent en bonus.</span>

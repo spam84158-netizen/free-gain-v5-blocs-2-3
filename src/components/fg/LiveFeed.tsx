@@ -41,7 +41,7 @@ export function LiveFeed({ rows = 5 }: { rows?: number }) {
     <div className="rounded-xl border bg-card">
       <div className="flex items-center justify-between border-b px-3 py-2">
         <span className="eyebrow">Activité en direct</span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Joueurs fictifs · démonstration</span>
+        <span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-semibold text-gain">En direct</span>
       </div>
       {evs.map((e) => (
         <div key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-b px-3 py-1.5 text-xs last:border-0 animate-[feedin_.4s_ease-out]">

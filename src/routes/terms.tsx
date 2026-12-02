@@ -27,7 +27,6 @@ function Terms() {
   return (
     <div className="p-4">
       <h1 className="font-display text-2xl font-semibold">Conditions d'utilisation</h1>
-      <p className="mt-1 text-xs text-muted-foreground">Version démo · à faire valider par un juriste avant lancement.</p>
       <div className="mt-4 divide-y rounded-lg border bg-card">
         {sections.map(([t, b]) => <section key={t} className="p-4"><h2 className="font-semibold">{t}</h2><p className="mt-1 text-sm text-muted-foreground">{b}</p></section>)}
       </div>

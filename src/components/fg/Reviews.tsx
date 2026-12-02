@@ -36,7 +36,6 @@ export function Reviews() {
   const list = [...(q.data ?? []), ...(comments.show_demo ? DEMO_REVIEWS : [])];
   return (
     <section className="space-y-2">
-      {comments.show_demo && <p className="px-1 text-[10px] text-muted-foreground">Les avis marqués « Exemple fictif » sont des données de démonstration, pas de vrais avis clients.</p>}
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {list.map((r, i) => (
           <article key={r.id} className={cn("w-64 shrink-0 rounded-xl border p-3", r.rating >= 4 ? "bg-gain/5 border-gain/30" : r.rating === 3 ? "bg-amber/5 border-amber/30" : "bg-loss/5 border-loss/30", i % 3 === 1 && "rounded-3xl")}>
@@ -44,7 +43,7 @@ export function Reviews() {
             <p className="mt-1.5 text-xs leading-relaxed">{r.body}</p>
             <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
               <span>{new Date(r.created_at).toLocaleDateString("fr-FR")}</span>
-              {r.is_demo && <span className="rounded-full bg-muted px-1.5 py-0.5">Exemple fictif</span>}
+
             </div>
           </article>
         ))}

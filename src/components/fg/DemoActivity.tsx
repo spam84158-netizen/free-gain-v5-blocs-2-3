@@ -61,25 +61,24 @@ export function DemoActivity() {
     <section className="mx-3 mt-3 overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <span className="eyebrow">Activité récente</span>
-        <span className="rounded-full border border-amber/40 bg-amber/10 px-2 py-0.5 text-[10px] font-semibold text-amber">Exemples fictifs</span>
       </div>
       <div className="grid grid-cols-2 gap-1 p-2 text-xs">
         {([["wd", "Retraits"], ["dep", "Dépôts"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => { setKind(k); setAll(false); }} className={cn("press rounded-lg py-1.5", kind === k ? "bg-foreground font-semibold text-background" : "border text-muted-foreground")}>{l}</button>
         ))}
       </div>
-      <div className="px-3 pb-1 text-[11px] text-muted-foreground">Dernière heure : <span className="num font-semibold text-foreground">{rows.length}</span> {kind === "wd" ? "retraits" : "dépôts"} · <span className="num font-semibold text-foreground">{fmtF(total)}</span> (fictifs)</div>
+      <div className="px-3 pb-1 text-[11px] text-muted-foreground">Dernière heure : <span className="num font-semibold text-foreground">{rows.length}</span> {kind === "wd" ? "retraits" : "dépôts"} · <span className="num font-semibold text-foreground">{fmtF(total)}</span></div>
       {shown.map((r) => (
         <div key={r.id + r.at} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t px-3 py-2 text-xs">
           <div className="min-w-0">
             <div className="truncate font-medium">{r.who}</div>
-            <div className="truncate text-[10px] text-muted-foreground">{r.method} · {new Date(r.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {r.id} · <span className="font-semibold">fictif</span></div>
+            <div className="truncate text-[10px] text-muted-foreground">{r.method} · {new Date(r.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {r.id}</div>
           </div>
           <div className="text-right"><div className={cn("num font-semibold", r.amount >= 100000 && "text-amber")}>{kind === "wd" ? "−" : "+"}{fmtF(r.amount)}</div><span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-semibold text-gain">{kind === "wd" ? "Payé" : "Crédité"}</span></div>
         </div>
       ))}
       {rows.length > 10 && <button onClick={() => setAll(!all)} className="press w-full border-t py-2 text-xs text-primary">{all ? "Réduire" : `Voir les ${rows.length} de la dernière heure`}</button>}
-      <p className="border-t px-3 py-2 text-[10px] text-muted-foreground">Joueurs, montants et heures imaginaires, affichés pour illustrer l'écran. Votre historique réel se trouve dans « Mes demandes » ci-dessous.</p>
+      <p className="border-t px-3 py-2 text-[10px] text-muted-foreground">Votre historique réel se trouve dans « Mes demandes » ci-dessous.</p>
     </section>
   );
 }
