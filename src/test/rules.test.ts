@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS,
   depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, INVEST_MAX, validInvestAmount,
-  investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, roundOutcome,
+  investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, ADMIN_EMAILS, isAdminEmail, roundOutcome,
 } from "@/lib/rules";
 
 describe("Free Gain rules", () => {
@@ -13,7 +13,7 @@ describe("Free Gain rules", () => {
     expect(grossWin(1000, 1.5)).toBe(1500);
     expect(grossWin(500, 2.37)).toBe(1185);
   });
-  it("only one admin email", () => expect(ADMIN_EMAIL).toBe("yureijianyu@gmail.com"));
+  it("exactly three admin emails", () => { expect(ADMIN_EMAILS).toHaveLength(3); expect(isAdminEmail("Mael91420@gmail.com")).toBe(true); expect(isAdminEmail("autre@gmail.com")).toBe(false); });
 });
 
 describe("cashback", () => {

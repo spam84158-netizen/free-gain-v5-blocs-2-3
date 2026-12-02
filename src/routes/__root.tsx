@@ -16,6 +16,7 @@ import { AuthProvider } from "../lib/auth";
 import { AppShell } from "../components/fg/AppShell";
 import { LoginGate } from "../components/fg/LoginGate";
 import { NoticeBar } from "../components/fg/NoticeBar";
+import { AccountScope } from "../components/fg/AccountScope";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -135,7 +136,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <StoreProvider>
         <AuthProvider>
-          <NoticeBar /><LoginGate><AppShell>
+          <NoticeBar /><AccountScope /><LoginGate><AppShell>
             <Outlet />
           </AppShell></LoginGate>
           <LaunchScreen />

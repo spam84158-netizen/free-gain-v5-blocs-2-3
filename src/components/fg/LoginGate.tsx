@@ -2,8 +2,10 @@ import { useEffect, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 
+// Pages visibles sans compte : connexion, réinitialisation du mot de passe, conditions, FAQ.
 const OPEN = ["/login", "/reset-password", "/terms", "/faq"];
 
+/** Le site entier demande d'abord une connexion. Un visiteur non connecté est envoyé sur /login. */
 export function LoginGate({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { session, ready } = useAuth();

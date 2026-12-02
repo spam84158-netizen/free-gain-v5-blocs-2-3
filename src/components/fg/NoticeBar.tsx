@@ -1,3 +1,4 @@
+/** Bandeau défilant affiché tout en haut de chaque page. */
 export function NoticeBar() {
   const msg = "Ce site n'est pas fait pour blanchir de l'argent — toute opération suspecte est refusée et peut être signalée aux autorités.";
   return (

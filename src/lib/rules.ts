@@ -5,7 +5,9 @@ export const MIN_WITHDRAW = 5000;
 /** Withdrawals at or above this amount require an explicit confirmation step. */
 export const CONFIRM_WITHDRAW_ABOVE = 6000;
 /** The only administrator account; enforced server-side by public.is_admin(). */
+export const ADMIN_EMAILS = ["mael91420@gmail.com", "spam84158@gmail.com", "yureijianyu@gmail.com"] as const;
 export const ADMIN_EMAIL = "yureijianyu@gmail.com";
+export const isAdminEmail = (e?: string | null) => !!e && (ADMIN_EMAILS as readonly string[]).includes(e.toLowerCase());
 /** Daily login bonus, claimable once per calendar day (enforced server-side by claim_daily). */
 export const DAILY_BONUS = 500;
 /** First deposit of at least MIN_DEPOSIT credits this welcome bonus (enforced by admin_review). */

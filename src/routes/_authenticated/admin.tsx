@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ADMIN_EMAIL, investAvailable, DEFAULT_FEES, type FeesConfig } from "@/lib/rules";
+import { ADMIN_EMAIL, isAdminEmail, investAvailable, DEFAULT_FEES, type FeesConfig } from "@/lib/rules";
 import { games } from "@/lib/games";
 import { DEFAULT_SETTINGS, NETWORKS, settingsQuery, type NetworkId, type Settings } from "@/lib/settings";
 import { PayLogo } from "@/components/fg/PayLogo";
@@ -43,12 +43,12 @@ function Admin() {
   const [tab, setTab] = useState<Tab>("dash");
   if (!ready || !profile) return <div className="p-8 text-center text-sm text-muted-foreground">Chargement…</div>;
   // The server (public.is_admin) is the real gate; this only hides the screen.
-  if (!isAdmin || session?.user.email?.toLowerCase() !== ADMIN_EMAIL) return <div className="p-8 text-center text-sm">Accès réservé à l'administrateur. <Link to="/" className="text-primary underline">Accueil</Link></div>;
+  if (!isAdmin || !isAdminEmail(session?.user.email)) return <div className="p-8 text-center text-sm">Accès réservé à l'administrateur. <Link to="/" className="text-primary underline">Accueil</Link></div>;
   return (
     <div className="pb-6">
       <div className="bg-hero m-3 flex items-center gap-3 rounded-2xl border p-4 shadow-card">
         <span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><Crown className="size-5" /></span>
-        <div className="min-w-0"><div className="eyebrow">Administration privée</div><div className="truncate font-display text-lg font-semibold">{ADMIN_EMAIL}</div></div>
+        <div className="min-w-0"><div className="eyebrow">Administration privée</div><div className="truncate font-display text-lg font-semibold">{session?.user.email}</div></div>
       </div>
       <div className="mx-3 flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 no-scrollbar">
         {tabs.map(([k, l, I]) => <button key={k} onClick={() => setTab(k)} className={cn("press flex min-w-[4.6rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[10px]", tab === k ? "bg-grad-primary font-bold" : "text-muted-foreground")}><I className="size-4" />{l}</button>)}
@@ -543,7 +543,7 @@ function SecurityInfo() {
   return <Card className="space-y-1 text-xs">
     <div className="font-semibold">Contrôles actifs</div>
     <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
-      <li>Administrateur unique ({ADMIN_EMAIL}) vérifié côté serveur, email confirmé requis.</li>
+      <li>Trois administrateurs autorisés, vérifiés côté serveur (e-mail confirmé requis).</li>
       <li>Chaque dépôt ne peut être crédité qu'une seule fois.</li>
       <li>Après une tentative de plus de 3 000 F, tous les retraits sont bloqués jusqu’à validation de l’identité, même les petits montants.</li>
       <li>Journal d'activité sans modification ni suppression possible.</li>

@@ -26,10 +26,10 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
     try {
       if (offline) throw new Error("offline");
       const { text } = await askAssistant({ data: { messages: next.slice(1) } });
-      setMsgs([...next, { role: "assistant", content: text || localAnswer(q) }]);
+      setMsgs([...next, { role: "assistant", content: text || localAnswer(q, [...msgs].reverse().find((m) => m.role === "assistant")?.content) }]);
     } catch {
       setOffline(true);
-      setMsgs([...next, { role: "assistant", content: localAnswer(q) }]);
+      setMsgs([...next, { role: "assistant", content: localAnswer(q, [...msgs].reverse().find((m) => m.role === "assistant")?.content) }]);
     } finally { setBusy(false); ta.current?.focus(); }
   };
 

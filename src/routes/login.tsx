@@ -44,7 +44,21 @@ function Login() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [autoCode, setAutoCode] = useState("");
 
-  useEffect(() => { if (session) nav({ to: "/" }); }, [session, nav]);
+  useEffect(() => {
+    if (!session) return;
+    const p = localStorage.getItem("fg-pending-phone");
+    if (!p) { nav({ to: "/" }); return; }
+    void supabase.rpc("claim_phone", { _phone: p }).then(async ({ error }) => {
+      localStorage.removeItem("fg-pending-phone");
+      if (error) {
+        toast.error(/phone_taken/.test(error.message) ? "Ce numéro est déjà utilisé par un autre compte." : /phone_mismatch/.test(error.message) ? "Ce compte est lié à un autre numéro de téléphone." : "Numéro refusé, réessayez.");
+        await supabase.auth.signOut();
+        setGateStep("phone");
+        return;
+      }
+      nav({ to: "/" });
+    });
+  }, [session, nav]);
 
   useEffect(() => {
     if (gateStep !== "code") return;
@@ -60,6 +74,7 @@ function Login() {
       return;
     }
     setPhoneNumber(digits);
+    try { localStorage.setItem("fg-pending-phone", digits); } catch { /* ignore */ }
     setAutoCode(String(Math.floor(100000 + Math.random() * 900000)));
     setGateStep("code");
   };

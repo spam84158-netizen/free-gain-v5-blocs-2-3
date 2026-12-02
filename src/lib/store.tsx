@@ -7,7 +7,7 @@ export type Tx = { id: string; kind: "deposit" | "withdraw" | "bet" | "win" | "b
 export type User = { phone: string; name: string; code: string };
 
 type State = { user: User | null; balance: number; bonus: number; battery: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: "dark" | "light"; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };
-const initial: State = { user: null, balance: 0, bonus: 0, battery: 1200, slip: [], bets: [], txs: [], theme: "dark", hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, wagered: 0, fx: null };
+const initial: State = { user: null, balance: 0, bonus: 0, battery: 0, slip: [], bets: [], txs: [], theme: "dark", hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, wagered: 0, fx: null };
 const KEY = "freegain:v1";
 
 type Ctx = State & {
@@ -55,13 +55,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     debit: (amount, label, kind = "game") => {
       if (amount <= 0 || amount > s.balance) return false;
       if (kind === "game" || kind === "bet") sfx("play");
-      setS((x) => ({ ...x, balance: x.balance - amount, wagered: x.wagered + (kind === "game" || kind === "bet" ? amount : 0), txs: [tx(kind, label, -amount), ...x.txs].slice(0, 200) }));
+      setS((x) => ({ ...x, balance: x.balance - amount, battery: kind === "game" || kind === "bet" ? Math.max(0, Math.min(100, x.battery) - 3) : Math.min(100, x.battery), wagered: x.wagered + (kind === "game" || kind === "bet" ? amount : 0), txs: [tx(kind, label, -amount), ...x.txs].slice(0, 200) }));
       return true;
     },
     credit: (amount, label, kind = "win") => {
       if (amount <= 0) return;
       if (kind === "win") sfx("win");
-      setS((x) => ({ ...x, balance: x.balance + amount, battery: x.battery + Math.round(amount * 0.002), spins: x.spins + (kind === "deposit" && amount >= 2000 ? 1 : 0), deposited: x.deposited + (kind === "deposit" ? amount : 0), fx: kind === "win" ? { id: Date.now(), kind: "win", amount } : x.fx, txs: [tx(kind, label, amount), ...x.txs].slice(0, 200) }));
+      setS((x) => ({ ...x, balance: x.balance + amount, battery: kind === "deposit" && amount >= 500 ? 100 : Math.min(100, x.battery), spins: x.spins + (kind === "deposit" && amount >= 2000 ? 1 : 0), deposited: x.deposited + (kind === "deposit" ? amount : 0), fx: kind === "win" ? { id: Date.now(), kind: "win", amount } : x.fx, txs: [tx(kind, label, amount), ...x.txs].slice(0, 200) }));
     },
     placeBet: (stake, type) => {
       if (!s.slip.length || stake < 100 || stake > s.balance) return null;

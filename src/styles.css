@@ -281,3 +281,8 @@ input, button, select, textarea { touch-action: manipulation; }
 
 /* Safe area pour les modals fullscreen (PayFlow) */
 .fixed.inset-0 { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* fg-compact : site plus petit, jamais plus large que l'écran */
+html { font-size: 14px; }
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, svg, canvas { max-width: 100%; }

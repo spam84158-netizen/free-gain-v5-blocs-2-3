@@ -45,7 +45,8 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
   const [proof, setProof] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const waveCheckout = useServerFn(startWaveCheckout);
-  useEffect(() => { setBook(readBook()); setMe(localStorage.getItem(ME) ?? ""); }, []);
+  // Numéros non mémorisés : on saisit le numéro à chaque opération.
+  useEffect(() => { setBook([]); setMe(""); }, []);
 
   const acc = net ? settings.accounts[net] : null;
   const netName = NETWORKS.find((n) => n.id === net)?.name ?? "";
@@ -94,8 +95,8 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
       const r = await waveCheckout({ data: { amount: amt, phone: who.phone, origin: window.location.origin } });
       if (r.url) { window.location.href = r.url; return; }
       if (r.error === "not_configured") { if (acc?.number) setStep("pay"); else toast.error("Paiement Wave pas encore activé."); }
-      else toast.error("Wave est indisponible pour le moment, réessayez.");
-    } catch { toast.error("Wave est indisponible pour le moment, réessayez."); }
+      else if (acc?.number) setStep("pay"); else toast.error("Wave est indisponible pour le moment, réessayez.");
+    } catch { if (acc?.number) setStep("pay"); else toast.error("Wave est indisponible pour le moment, réessayez."); }
     setBusy(false);
   };
 

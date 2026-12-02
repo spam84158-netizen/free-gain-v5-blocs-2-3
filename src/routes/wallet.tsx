@@ -60,7 +60,7 @@ function Wallet() {
   return (
     <div>
       <section className="bg-hero m-3 overflow-hidden rounded-2xl border shadow-card rise">
-        <div className="border-b p-4"><div className="eyebrow">Solde total</div><Amount value={balance + bonus + battery} className="font-display text-3xl font-bold" /></div>
+        <div className="border-b p-4"><div className="eyebrow">Solde total</div><Amount value={balance + bonus} className="font-display text-3xl font-bold" /></div>
         <div className="grid grid-cols-3 divide-x text-center">
           {[["Disponible", balance - locked, ""], ["Bloqué", locked, "text-amber"], ["Bonus", bonus, "text-primary"]].map(([k, v, c]) => (
             <div key={k as string} className="min-w-0 p-3"><div className="eyebrow">{k}</div><Amount value={v as number} className={cn("text-sm font-semibold", c as string)} /></div>
@@ -74,8 +74,8 @@ function Wallet() {
       </div>
       <div className="mx-3 mt-2 flex items-center gap-3 rounded-lg border p-3 text-xs">
         <BatteryCharging className="size-6 text-amber" />
-        <div className="flex-1"><div className="flex justify-between font-medium"><span>Batterie</span><span className="num">{fmtF(battery)}</span></div><div className="text-muted-foreground">Se recharge à chaque dépôt et gain. Débloquée à 5 000 F.</div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-amber" style={{ width: `${Math.min(100, (battery / 5000) * 100)}%` }} /></div></div>
+        <div className="flex-1"><div className="flex justify-between font-medium"><span>Batterie</span><span className="num">{Math.round(Math.min(100, Math.max(0, battery)))} %</span></div><div className="text-muted-foreground">Ne contient pas d'argent. Se décharge de 3 % à chaque partie ou pari. Se recharge à 100 % avec un dépôt dès 500 F.</div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-amber" style={{ width: `${Math.min(100, Math.max(0, battery))}%` }} /></div></div>
       </div>
       <div className="m-3 grid grid-cols-2 gap-2">
         <button onClick={() => open("dep")} className="press shine bg-grad-primary flex h-16 flex-col items-center justify-center rounded-2xl font-bold"><ArrowDownLeft className="size-5" />Déposer</button>
