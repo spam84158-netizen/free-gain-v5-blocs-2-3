@@ -54,8 +54,8 @@ function Login() {
 
   const continueFromPhone = (e: React.FormEvent) => {
     e.preventDefault();
-    const digits = phoneNumber.replace(/\\D/g, "");
-    if (!/^\\d{10}$/.test(digits)) {
+    const digits = phoneNumber.replace(/\D/g, "");
+    if (!/^\d{10}$/.test(digits)) {
       toast.error("Entrez un numéro de téléphone à 10 chiffres.");
       return;
     }
@@ -183,7 +183,7 @@ function Login() {
                       required
                       placeholder="0700000000"
                       value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\\D/g, "").slice(0, 10))}
+                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
                       className="min-w-0 flex-1 bg-transparent text-sm outline-hidden"
                     />
                   </div>
