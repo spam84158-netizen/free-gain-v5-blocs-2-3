@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { StoreProvider } from "../lib/store";
 import { AuthProvider } from "../lib/auth";
 import { AppShell } from "../components/fg/AppShell";
+import { LoginGate } from "../components/fg/LoginGate";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -133,9 +134,9 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <StoreProvider>
         <AuthProvider>
-          <AppShell>
+          <LoginGate><AppShell>
             <Outlet />
-          </AppShell>
+          </AppShell></LoginGate>
           <LaunchScreen />
         </AuthProvider>
         <Toaster position="top-center" />
