@@ -37,19 +37,19 @@ create table if not exists public.partners (
 -- ── RLS : seuls les admins peuvent lire/écrire les codes promo ────────────────
 alter table public.promo_codes enable row level security;
 create policy "admin_all_promo" on public.promo_codes for all using (
-  exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
+  public.is_admin(auth.uid())
 );
 -- Les utilisateurs peuvent lire les codes actifs (pour validation)
 create policy "users_read_active_promo" on public.promo_codes for select using (active = true);
 
 alter table public.promo_uses enable row level security;
 create policy "admin_all_promo_uses" on public.promo_uses for all using (
-  exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
+  public.is_admin(auth.uid())
 );
 create policy "users_own_promo_uses" on public.promo_uses for select using (user_id = auth.uid());
 create policy "users_insert_promo_uses" on public.promo_uses for insert with check (user_id = auth.uid());
 
 alter table public.partners enable row level security;
 create policy "admin_all_partners" on public.partners for all using (
-  exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
+  public.is_admin(auth.uid())
 );
