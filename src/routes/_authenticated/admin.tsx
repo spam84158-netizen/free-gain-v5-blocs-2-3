@@ -892,6 +892,22 @@ function PromoAdmin() {
     void qc.invalidateQueries({ queryKey: ["admin", "promo_codes"] });
   };
 
+  const [edit, setEdit] = useState<{ id: string; amount: string; max_uses: string; min_deposit: string; expires_at: string } | null>(null);
+  const startEdit = (p: PC) => setEdit({ id: p.id, amount: String(p.amount), max_uses: p.max_uses === null ? "" : String(p.max_uses), min_deposit: String(p.min_deposit), expires_at: p.expires_at ? p.expires_at.slice(0, 10) : "" });
+  const saveEdit = async () => {
+    if (!edit) return;
+    const { error } = await supabase.from("promo_codes").update({
+      amount: Number(edit.amount) || 0,
+      max_uses: edit.max_uses.trim() === "" ? null : Number(edit.max_uses),
+      min_deposit: Number(edit.min_deposit) || 0,
+      expires_at: edit.expires_at || null,
+    }).eq("id", edit.id);
+    if (error) { toast.error("Modification impossible"); return; }
+    toast.success("Code modifié");
+    setEdit(null);
+    void qc.invalidateQueries({ queryKey: ["admin", "promo_codes"] });
+  };
+
   const del = async (id: string) => {
     if (!confirm("Supprimer ce code ?")) return;
     await supabase.from("promo_codes").delete().eq("id", id);
@@ -959,11 +975,27 @@ function PromoAdmin() {
                 p.active ? "bg-gain/20 text-gain" : "bg-muted text-muted-foreground")}>
               {p.active ? "Actif" : "Inactif"}
             </button>
+            <button onClick={() => (edit?.id === p.id ? setEdit(null) : startEdit(p))} className="press rounded-full border px-2.5 py-1 text-[10px] font-semibold">Modifier</button>
             <button onClick={() => void del(p.id)} className="press size-7 flex items-center justify-center rounded-lg border border-loss/40 text-loss">
               <Trash2 className="size-3.5" />
             </button>
           </div>
         </div>
+        {edit?.id === p.id && (
+          <div className="mt-3 space-y-2 border-t pt-3">
+            <div className="grid grid-cols-3 gap-2">
+              {([["Montant (F)", "amount"], ["Max utilisations", "max_uses"], ["Dépôt min (F)", "min_deposit"]] as const).map(([l, k]) => (
+                <label key={k} className="text-[10px] text-muted-foreground">{l}
+                  <input inputMode="numeric" value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value.replace(/[^\d]/g, "") })} className="num mt-0.5 h-9 w-full rounded-lg border bg-background px-2 text-sm text-foreground outline-hidden" />
+                </label>
+              ))}
+            </div>
+            <label className="block text-[10px] text-muted-foreground">Expire le (vide = jamais)
+              <input type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} className="mt-0.5 h-9 w-full rounded-lg border bg-background px-2 text-sm text-foreground outline-hidden" />
+            </label>
+            <div className="flex justify-end gap-1.5"><Btn onClick={() => setEdit(null)}>Annuler</Btn><Btn primary onClick={() => void saveEdit()}><Check className="size-3.5" />Enregistrer</Btn></div>
+          </div>
+        )}
       </Card>
     ))}
   </>;
@@ -981,6 +1013,18 @@ function BetsAdmin() {
     onSuccess: (_, v) => { toast.success(v.a === "pay" ? "Coupon payé, le joueur est crédité" : "Mise remboursée au joueur"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
     onError: () => toast.error("Action impossible (coupon déjà réglé ?)"),
   });
+  const editBet = async (r: BetRow) => {
+    const st = prompt("Nouvelle mise (F), minimum 100", String(r.stake));
+    if (st === null) return;
+    const od = prompt("Nouvelle cote totale (ex. 3.25)", Number(r.odd).toFixed(2));
+    if (od === null) return;
+    const stake = Math.floor(Number(st)); const odd = Number(String(od).replace(",", "."));
+    if (!(stake >= 100) || !(odd >= 1)) { toast.error("Valeurs invalides"); return; }
+    const { error } = await db.rpc("admin_edit_bet", { _id: r.id, _stake: stake, _odd: odd });
+    if (error) { toast.error("Modification impossible (coupon déjà réglé ? SQL-V10.sql exécuté ?)"); return; }
+    toast.success("Coupon modifié");
+    void qc.invalidateQueries({ queryKey: ["admin"] });
+  };
   if (q.isLoading) return <Empty t="Chargement…" />;
   if (q.error) return <Empty t="Table des paris absente : exécute SQL-PARIS.sql dans Supabase." />;
   if (!q.data?.length) return <Empty t="Aucun pari enregistré pour l'instant." />;
@@ -1000,6 +1044,7 @@ function BetsAdmin() {
         <div className="num mt-2 text-[11px]">Mise <b>{fmtF(r.stake)}</b> · cote {Number(r.odd).toFixed(2)} · gain possible <b className="text-gain">{fmtF(Math.floor(r.stake * Number(r.odd)))}</b>{r.status !== "open" ? ` · versé ${fmtF(r.payout)}` : ""}</div>
         {r.settled_by === "admin" && <div className="mt-0.5 text-[10px] text-muted-foreground">Réglé par l'admin le {r.settled_at ? dt(r.settled_at) : "—"} · {r.credited ? "ajouté au solde du joueur" : "en attente de connexion du joueur"}</div>}
         {(r.status === "open" || r.status === "lost") && <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+          {r.status === "open" && <Btn onClick={() => void editBet(r)}>Modifier le coupon</Btn>}
           <Btn onClick={() => { if (confirm(`Rembourser la mise de ${fmtF(r.stake)} ?`)) act.mutate({ id: r.id, a: "refund" }); }}><RotateCcw className="size-3.5" />Rembourser la mise</Btn>
           {r.status === "open" && <Btn primary onClick={() => { if (confirm(`Payer ${fmtF(Math.floor(r.stake * Number(r.odd)))} maintenant ?`)) act.mutate({ id: r.id, a: "pay" }); }}><Check className="size-3.5" />Payer maintenant</Btn>}
         </div>}

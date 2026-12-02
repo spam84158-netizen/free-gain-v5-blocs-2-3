@@ -245,3 +245,8 @@ Propriétaire — usage exclusif Free Gain.
 
 Voir [`docs/BLOCS-2-3-MODIFICATIONS.md`](docs/BLOCS-2-3-MODIFICATIONS.md) : ce qui a été ajouté, la migration `0007` à exécuter
 dans Supabase, la configuration des numéros Wave/MTN/Orange et du SMTP, et les limites de sécurité connues.
+
+## v10
+- PWA : `public/sw.js`, manifeste complet, écran d'installation (bouton Android, flèche iPhone, cas WhatsApp/Facebook).
+- Admin : modifier un code promo, modifier mise/cote d'un coupon en cours (exécuter `SQL-V10.sql`).
+- Casino : tuiles allégées, affichage par blocs de 12 jeux.

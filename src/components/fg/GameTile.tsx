@@ -18,15 +18,15 @@ function tileLine(slug: string, tick: number) {
 
 // One shared clock for every tile (a timer per tile made the casino page heavy).
 let clock = 0; const subs = new Set<() => void>(); let timer: ReturnType<typeof setInterval> | null = null;
-const subscribe = (f: () => void) => { subs.add(f); if (!timer) timer = setInterval(() => { clock++; subs.forEach((s) => s()); }, 7000); return () => { subs.delete(f); if (!subs.size && timer) { clearInterval(timer); timer = null; } }; };
-const useClock = () => useSyncExternalStore(subscribe, () => clock, () => 0);
+const subscribe = (f: () => void) => { subs.add(f); if (!timer) timer = setInterval(() => { clock++; subs.forEach((s) => s()); }, 9000); return () => { subs.delete(f); if (!subs.size && timer) { clearInterval(timer); timer = null; } }; };
+const useTick = (slug: string) => { const off = hashStr(slug) % 3; const div = 2 + off; return useSyncExternalStore(subscribe, () => Math.floor((clock + off) / div), () => 0); };
 
 export const GameTile = memo(function GameTile({ g, size = "md" }: { g: Game; size?: "md" | "lg" }) {
-  // Each tile changes only every 2 to 4 shared ticks, offset per game.
-  const tick = Math.floor((useClock() + (hashStr(g.slug) % 3)) / (2 + (hashStr(g.slug) % 3)));
+  // Chaque tuile ne se redessine que quand SON compteur change (toutes les 2 à 4 impulsions).
+  const tick = useTick(g.slug);
   const line = tileLine(g.slug, tick);
   return (
-    <Link to="/casino/$slug" params={{ slug: g.slug }} className={cn("press group relative block overflow-hidden rounded-lg border bg-card", size === "lg" ? "w-40 shrink-0" : "")}>
+    <Link to="/casino/$slug" params={{ slug: g.slug }} className={cn("press group relative block overflow-hidden rounded-lg border bg-card [content-visibility:auto] [contain-intrinsic-size:120px]", size === "lg" ? "w-40 shrink-0" : "")}>
       <img src={g.img} alt={g.name} loading="lazy" decoding="async" width={200} height={200} className="aspect-square w-full object-cover" />
       <div className="scrim absolute inset-0" />
       {g.badge && (

@@ -21,6 +21,7 @@ const catIcons = { Tous: LayoutGrid, Originals: Sparkles, Crash: Rocket, Slots: 
 function Casino() {
   const [cat, setCat] = useState<(typeof cats)[number]>("Tous");
   const [q, setQ] = useState("");
+  const [max, setMax] = useState(12);
   const dq = useDeferredValue(q);
   const list = games.filter((g) => (cat === "Tous" || g.cat === cat) && g.name.toLowerCase().includes(dq.toLowerCase()));
   const feat = games[0]!;
@@ -37,18 +38,19 @@ function Casino() {
       </Link>
       <div className="border-b p-3">
         <label className="flex h-11 items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground">
-          <Search className="size-4" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un jeu" className="flex-1 bg-transparent text-foreground outline-none" />
+          <Search className="size-4" /><input value={q} onChange={(e) => { setQ(e.target.value); setMax(12); }} placeholder="Rechercher un jeu" className="flex-1 bg-transparent text-foreground outline-none" />
         </label>
       </div>
       <div className="sticky top-[53px] bg-background z-20 flex gap-1.5 overflow-x-auto border-b px-3 py-2 no-scrollbar">
-        {cats.map((c) => { const I = catIcons[c]; return <button key={c} onClick={() => setCat(c)} className={cn("press flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium", cat === c ? "bg-grad-primary border-transparent" : "bg-card text-muted-foreground")}><I className="size-3.5" />{c}</button>; })}
+        {cats.map((c) => { const I = catIcons[c]; return <button key={c} onClick={() => { setCat(c); setMax(12); }} className={cn("press flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium", cat === c ? "bg-grad-primary border-transparent" : "bg-card text-muted-foreground")}><I className="size-3.5" />{c}</button>; })}
       </div>
       {cat === "Tous" && !q && <>
         <SectionHead eyebrow="Free Gain" title="Nouveautés" />
         <div className="flex gap-2 overflow-x-auto p-3 no-scrollbar">{games.filter((g) => g.badge === "Nouveau" || g.badge === "Exclusif").map((g) => <GameTile key={g.slug} g={g} size="lg" />)}</div>
       </>}
       <SectionHead eyebrow={`${list.length} jeux`} title={cat === "Tous" ? "Tous les jeux" : cat} />
-      <div className="grid grid-cols-3 gap-2 p-3">{list.map((g) => <GameTile key={g.slug} g={g} />)}</div>
+      <div className="grid grid-cols-3 gap-2 p-3">{list.slice(0, max).map((g) => <GameTile key={g.slug} g={g} />)}</div>
+      {list.length > max && <div className="px-3 pb-6"><button onClick={() => setMax((m) => m + 12)} className="press h-11 w-full rounded-xl border bg-card text-sm font-semibold">Voir plus de jeux ({list.length - max})</button></div>}
     </div>
   );
 }
