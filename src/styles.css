@@ -292,5 +292,8 @@ body {
 }
 
 
-/* no-pull-refresh */
-html { overscroll-behavior-y: contain; }
+
+/* fg-fix-scroll */
+html { overflow-x: clip; overscroll-behavior-y: contain; }
+body { overflow-x: clip; overscroll-behavior-y: contain; }
+/* end-fg-fix-scroll */
