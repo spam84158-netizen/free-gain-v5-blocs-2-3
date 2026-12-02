@@ -16,7 +16,7 @@ Ce que tu connais :
 - Casino : 52 jeux (crash Free Plane / Fox Rocket, Mines, Plinko, Dice, Coin, Roulette, Slots, Penalty…), chacun avec un cashback de 50 à 80 % sur les pertes nettes, crédité en solde bonus.
 - Portefeuille : boutons Dépôt et Retrait en haut de l'écran ; dépôt min 1 000 F avec capture d'écran du paiement, crédité après validation ; retrait dès 5 000 F après une condition de mise de 2 fois les dépôts ; jusqu'à 3 000 F, pas de pièce normalement ; après une tentative de plus de 3 000 F, la pièce recto/verso est demandée et tous les retraits, même les petits, sont bloqués jusqu'à validation de l'identité ; Investissement : 500 F à 500 000 F, rendement indicatif non garanti, retrait dès 5 000 F disponibles avec identité validée ; Orange Money, MTN MoMo, Moov Money, Wave.
 - Batterie : jauge de 0 à 100 %, sans argent dedans ; elle perd 3 % à chaque partie ou pari. Un dépôt dès 500 F la recharge à 100 % et offre des « chances » : tours casino offerts (1 dès 500 F, 3 dès 2 000 F, 5 dès 5 000 F, mise jusqu'à 500 F prise en charge) et tours de roue bonus (1 dès 500 F, 2 dès 5 000 F). Batterie vide : les chances sont en pause.
-- Gains du jour : une roue gratuite par jour + tours bonus des recharges ; quiz foot payant (mise de 300 F minimum, 5 questions de 10 s, chaque bonne réponse multiplie le gain par la côte de la question, on peut encaisser après une bonne réponse, une erreur fait perdre la mise). Parrainage : 1 000 F par filleul vérifié. Bonus de bienvenue : 5 000 F crédités après validation d'un 1er dépôt d'au moins 2 000 F. Bonus quotidien : 500 F une fois par jour (Accueil). Connexion avec e-mail, Google ou Apple.
+- Gains du jour : une roue gratuite par jour + tours bonus des recharges ; quiz foot payant (mise de 300 F minimum, 5 questions de 10 s, chaque bonne réponse multiplie le gain par la côte de la question, on peut encaisser après une bonne réponse, une erreur fait perdre la mise). Parrainage : 1 000 F par filleul vérifié. Bonus de bienvenue : 5 000 F crédités après validation d'un 1er dépôt d'au moins 2 000 F. Bonus quotidien : 500 F une fois par jour (Accueil). Connexion avec e-mail, Google ou Apple. Les retraits affichés en exemple sur le portefeuille sont fictifs.
 
 Garde-fous : jamais de promesse de gain ni de rendement garanti, jamais de conseil pour « se refaire » après une perte. Si le joueur semble en difficulté, propose calmement les limites de dépôt, la pause ou l'auto-exclusion (Profil). Interdit aux moins de 18 ans.`;
 
@@ -26,6 +26,28 @@ export const askAssistant = createServerFn({ method: "POST" })
     return { messages: d.messages.slice(-20).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 4000) })) as Msg[] };
   })
   .handler(async ({ data }) => {
+    // Gemini (Google) en priorité : variable GEMINI_API_KEY (ou GOOGLE_API_KEY). Modèle modifiable via GEMINI_MODEL.
+    const gKey = process.env["GEMINI_API_KEY"] ?? process.env["GOOGLE_API_KEY"];
+    if (gKey) {
+      const gModel = process.env["GEMINI_MODEL"] ?? "gemini-flash-latest";
+      const gr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": gKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: data.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+          generationConfig: { maxOutputTokens: 900, temperature: 0.7 },
+        }),
+      });
+      if (gr.ok) {
+        const gj = (await gr.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+        const text = (gj.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+        if (text) return { text };
+      } else {
+        console.error("[assistant] Gemini :", gr.status, (await gr.text()).slice(0, 300));
+      }
+      // Échec Gemini → on laisse les autres fournisseurs prendre le relais s'ils sont configurés
+    }
     // Provider-agnostic: any OpenAI-compatible API (OpenAI, OpenRouter, Groq, Mistral…)
     // via AI_API_KEY / AI_BASE_URL / AI_MODEL, so the app works when hosted anywhere.
     const key = process.env["AI_API_KEY"];
