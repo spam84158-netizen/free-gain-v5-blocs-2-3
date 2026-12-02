@@ -19,6 +19,7 @@ import { NoticeBar } from "../components/fg/NoticeBar";
 import { AccountScope } from "../components/fg/AccountScope";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
 import { InstallGate } from "../components/fg/InstallGate";
+import { UpdateNotifier } from "../components/fg/UpdateNotifier";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -135,6 +136,18 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useEffect(() => {
+    let startY = 0;
+    const ts = (e: TouchEvent) => { if (e.touches[0]) startY = e.touches[0].clientY; };
+    const tm = (e: TouchEvent) => {
+      if (window.scrollY <= 0 && e.touches[0] && e.touches[0].clientY > startY) {
+        if (e.cancelable) e.preventDefault();
+      }
+    };
+    window.addEventListener("touchstart", ts, { passive: true });
+    window.addEventListener("touchmove", tm, { passive: false });
+    return () => { window.removeEventListener("touchstart", ts); window.removeEventListener("touchmove", tm); };
+  }, []);
   const { queryClient } = Route.useRouteContext();
 
   return (
@@ -147,6 +160,7 @@ function RootComponent() {
           </AppShell></LoginGate>
           <LaunchScreen />
           <InstallGate />
+          <UpdateNotifier />
         </AuthProvider>
         <Toaster position="top-center" />
       </StoreProvider>

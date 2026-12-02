@@ -49,6 +49,11 @@ function Wallet() {
     return { dep: (d.data ?? []) as { id: string; amount: number; net: number; method: string; status: string; created_at: string }[], wd: (w.data ?? []) as { id: string; amount: number; net: number; method: string; status: string; created_at: string; source: string }[] };
   } });
   const open = (m: "dep" | "wd") => {
+    const isApp = typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true);
+    if (!isApp) {
+      window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: m } }));
+      return;
+    }
     setTab(m);
     if (!session) { toast("Connectez-vous pour continuer"); navTo({ to: "/login" }); return; }
     if (profile?.status === "blocked") { toast.error("Compte suspendu. Contactez l'assistance."); return; }

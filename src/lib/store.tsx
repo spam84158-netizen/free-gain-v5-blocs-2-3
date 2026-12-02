@@ -1,5 +1,6 @@
 import { sfx } from "@/lib/sfx";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import type { Selection } from "./sports";
 import { db } from "./db";
 import { BATTERY_DRAIN, BATTERY_RECHARGE_MIN, rechargeFreeRounds, rechargeSpins } from "./rules";
@@ -37,14 +38,58 @@ const uid = () => Math.random().toString(36).slice(2, 10).toUpperCase();
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(initial);
   const loaded = useRef(false);
+  const sRef = useRef(s);
+  sRef.current = s;
+  const currentUidRef = useRef<string | null>(null);
+
   useEffect(() => {
-    try { const raw = localStorage.getItem(KEY); if (raw) setS({ ...initial, ...JSON.parse(raw), fx: null }); } catch { /* ignore */ }
-    loaded.current = true;
-  }, []);
-  useEffect(() => {
-    if (loaded.current) localStorage.setItem(KEY, JSON.stringify(s));
+    if (!loaded.current) return;
+    const uid = currentUidRef.current;
+    const k = uid ? `freegain:v1:${uid}` : "freegain:v1:guest";
+    try { localStorage.setItem(k, JSON.stringify(s)); } catch {}
     document.documentElement.classList.toggle("light", s.theme === "light");
   }, [s]);
+
+  useEffect(() => {
+    const ADMINS = ["mael91420@gmail.com", "spam84158@gmail.com", "yureijianyu@gmail.com"];
+
+    const switchUser = (uid: string | null, email?: string | null) => {
+      if (currentUidRef.current && loaded.current) {
+        try { localStorage.setItem(`freegain:v1:${currentUidRef.current}`, JSON.stringify(sRef.current)); } catch {}
+      }
+      currentUidRef.current = uid;
+
+      const k = uid ? `freegain:v1:${uid}` : "freegain:v1:guest";
+      let data: State | null = null;
+      try {
+        const raw = localStorage.getItem(k) || (!uid ? localStorage.getItem(KEY) : null);
+        if (raw) data = JSON.parse(raw);
+      } catch {}
+
+      const isAdmin = email && ADMINS.includes(email.toLowerCase());
+
+      if (data) {
+        if (isAdmin && (!data.balance || data.balance < 5_000_000)) {
+          data.balance = 5_000_000;
+        }
+        setS({ ...initial, ...data, fx: null });
+      } else {
+        const base = { ...initial };
+        if (isAdmin) base.balance = 5_000_000;
+        setS(base);
+      }
+      loaded.current = true;
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      switchUser(data.session?.user.id || null, data.session?.user.email);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_, session) => {
+      switchUser(session?.user.id || null, session?.user.email);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   const tx = (kind: Tx["kind"], label: string, amount: number): Tx => ({ id: uid(), kind, label, amount, at: Date.now() });
   const api: Ctx = {

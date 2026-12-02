@@ -21,6 +21,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const bare = !session || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/reset-password");
   const { profile } = useAuth();
+  const handleWalletGate = (e: React.MouseEvent, tab: "dep" | "wd") => {
+    const isApp = typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true);
+    if (!isApp) {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: tab } }));
+    }
+  };
 
   // Scroll to top on page change, but not inside a game page (preserve game state)
   useEffect(() => {
@@ -48,8 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             {hidden ? <EyeOff className="size-3.5 text-muted-foreground" /> : <Eye className="size-3.5 text-muted-foreground" />}
           </button>
           <SoundToggle />
-          <Link to="/wallet" search={{ tab: "wd" }} aria-label="Retirer" className="press hidden h-8 min-[400px]:flex items-center gap-1 rounded-full border bg-card px-2.5 text-xs font-semibold"><ArrowUpRight className="size-3.5" />Retrait</Link>
-          <Link to="/wallet" search={{ tab: "dep" }} aria-label="Déposer" className="press shine bg-grad-primary flex h-8 items-center gap-1 rounded-full px-3 text-xs font-bold"><Plus className="size-3.5" />Dépôt</Link>
+          <Link to="/wallet" search={{ tab: "wd" }} onClick={(e) => handleWalletGate(e, "wd")} aria-label="Retirer" className="press hidden h-8 min-[400px]:flex items-center gap-1 rounded-full border bg-card px-2.5 text-xs font-semibold"><ArrowUpRight className="size-3.5" />Retrait</Link>
+          <Link to="/wallet" search={{ tab: "dep" }} onClick={(e) => handleWalletGate(e, "dep")} aria-label="Déposer" className="press shine bg-grad-primary flex h-8 items-center gap-1 rounded-full px-3 text-xs font-bold"><Plus className="size-3.5" />Dépôt</Link>
         </div>
       </header>
 

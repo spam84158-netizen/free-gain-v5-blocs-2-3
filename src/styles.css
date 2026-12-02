@@ -286,3 +286,15 @@ input, button, select, textarea { touch-action: manipulation; }
 html { font-size: 14px; }
 html, body { max-width: 100%; overflow-x: hidden; }
 img, video, svg, canvas { max-width: 100%; }
+
+html, body {
+  overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}

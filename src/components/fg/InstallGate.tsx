@@ -39,11 +39,12 @@ export function InstallGate() {
     setKind(k);
     setInApp(/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|musical_ly|Snapchat|Telegram|; wv\)/i.test(ua));
     setIosOther(k === "ios" && /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua));
-    setShow(true);
+    // navigation web libre
     const onSaved = (e: BIP | null) => setEvt(e);
     listeners.add(onSaved);
     const onInstalled = () => { setDone(true); };
     window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener("fg:require-install", () => setShow(true));
     const t1 = setTimeout(() => setWaited(true), 3500);
     const t2 = setTimeout(() => setCanSkip(true), k === "desktop" ? 0 : 25000);
     return () => { listeners.delete(onSaved); window.removeEventListener("appinstalled", onInstalled); clearTimeout(t1); clearTimeout(t2); };
