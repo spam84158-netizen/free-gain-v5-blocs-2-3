@@ -54,7 +54,13 @@ function Login() {
 
   // Première étape d'accueil : numéro, puis code de confirmation automatique.
   // Cette étape d'interface ne remplace pas une authentification téléphonique réelle.
-  const [gateStep, setGateStep] = useState<"phone" | "code" | "auth">("phone");
+  const [gateStep, setGateStep] = useState<"phone" | "code" | "auth">(() => {
+    try {
+      return localStorage.getItem("fg-phone-confirmed") === "true" ? "auth" : "phone";
+    } catch {
+      return "phone";
+    }
+  });
   const [phoneNumber, setPhoneNumber] = useState("");
   const [autoCode, setAutoCode] = useState("");
 
@@ -76,7 +82,10 @@ function Login() {
 
   useEffect(() => {
     if (gateStep !== "code") return;
-    const timer = window.setTimeout(() => setGateStep("auth"), 1700);
+    const timer = window.setTimeout(() => {
+      try { localStorage.setItem("fg-phone-confirmed", "true"); } catch {}
+      setGateStep("auth");
+    }, 1700);
     return () => window.clearTimeout(timer);
   }, [gateStep]);
 

@@ -18,7 +18,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { balance, hidden, set, slip } = useStore();
   const [slipOpen, setSlipOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  const bare = path.startsWith("/login");
+  const { session } = useAuth();
+  const bare = !session || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/reset-password");
   const { profile } = useAuth();
 
   // Scroll to top on page change, but not inside a game page (preserve game state)

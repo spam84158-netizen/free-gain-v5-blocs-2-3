@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { ChevronDown } from "lucide-react";
 
 export const Route = createFileRoute("/faq")({
@@ -27,6 +28,7 @@ const faq = [
 function Faq() {
   return (
     <div className="p-4">
+      <button onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign("/login")} className="press mb-3 inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Retour</button>
       <h1 className="font-display text-2xl font-semibold">Questions fréquentes</h1>
       <div className="mt-4 divide-y rounded-lg border bg-card">
         {faq.map(([q, a]) => (

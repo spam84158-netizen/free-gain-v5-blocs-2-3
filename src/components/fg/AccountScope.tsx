@@ -15,7 +15,6 @@ export function AccountScope() {
       if (owner && owner !== id) {
         KEYS.forEach((k) => localStorage.removeItem(k));
         localStorage.setItem(OWNER, id);
-        window.location.reload();
         return;
       }
       if (!owner) localStorage.setItem(OWNER, id);
