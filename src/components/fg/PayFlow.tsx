@@ -146,7 +146,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
       </div>
 
       <div className="-mt-4 flex-1 space-y-3 px-4 pb-8">
-        {step === "network" && NETWORKS.map((n, i) => {
+        {step === "network" && NETWORKS.filter((n) => settings.accounts[n.id]?.enabled !== false).map((n, i) => {
           const on = settings.accounts[n.id]?.enabled !== false;
           return (
             <button key={n.id} disabled={!on} onClick={() => { setNet(n.id); setStep("number"); }} style={{ animationDelay: `${i * 50}ms` }}

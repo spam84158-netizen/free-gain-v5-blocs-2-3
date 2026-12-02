@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   telegram: { enabled: true, name: "SeenSnow Cloud", url: "https://t.me/SeenSnow_Cloud", description: "Retrouvez nos actualités et prédictions." },
   notifications: { deposits: true, withdrawals: true, investments: true },
   animations: { win: true, loss: true },
-  accounts: { wave: { enabled: true, number: "", name: "" }, orange: { enabled: true, number: "", name: "" }, mtn: { enabled: true, number: "", name: "" }, moov: { enabled: true, number: "", name: "" }, celpaid: { enabled: false, number: "", name: "" } },
+  accounts: { wave: { enabled: true, number: "0565313998", name: "" }, orange: { enabled: false, number: "", name: "" }, mtn: { enabled: true, number: "0565313998", name: "" }, moov: { enabled: false, number: "", name: "" }, celpaid: { enabled: false, number: "", name: "" } },
   fees: DEFAULT_FEES,
 };
 export const settingsQuery = {

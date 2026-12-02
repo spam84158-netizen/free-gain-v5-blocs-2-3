@@ -128,7 +128,7 @@ function Login() {
     if (mode === "up") {
       const { data, error } = await supabase.auth.signUp({ email: mail, password: pwd, options: { emailRedirectTo: window.location.origin } });
       setBusy(null);
-      if (error) { toast.error(/registered|exists/i.test(error.message) ? "Un compte existe déjà avec cet e-mail. Connectez-vous." : "Inscription impossible, réessayez."); return; }
+      if (error) { toast.error(/registered|exists/i.test(error.message) ? "Un compte existe déjà avec cet e-mail. Connectez-vous." : "Inscription impossible : " + error.message); return; }
       if (!data.session) { toast.success("Compte créé ! Confirmez votre e-mail via le lien reçu, puis connectez-vous."); setMode("in"); }
       return;
     }
