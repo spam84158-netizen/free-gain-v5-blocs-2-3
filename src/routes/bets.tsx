@@ -6,6 +6,7 @@ import { useStore, type Bet } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { cashoutValue } from "@/lib/rules";
 import { cn } from "@/lib/utils";
+import { db } from "@/lib/db";
 
 export const Route = createFileRoute("/bets")({
   head: () => ({ meta: [
@@ -22,17 +23,15 @@ export const Route = createFileRoute("/bets")({
 function BetCard({ b }: { b: Bet }) {
   const { settle } = useStore();
   const co = cashoutValue(b.stake, b.odd, 0.5);
-  const status = { open: ["En cours", "text-amber"], won: ["Gagné", "text-gain"], lost: ["Perdu", "text-loss"], cashout: ["Cash-out", "text-sky"] }[b.status];
-  const simulate = () => { const won = Math.random() < 1 / b.odd + 0.05; settle(b.id, won ? "won" : "lost", won ? Math.floor(b.stake * b.odd) : 0); toast(won ? "Pari gagné !" : "Pari perdu"); };
+  const status = { open: ["En cours", "text-amber"], won: ["Gagné", "text-gain"], lost: ["Perdu", "text-loss"], cashout: ["Cash-out", "text-sky"], refunded: ["Mise remboursée", "text-sky"] }[b.status];
   return (
     <div className="mx-3 mb-2 rounded-lg border bg-card px-4 py-3">
       <div className="flex justify-between text-xs"><span className="num text-muted-foreground">{b.id} · {b.type === "combi" ? `Combiné ${b.selections.length}` : "Simple"}</span><span className={status[1]}>{status[0]}</span></div>
       {b.selections.map((s) => <div key={s.id} className="mt-1 flex justify-between text-sm"><span className="truncate">{s.label} <span className="text-muted-foreground">· {s.matchName}</span></span><span className="num">{s.odd.toFixed(2)}</span></div>)}
       <div className="mt-2 flex justify-between text-xs"><span className="num">Mise {fmtF(b.stake)} · Cote {b.odd.toFixed(2)}</span><span className="num text-gain">{fmtF(b.payout ?? b.stake * b.odd)}</span></div>
       {b.status === "open" && (
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <button onClick={() => { settle(b.id, "cashout", co); toast.success(`Cash-out ${fmtF(co)}`); }} className="press h-9 rounded-md bg-amber text-xs font-semibold text-primary-foreground">Cash-out {fmtF(co)}</button>
-          <button onClick={simulate} className="press h-9 rounded-md border text-xs">Simuler le résultat</button>
+        <div className="mt-2">
+          <button onClick={() => { settle(b.id, "cashout", co); void db.from("bets").update({ status: "cashout", payout: co, settled_by: "player", settled_at: new Date().toISOString() }).eq("id", b.id); toast.success(`Cash-out ${fmtF(co)}`); }} className="press h-9 w-full rounded-md bg-amber text-xs font-semibold text-primary-foreground">Cash-out {fmtF(co)}</button>
         </div>
       )}
     </div>

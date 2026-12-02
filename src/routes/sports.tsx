@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { leagues, flag } from "@/lib/sports";
+import { leaguesIn, flag } from "@/lib/sports";
 import { useMatches } from "@/lib/use-matches";
 import { MatchRow } from "@/components/fg/MatchRow";
 import { cn } from "@/lib/utils";
@@ -34,13 +34,13 @@ function Sports() {
         ))}
       </div>
       <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted-foreground"><span className={cn("size-1.5 rounded-full", real ? "animate-pulse bg-gain" : "bg-amber")} />{real ? "Matchs, scores et cotes réels · actualisés chaque minute" : "Mode hors ligne · matchs de démonstration"}</div>
-      {leagues.map((l) => {
+      {leaguesIn(list).map((l) => {
         const ms = list.filter((m) => m.leagueId === l.id);
         if (!ms.length) return null;
         return (
           <section key={l.id}>
             <button onClick={() => setClosed({ ...closed, [l.id]: !closed[l.id] })} className="flex w-full items-center gap-2 border-b bg-card px-3 py-2.5 text-left">
-              <img src={l.logo} alt="" className="size-5 object-contain" />
+              {l.logo ? <img src={l.logo} alt="" loading="lazy" className="size-5 object-contain" /> : <span className="size-5" />}
               {l.cc !== "eu" && <img src={flag(l.cc)} alt="" className="h-3 w-4 rounded-[2px] object-cover" />}
               <span className="text-sm font-semibold">{l.name}</span>
               <span className="text-xs text-muted-foreground">· {l.country}</span>

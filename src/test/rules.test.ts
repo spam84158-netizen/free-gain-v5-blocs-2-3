@@ -64,10 +64,12 @@ describe("wallet rules", () => {
 describe("investments", () => {
   it("caps at 500 000 F", () => { expect(INVEST_MAX).toBe(500000); expect(validInvestAmount(500000)).toBe(true); expect(validInvestAmount(500001)).toBe(false); expect(validInvestAmount(400)).toBe(false); });
   it("small amounts grow slower", () => expect(investDailyRatePpm(500)).toBeLessThan(investDailyRatePpm(5000)));
-  it("withdrawal needs 5 000 F available", () => {
-    expect(canWithdrawInvest(2000, 2000)).toBe(false);
-    expect(canWithdrawInvest(5000, 5000)).toBe(true);
-    expect(canWithdrawInvest(8000, 4000)).toBe(false);
+  it("withdraws any amount up to what is available", () => {
+    // Le joueur retire le montant qu'il veut, dans la limite du disponible.
+    expect(canWithdrawInvest(2000, 2000)).toBe(true);
+    expect(canWithdrawInvest(8000, 4000)).toBe(true);
+    expect(canWithdrawInvest(8000, 9000)).toBe(false);
+    expect(canWithdrawInvest(8000, 50)).toBe(false);
   });
   it("500 F for 30 days stays far below 5 000 F", () => expect(investAvailable(500, investDailyRatePpm(500), 30, 30, 0)).toBe(501));
   it("capital is released at term end", () => expect(investAvailable(500000, 700, 30, 30, 0)).toBe(510500));

@@ -1,9 +1,10 @@
 import { sfx } from "@/lib/sfx";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Selection } from "./sports";
+import { db } from "./db";
 import { BATTERY_DRAIN, BATTERY_RECHARGE_MIN, rechargeFreeRounds, rechargeSpins } from "./rules";
 
-export type Bet = { id: string; type: "single" | "combi"; selections: Selection[]; stake: number; odd: number; status: "open" | "won" | "lost" | "cashout"; at: number; payout?: number };
+export type Bet = { id: string; type: "single" | "combi"; selections: Selection[]; stake: number; odd: number; status: "open" | "won" | "lost" | "cashout" | "refunded"; at: number; payout?: number };
 export type Tx = { id: string; kind: "deposit" | "withdraw" | "bet" | "win" | "bonus" | "game"; label: string; amount: number; at: number };
 export type User = { phone: string; name: string; code: string };
 
@@ -78,6 +79,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const odd = sels.reduce((a, b) => a * b.odd, 1);
       const bet: Bet = { id: "FG" + uid(), type, selections: sels, stake, odd, status: "open", at: Date.now() };
       setS((x) => ({ ...x, balance: x.balance - stake, wagered: x.wagered + stake, slip: [], bets: [bet, ...x.bets], txs: [tx("bet", `Pari ${bet.id}`, -stake), ...x.txs] }));
+      // Copie serveur du coupon : l'admin le voit et peut le payer ou rembourser la mise.
+      void db.auth.getSession().then(({ data }) => {
+        const u = data.session?.user.id;
+        if (u) void db.from("bets").insert({ id: bet.id, user_id: u, kind: type, selections: sels, stake, odd: Math.round(odd * 100) / 100 });
+      });
       return bet;
     },
     recordGame: (slug, delta) => setS((x) => ({ ...x, gameNet: { ...x.gameNet, [slug]: (x.gameNet[slug] ?? 0) + delta } })),

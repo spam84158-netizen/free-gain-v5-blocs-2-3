@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 const tabs = [
   ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
-  ["credit", "Créditer", Plus], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
+  ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
   ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
 ] as const;
 type Tab = (typeof tabs)[number][0];
@@ -72,6 +72,7 @@ function Admin() {
         {tab === "games" && <GamesSettings />}
         {tab === "rounds" && <Rounds />}
         {tab === "credit" && <CreditAdmin />}
+        {tab === "bets" && <BetsAdmin />}
         {tab === "dep" && <Deposits />}
         {tab === "wd" && <Withdrawals />}
         {tab === "inv" && <Investments />}
@@ -98,7 +99,7 @@ function useReview() {
   });
 }
 const nameOf = (ps: P[] | undefined, id: string) => { const p = ps?.find((x) => x.id === id); return p?.display_name ?? p?.email ?? id.slice(0, 8); };
-const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En vérification", approved: "Accepté", paid: "Payé", rejected: "Refusé", visible: "Publié", hidden: "Masqué", active: "Actif" };
+const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En vérification", approved: "Accepté", paid: "Payé", rejected: "Refusé", visible: "Publié", hidden: "Masqué", active: "Actif", open: "En cours", won: "Payés", lost: "Perdus", cashout: "Cash-out", refunded: "Remboursés" };
 const Badge = ({ s }: { s: string }) => <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold", s === "pending" ? "bg-amber/15 text-amber" : s === "reviewing" ? "bg-sky/15 text-sky" : s === "rejected" || s === "hidden" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>{LABELS[s] ?? s}</span>;
 const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t}</div>;
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("rounded-xl border bg-card p-3", className)}>{children}</div>;
@@ -147,7 +148,7 @@ function Deposits() {
     <Filter value={f} set={setF} opts={["pending", "approved", "rejected", "all"]} />
     {list.map((r) => (
       <Card key={r.id}>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-[11px] text-muted-foreground">ID {r.user_id.slice(0, 8)} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="truncate text-[11px]">Réf. <span className="num">{r.reference ?? "—"}</span> · {r.review_level === "normal" ? "procédure normale" : r.review_level === "extra" ? "vérification supplémentaire" : "vérification renforcée"}</div><div className="num text-[11px]">Brut {fmtF(r.amount)} · frais {fmtF(r.fee)} · net crédité <b>{fmtF(r.net)}</b>{r.recipient_number ? ` · reçu sur ${r.recipient_number}` : ""}</div></div><Badge s={r.status} /></div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Numéro du joueur : <b className="num select-all">{r.account ?? "—"}</b></div><div className="truncate text-[11px] text-muted-foreground">ID {r.user_id.slice(0, 8)} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="truncate text-[11px]">Réf. <span className="num">{r.reference ?? "—"}</span> · {r.review_level === "normal" ? "procédure normale" : r.review_level === "extra" ? "vérification supplémentaire" : "vérification renforcée"}</div><div className="num text-[11px]">Brut {fmtF(r.amount)} · frais {fmtF(r.fee)} · net crédité <b>{fmtF(r.net)}</b>{r.recipient_number ? ` · reçu sur ${r.recipient_number}` : ""}</div></div><Badge s={r.status} /></div>
         <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="num truncate font-display text-lg font-bold">{fmtF(r.amount)}</span>
           <div className="flex gap-1.5">
             {r.proof_path && <Btn onClick={() => setOpen(open === r.id ? null : r.id)}><Eye className="size-3.5" />Capture</Btn>}
@@ -182,7 +183,7 @@ function Withdrawals() {
       const prev = q.data!.filter((x) => x.user_id === r.user_id && x.id !== r.id);
       return (
         <Card key={r.id}>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-[11px] text-muted-foreground">{r.source === "investment" ? "Portefeuille investissement" : "Portefeuille de jeu"} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="text-[11px]">Envoyer à : <b className="num">{r.account ?? "—"}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""} · {r.method}</div><div className="num text-[11px]">Demandé {fmtF(r.amount)} · frais {fmtF(r.fee)} · net à payer <b>{fmtF(r.net || r.amount)}</b></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-[11px] text-muted-foreground">{r.source === "investment" ? "Portefeuille investissement" : "Portefeuille de jeu"} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Envoyer à : <b className="num select-all">{r.account ?? "—"}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""} · {r.method}</div><div className="num text-[11px]">Demandé {fmtF(r.amount)} · frais {fmtF(r.fee)} · net à payer <b>{fmtF(r.net || r.amount)}</b></div>
             <div className="text-[11px]">{r.extra_verification ? <span className="text-amber">Pièce d’identité validée requise avant acceptation</span> : "Procédure normale, sans pièce d’identité"} · {prev.length} autre(s) demande(s)</div></div><Badge s={r.status} /></div>
           <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="num truncate font-display text-lg font-bold">{fmtF(r.amount)}</span>
             <div className="flex flex-wrap justify-end gap-1.5">
@@ -963,6 +964,45 @@ function PromoAdmin() {
             </button>
           </div>
         </div>
+      </Card>
+    ))}
+  </>;
+}
+
+type BetRow = { id: string; user_id: string; kind: string; selections: { id: string; label: string; matchName: string; odd: number }[]; stake: number; odd: number; status: string; payout: number; settled_by: string | null; credited: boolean; created_at: string; settled_at: string | null };
+const BET_LABELS: Record<string, string> = { open: "En cours", won: "Payé", lost: "Perdu", cashout: "Cash-out", refunded: "Mise remboursée" };
+function BetsAdmin() {
+  const ps = useProfiles(); const qc = useQueryClient();
+  const q = useTable<BetRow>("bets", "*", 300);
+  const [f, setF] = useState("open");
+  const [search, setSearch] = useState("");
+  const act = useMutation({
+    mutationFn: async (v: { id: string; a: "pay" | "refund" }) => { const { error } = await db.rpc(v.a === "pay" ? "admin_pay_bet" : "admin_refund_bet", { _id: v.id }); if (error) throw error; },
+    onSuccess: (_, v) => { toast.success(v.a === "pay" ? "Coupon payé, le joueur est crédité" : "Mise remboursée au joueur"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onError: () => toast.error("Action impossible (coupon déjà réglé ?)"),
+  });
+  if (q.isLoading) return <Empty t="Chargement…" />;
+  if (q.error) return <Empty t="Table des paris absente : exécute SQL-PARIS.sql dans Supabase." />;
+  if (!q.data?.length) return <Empty t="Aucun pari enregistré pour l'instant." />;
+  const s = search.trim().toLowerCase();
+  const list = q.data.filter((r) => (f === "all" || r.status === f) && (!s || r.id.toLowerCase().includes(s) || nameOf(ps.data, r.user_id).toLowerCase().includes(s)));
+  return <>
+    <Filter value={f} set={setF} opts={["open", "won", "lost", "refunded", "cashout", "all"]} />
+    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Joueur ou n° de coupon" className="h-9 w-full rounded-lg border bg-background px-3 text-xs outline-hidden" />
+    {!list.length && <Empty t="Aucun coupon dans ce filtre." />}
+    {list.map((r) => (
+      <Card key={r.id}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+          <div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="num truncate text-[11px] text-muted-foreground">{r.id} · {r.kind === "combi" ? `Combiné ${r.selections.length}` : "Simple"} · {dt(r.created_at)}</div></div>
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{BET_LABELS[r.status] ?? r.status}</span>
+        </div>
+        {r.selections.map((x) => <div key={x.id} className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-xs"><span className="truncate">{x.label} <span className="text-muted-foreground">· {x.matchName}</span></span><span className="num">{Number(x.odd).toFixed(2)}</span></div>)}
+        <div className="num mt-2 text-[11px]">Mise <b>{fmtF(r.stake)}</b> · cote {Number(r.odd).toFixed(2)} · gain possible <b className="text-gain">{fmtF(Math.floor(r.stake * Number(r.odd)))}</b>{r.status !== "open" ? ` · versé ${fmtF(r.payout)}` : ""}</div>
+        {r.settled_by === "admin" && <div className="mt-0.5 text-[10px] text-muted-foreground">Réglé par l'admin le {r.settled_at ? dt(r.settled_at) : "—"} · {r.credited ? "ajouté au solde du joueur" : "en attente de connexion du joueur"}</div>}
+        {(r.status === "open" || r.status === "lost") && <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+          <Btn onClick={() => { if (confirm(`Rembourser la mise de ${fmtF(r.stake)} ?`)) act.mutate({ id: r.id, a: "refund" }); }}><RotateCcw className="size-3.5" />Rembourser la mise</Btn>
+          {r.status === "open" && <Btn primary onClick={() => { if (confirm(`Payer ${fmtF(Math.floor(r.stake * Number(r.odd)))} maintenant ?`)) act.mutate({ id: r.id, a: "pay" }); }}><Check className="size-3.5" />Payer maintenant</Btn>}
+        </div>}
       </Card>
     ))}
   </>;

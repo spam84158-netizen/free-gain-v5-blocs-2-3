@@ -18,6 +18,7 @@ import { LoginGate } from "../components/fg/LoginGate";
 import { NoticeBar } from "../components/fg/NoticeBar";
 import { AccountScope } from "../components/fg/AccountScope";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
+import { InstallGate } from "../components/fg/InstallGate";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -94,6 +95,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "Free Gain — Paris sportifs & casino" },
       { property: "og:description", content: "Paris sportifs, casino original et bonus en F CFA." },
       { name: "theme-color", content: "#141416" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Free Gain" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
           ],
@@ -103,6 +107,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Unbounded:wght@500;600;700&display=swap" },
@@ -140,6 +146,7 @@ function RootComponent() {
             <Outlet />
           </AppShell></LoginGate>
           <LaunchScreen />
+          <InstallGate />
         </AuthProvider>
         <Toaster position="top-center" />
       </StoreProvider>

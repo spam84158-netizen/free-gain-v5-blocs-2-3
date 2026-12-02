@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { useStore } from "@/lib/store";
 import { Amount } from "./Amount";
 import { ResultFx } from "./ResultFx";
+import { BetSync } from "./BetSync";
 import { SoundToggle } from "./SoundToggle";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {profile?.status === "blocked" && <div className="m-3 rounded-xl border border-loss/50 bg-loss/10 p-3 text-sm text-loss">Votre compte est suspendu. Contactez l'assistance.</div>}
       <main>{children}</main>
+      <BetSync />
 
       <button onClick={() => setAiOpen(true)} aria-label="Assistant" className="press shine bg-grad-gold fixed bottom-24 right-[max(1rem,calc(50vw-14rem))] z-30 flex size-12 items-center justify-center rounded-full shadow-card">
         <MessageCircle className="size-5" />

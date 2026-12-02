@@ -27,8 +27,9 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as CasinoIndexRouteImport } from './routes/casino.index'
 import { Route as CasinoSlugRouteImport } from './routes/casino.$slug'
 import { Route as MatchIdRouteImport } from './routes/match.$id'
-import { Route as ApiPublicWaveWebhookRouteImport } from './routes/api/public/wave-webhook'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
+import { Route as ApiPromoApplyRouteImport } from './routes/api/promo/apply'
+import { Route as ApiPublicWaveWebhookRouteImport } from './routes/api/public/wave-webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -119,11 +120,17 @@ const MatchIdRoute = MatchIdRouteImport.update({
   path: '/match/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicWaveWebhookRoute = ApiPublicWaveWebhookRouteImport.update({
+const ApiAiChatRoute = ApiAiChatRouteImport.update({
   id: '/api/ai/chat',
   path: '/api/ai/chat',
-})
-const ApiAiChatRoute = ApiAiChatRouteImport.update({
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPromoApplyRoute = ApiPromoApplyRouteImport.update({
+  id: '/api/promo/apply',
+  path: '/api/promo/apply',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWaveWebhookRoute = ApiPublicWaveWebhookRouteImport.update({
   id: '/api/public/wave-webhook',
   path: '/api/public/wave-webhook',
   getParentRoute: () => rootRouteImport,
@@ -148,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/match/$id': typeof MatchIdRoute
   '/casino/': typeof CasinoIndexRoute
   '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -168,6 +176,8 @@ export interface FileRoutesByTo {
   '/casino/$slug': typeof CasinoSlugRoute
   '/match/$id': typeof MatchIdRoute
   '/casino': typeof CasinoIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
 }
 export interface FileRoutesById {
@@ -190,6 +200,8 @@ export interface FileRoutesById {
   '/casino/$slug': typeof CasinoSlugRoute
   '/match/$id': typeof MatchIdRoute
   '/casino/': typeof CasinoIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
+  '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
 }
 export interface FileRouteTypes {
@@ -212,6 +224,8 @@ export interface FileRouteTypes {
     | '/casino/$slug'
     | '/match/$id'
     | '/casino/'
+    | '/api/ai/chat'
+    | '/api/promo/apply'
     | '/api/public/wave-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -232,6 +246,8 @@ export interface FileRouteTypes {
     | '/casino/$slug'
     | '/match/$id'
     | '/casino'
+    | '/api/ai/chat'
+    | '/api/promo/apply'
     | '/api/public/wave-webhook'
   id:
     | '__root__'
@@ -253,6 +269,8 @@ export interface FileRouteTypes {
     | '/casino/$slug'
     | '/match/$id'
     | '/casino/'
+    | '/api/ai/chat'
+    | '/api/promo/apply'
     | '/api/public/wave-webhook'
   fileRoutesById: FileRoutesById
 }
@@ -274,6 +292,8 @@ export interface RootRouteChildren {
   CasinoSlugRoute: typeof CasinoSlugRoute
   MatchIdRoute: typeof MatchIdRoute
   CasinoIndexRoute: typeof CasinoIndexRoute
+  ApiAiChatRoute: typeof ApiAiChatRoute
+  ApiPromoApplyRoute: typeof ApiPromoApplyRoute
   ApiPublicWaveWebhookRoute: typeof ApiPublicWaveWebhookRoute
 }
 
@@ -405,6 +425,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai/chat': {
+      id: '/api/ai/chat'
+      path: '/api/ai/chat'
+      fullPath: '/api/ai/chat'
+      preLoaderRoute: typeof ApiAiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/promo/apply': {
+      id: '/api/promo/apply'
+      path: '/api/promo/apply'
+      fullPath: '/api/promo/apply'
+      preLoaderRoute: typeof ApiPromoApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/wave-webhook': {
       id: '/api/public/wave-webhook'
       path: '/api/public/wave-webhook'
@@ -444,6 +478,8 @@ const rootRouteChildren: RootRouteChildren = {
   CasinoSlugRoute: CasinoSlugRoute,
   MatchIdRoute: MatchIdRoute,
   CasinoIndexRoute: CasinoIndexRoute,
+  ApiAiChatRoute: ApiAiChatRoute,
+  ApiPromoApplyRoute: ApiPromoApplyRoute,
   ApiPublicWaveWebhookRoute: ApiPublicWaveWebhookRoute,
 }
 export const routeTree = rootRouteImport

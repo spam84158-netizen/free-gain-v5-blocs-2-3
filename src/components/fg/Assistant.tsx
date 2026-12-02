@@ -36,35 +36,35 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="mx-auto h-[82vh] max-w-md border-t bg-popover">
+      <DrawerContent className="mx-auto flex h-[92dvh] w-full max-w-full flex-col border-t bg-popover sm:max-w-xl">
         <DrawerTitle className="sr-only">Assistant Foxy</DrawerTitle>
-        <div className="flex items-center gap-3 border-b px-4 py-3">
+        <div className="flex shrink-0 items-center gap-3 border-b px-3 py-3 sm:px-4">
           <img src={fox} alt="" className="size-9 rounded-md border object-cover" />
-          <div className="flex-1">
-            <div className="text-sm font-semibold">Foxy · Assistant</div>
-            <div className="text-[11px] text-muted-foreground">{offline ? "Réponses automatiques (IA indisponible)" : "Assistant IA"}</div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-semibold">Foxy · Assistant</div>
+            <div className="truncate text-[11px] text-muted-foreground">{offline ? "Réponses automatiques (IA indisponible)" : "Assistant IA"}</div>
           </div>
-          <span className="rounded-full border border-gain/40 bg-gain/10 px-2 py-0.5 text-[10px] text-gain">En ligne</span>
+          <span className="shrink-0 rounded-full border border-gain/40 bg-gain/10 px-2 py-0.5 text-[10px] text-gain">En ligne</span>
         </div>
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4">
           {msgs.map((m, i) => m.role === "user" ? (
-            <div key={i} className="ml-auto max-w-[80%] rounded-lg bg-foreground px-3 py-2 text-sm text-background">{m.content}</div>
+            <div key={i} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-foreground px-3 py-2 text-sm text-background">{m.content}</div>
           ) : (
-            <div key={i} className="prose prose-sm max-w-[90%] text-sm leading-relaxed text-foreground [&_strong]:text-foreground"><ReactMarkdown>{m.content}</ReactMarkdown></div>
+            <div key={i} className="flex items-start gap-2"><img src={fox} alt="" className="mt-0.5 size-6 shrink-0 rounded-full border object-cover" /><div className="min-w-0 max-w-[88%] break-words rounded-2xl rounded-tl-sm border bg-card px-3 py-2 text-sm leading-relaxed text-foreground [&_li]:ml-4 [&_ol]:list-decimal [&_p+p]:mt-2 [&_strong]:font-semibold [&_ul]:list-disc"><ReactMarkdown>{m.content}</ReactMarkdown></div></div>
           ))}
           {busy && <div className="flex gap-1 py-2">{[0, 1, 2].map((d) => <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 120}ms` }} />)}</div>}
           <div ref={end} />
         </div>
-        <div className="flex gap-2 overflow-x-auto border-t px-3 pt-2 no-scrollbar">
+        <div className="flex shrink-0 gap-2 overflow-x-auto border-t px-3 pt-2 no-scrollbar">
           {["Comment déposer ?", "À quoi sert la batterie ?", "Comment marche le quiz ?", "Comment retirer ?"].map((s) => (
             <button key={s} onClick={() => setInput(s)} className="shrink-0 rounded-full border px-3 py-1 text-xs text-muted-foreground">{s}</button>
           ))}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2 p-3">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex shrink-0 items-end gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <textarea ref={ta} rows={1} value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder="Écrivez votre question…" className="max-h-28 min-h-11 flex-1 resize-none rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary" />
-          <button type="submit" disabled={busy || !input.trim()} aria-label="Envoyer" className="press flex size-11 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40"><ArrowUp className="size-5" /></button>
+            placeholder="Écrivez votre question…" className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border bg-background px-3 py-2.5 text-base outline-none focus:border-primary sm:text-sm" />
+          <button type="submit" disabled={busy || !input.trim()} aria-label="Envoyer" className="press flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40"><ArrowUp className="size-5" /></button>
         </form>
       </DrawerContent>
     </Drawer>

@@ -42,10 +42,10 @@ export const wagerRemaining = (deposited: number, wagered: number) => Math.max(0
 export const EXTRA_VERIFICATION_ABOVE = 3000;
 export const needsExtraVerification = (amount: number) => amount > EXTRA_VERIFICATION_ABOVE;
 
-/** Investments: 500 F to 500 000 F each; withdrawal from 5 000 F available. Rates are indicative, never guaranteed. */
+/** Investments: 500 F to 500 000 F each; withdraw any amount from 100 F up to what is available. Rates are indicative, never guaranteed. */
 export const INVEST_MIN = 500;
 export const INVEST_MAX = 500_000;
-export const INVEST_WITHDRAW_MIN = 5000;
+export const INVEST_WITHDRAW_MIN = 100;
 export const INVEST_DURATIONS = [30, 90, 180] as const;
 /** Indicative daily rate in parts per million, mirrors public.invest_rate_ppm(). */
 export const investDailyRatePpm = (amount: number) => (amount < 1000 ? 100 : amount < 5000 ? 200 : amount < 50_000 ? 400 : amount < 500_000 ? 600 : 700);
@@ -56,7 +56,7 @@ export const investAccrued = (amount: number, ratePpm: number, days: number, dur
 /** Withdrawable now: accrued returns, plus the capital once the term ends, minus what was already withdrawn. */
 export const investAvailable = (amount: number, ratePpm: number, days: number, duration: number, withdrawn: number) =>
   Math.max(0, investAccrued(amount, ratePpm, days, duration) + (days >= duration ? amount : 0) - withdrawn);
-export const canWithdrawInvest = (available: number, request: number) => available >= INVEST_WITHDRAW_MIN && request >= INVEST_WITHDRAW_MIN && request <= available;
+export const canWithdrawInvest = (available: number, request: number) => Number.isInteger(request) && request >= INVEST_WITHDRAW_MIN && request <= available;
 
 /** Penalty: keeper save probability per difficulty; payout per goal keeps the announced RTP. */
 export const PENALTY_SAVE: Record<"easy" | "normal" | "hard", number> = { easy: 0.2, normal: 0.28, hard: 0.36 };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore, memo } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Game } from "@/lib/games";
 import { cn } from "@/lib/utils";
@@ -16,26 +16,27 @@ function tileLine(slug: string, tick: number) {
   return { t: `${first} vient d'arriver`, tone: "muted" as const };
 }
 
-export function GameTile({ g, size = "md" }: { g: Game; size?: "md" | "lg" }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    // Offset per game so tiles do not all change at the same moment.
-    const t = setInterval(() => setTick((x) => x + 1), 5500 + (hashStr(g.slug) % 3500));
-    return () => clearInterval(t);
-  }, [g.slug]);
+// One shared clock for every tile (a timer per tile made the casino page heavy).
+let clock = 0; const subs = new Set<() => void>(); let timer: ReturnType<typeof setInterval> | null = null;
+const subscribe = (f: () => void) => { subs.add(f); if (!timer) timer = setInterval(() => { clock++; subs.forEach((s) => s()); }, 7000); return () => { subs.delete(f); if (!subs.size && timer) { clearInterval(timer); timer = null; } }; };
+const useClock = () => useSyncExternalStore(subscribe, () => clock, () => 0);
+
+export const GameTile = memo(function GameTile({ g, size = "md" }: { g: Game; size?: "md" | "lg" }) {
+  // Each tile changes only every 2 to 4 shared ticks, offset per game.
+  const tick = Math.floor((useClock() + (hashStr(g.slug) % 3)) / (2 + (hashStr(g.slug) % 3)));
   const line = tileLine(g.slug, tick);
   return (
     <Link to="/casino/$slug" params={{ slug: g.slug }} className={cn("press group relative block overflow-hidden rounded-lg border bg-card", size === "lg" ? "w-40 shrink-0" : "")}>
-      <img src={g.img} alt={g.name} loading="lazy" className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+      <img src={g.img} alt={g.name} loading="lazy" decoding="async" width={200} height={200} className="aspect-square w-full object-cover" />
       <div className="scrim absolute inset-0" />
       {g.badge && (
-        <span className="absolute left-1.5 top-1.5 rounded-full border border-primary/40 bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary backdrop-blur">{g.badge}</span>
+        <span className="absolute left-1.5 top-1.5 rounded-full border border-primary/40 bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">{g.badge}</span>
       )}
-      <span title="Joueur fictif · démonstration" className={cn("absolute right-1.5 top-1.5 max-w-[70%] truncate rounded-full bg-background/70 px-1.5 py-0.5 text-[9px] backdrop-blur", line.tone === "gain" ? "text-gain" : line.tone === "loss" ? "text-loss" : "text-muted-foreground")}>{line.t}</span>
+      <span title="Joueur fictif · démonstration" className={cn("absolute right-1.5 top-1.5 max-w-[70%] truncate rounded-full bg-background/70 px-1.5 py-0.5 text-[9px]", line.tone === "gain" ? "text-gain" : line.tone === "loss" ? "text-loss" : "text-muted-foreground")}>{line.t}</span>
       <div className="absolute inset-x-0 bottom-0 p-2">
         <div className="truncate text-[12px] font-semibold leading-tight">{g.name}</div>
         <div className="num text-[10px] text-muted-foreground">RTP {g.rtp}% · <span className="text-primary">{g.cashback}% remboursé</span></div>
       </div>
     </Link>
   );
-}
+});

@@ -29,6 +29,8 @@ export const leagues: League[] = [
 export type Match = {
   id: string; leagueId: string; home: Team; away: Team; time: string; live: boolean;
   minute?: number | undefined; score?: [number, number] | undefined; odds: [number, number, number]; markets: number; day: "today" | "tomorrow";
+  /** Set for real fixtures from leagues outside the built-in list. */
+  league?: League | undefined;
 };
 
 let i = 0;
@@ -105,5 +107,12 @@ export function marketsFor(m: Match): Market[] {
   ];
 }
 
-export const leagueOf = (id: string) => leagues.find((l) => l.id === id)!;
+export const leagueOf = (id: string, m?: Match): League =>
+  leagues.find((l) => l.id === id) ?? m?.league ?? { id, name: "Football", country: "Monde", cc: "eu", logo: "" };
+/** Built-in leagues first, then every other league present in the list, in order of appearance. */
+export const leaguesIn = (list: Match[]): League[] => {
+  const extra = new Map<string, League>();
+  for (const m of list) if (!leagues.some((l) => l.id === m.leagueId) && !extra.has(m.leagueId)) extra.set(m.leagueId, leagueOf(m.leagueId, m));
+  return [...leagues, ...extra.values()];
+};
 export const matchById = (id: string) => matches.find((m) => m.id === id);

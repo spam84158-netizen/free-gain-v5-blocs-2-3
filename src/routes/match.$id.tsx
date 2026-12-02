@@ -27,7 +27,7 @@ function MatchPage() {
 }
 
 function MatchView({ m }: { m: Match }) {
-  const lg = leagueOf(m.leagueId);
+  const lg = leagueOf(m.leagueId, m);
   const markets = marketsFor(m);
   const groups = ["Tous", ...Array.from(new Set(markets.map((x) => x.group)))];
   const [g, setG] = useState("Tous");

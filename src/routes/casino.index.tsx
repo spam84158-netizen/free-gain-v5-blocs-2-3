@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { Search, LayoutGrid, Sparkles, Rocket, Cherry, Spade } from "lucide-react";
 import { games } from "@/lib/games";
 import { GameTile } from "@/components/fg/GameTile";
@@ -21,12 +21,13 @@ const catIcons = { Tous: LayoutGrid, Originals: Sparkles, Crash: Rocket, Slots: 
 function Casino() {
   const [cat, setCat] = useState<(typeof cats)[number]>("Tous");
   const [q, setQ] = useState("");
-  const list = games.filter((g) => (cat === "Tous" || g.cat === cat) && g.name.toLowerCase().includes(q.toLowerCase()));
+  const dq = useDeferredValue(q);
+  const list = games.filter((g) => (cat === "Tous" || g.cat === cat) && g.name.toLowerCase().includes(dq.toLowerCase()));
   const feat = games[0]!;
   return (
     <div>
       <Link to="/casino/$slug" params={{ slug: feat.slug }} className="relative block border-b">
-        <img src={feat.img} alt={feat.name} className="aspect-[16/9] w-full object-cover" />
+        <img src={feat.img} alt={feat.name} fetchPriority="high" decoding="async" className="aspect-[16/9] w-full object-cover" />
         <div className="scrim absolute inset-0" />
         <div className="absolute bottom-0 p-4">
           <div className="eyebrow">À la une · Assurance incluse</div>
@@ -39,7 +40,7 @@ function Casino() {
           <Search className="size-4" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un jeu" className="flex-1 bg-transparent text-foreground outline-none" />
         </label>
       </div>
-      <div className="glass sticky top-[53px] z-20 flex gap-1.5 overflow-x-auto border-b px-3 py-2 no-scrollbar">
+      <div className="sticky top-[53px] bg-background z-20 flex gap-1.5 overflow-x-auto border-b px-3 py-2 no-scrollbar">
         {cats.map((c) => { const I = catIcons[c]; return <button key={c} onClick={() => setCat(c)} className={cn("press flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium", cat === c ? "bg-grad-primary border-transparent" : "bg-card text-muted-foreground")}><I className="size-3.5" />{c}</button>; })}
       </div>
       {cat === "Tous" && !q && <>

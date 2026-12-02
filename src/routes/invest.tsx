@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/invest")({
   head: () => ({ meta: [
     { title: "Investissement — Free Gain" },
-    { name: "description", content: "Placez de 500 F à 500 000 F. Rendement indicatif, non garanti, retrait dès 5 000 F disponibles." },
+    { name: "description", content: "Placez de 500 F à 500 000 F. Rendement indicatif, non garanti, retrait libre du montant disponible." },
     { property: "og:title", content: "Investissement — Free Gain" },
     { property: "og:description", content: "Placez de 500 F à 500 000 F, rendement indicatif non garanti." },
   ] }),
@@ -52,7 +52,7 @@ function Invest() {
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Demande de retrait envoyée", { description: "Examinée par l'administrateur." }); void qc.invalidateQueries({ queryKey: ["investments"] }); },
-    onError: () => toast.error("Retrait impossible : identité vérifiée et 5 000 F disponibles requis."),
+    onError: () => toast.error("Retrait impossible : identité vérifiée requise et montant dans la limite du disponible."),
   });
   const rate = investDailyRatePpm(amt);
   const est = investAccrued(amt, rate, dur, dur);
@@ -64,12 +64,12 @@ function Invest() {
       <section className="bg-hero rounded-2xl border p-4 shadow-card">
         <div className="flex items-center gap-3"><span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><TrendingUp className="size-5" /></span>
           <div className="min-w-0"><div className="eyebrow">Section indépendante</div><h1 className="font-display text-xl font-bold">Investissement</h1></div></div>
-        <p className="mt-2 text-xs text-muted-foreground">Portefeuille séparé du jeu. De {fmtF(INVEST_MIN)} à {fmtF(INVEST_MAX)} par investissement. Retrait possible dès {fmtF(INVEST_WITHDRAW_MIN)} réellement disponibles.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Portefeuille séparé du jeu. De {fmtF(INVEST_MIN)} à {fmtF(INVEST_MAX)} par investissement. Retirez le montant que vous voulez, à tout moment, dans la limite du disponible.</p>
       </section>
 
       <div className="flex gap-2 rounded-xl border border-amber/40 bg-amber/10 p-3 text-xs">
         <AlertTriangle className="size-4 shrink-0 text-amber" />
-        <p>Les rendements affichés sont <b>indicatifs et non garantis</b>. Le capital est bloqué jusqu'à la fin de la durée choisie. Les petits montants progressent lentement. N'investissez que ce que vous pouvez vous permettre d'immobiliser.</p>
+        <p>Les rendements affichés sont <b>indicatifs et non garantis</b>. Le capital est bloqué jusqu'à la fin de la durée choisie ; les gains acquis se retirent librement. Les petits montants progressent lentement. N'investissez que ce que vous pouvez vous permettre d'immobiliser.</p>
       </div>
 
       {!session ? <div className="rounded-xl border bg-card p-4 text-sm">Connectez-vous pour investir. <Link to="/login" className="text-primary underline">Se connecter</Link></div> : <>
@@ -105,15 +105,31 @@ function Invest() {
                   <div className="min-w-0"><div className="text-muted-foreground">Retiré</div><Amount value={i.withdrawn} animate={false} /></div>
                   <div className="min-w-0"><div className="text-muted-foreground">Disponible</div><Amount value={avail} className="font-semibold" animate={false} /></div>
                 </div>
-                <button disabled={!canWithdrawInvest(avail, avail) || kyc !== "approved" || withdraw.isPending} onClick={() => withdraw.mutate({ inv: i, amount: avail })} className="press mt-2 flex h-9 w-full items-center justify-center gap-1 rounded-lg border text-xs disabled:opacity-40">
-                  <ArrowUpRight className="size-3.5" />{avail < INVEST_WITHDRAW_MIN ? `Retrait dès ${fmtF(INVEST_WITHDRAW_MIN)} disponibles` : kyc !== "approved" ? "Identité à vérifier" : `Retirer ${fmtF(avail)}`}
-                </button>
+                <InvestWithdraw avail={avail} kycOk={kyc === "approved"} pending={withdraw.isPending} onWithdraw={(amount) => withdraw.mutate({ inv: i, amount })} />
               </div>
             );
           })}
         </section>
       ))}
       </>}
+    </div>
+  );
+}
+
+function InvestWithdraw({ avail, kycOk, pending, onWithdraw }: { avail: number; kycOk: boolean; pending: boolean; onWithdraw: (amount: number) => void }) {
+  const [v, setV] = useState("");
+  const n = Number(v) || 0;
+  const ok = canWithdrawInvest(avail, n) && kycOk && !pending;
+  if (avail < INVEST_WITHDRAW_MIN) return <div className="mt-2 text-center text-[11px] text-muted-foreground">Rien à retirer pour l'instant.</div>;
+  return (
+    <div className="mt-2 space-y-1.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5">
+        <input inputMode="numeric" aria-label="Montant à retirer" value={v} placeholder={`Montant (max ${fmtF(avail)})`} onChange={(e) => setV(String(Math.min(avail, Number(e.target.value.replace(/\D/g, "")) || 0) || ""))} className="num h-9 min-w-0 rounded-lg border bg-background px-2 text-xs outline-hidden focus:border-primary" />
+        <button onClick={() => setV(String(avail))} className="press h-9 rounded-lg border px-2 text-[11px]">Tout</button>
+      </div>
+      <button disabled={!ok} onClick={() => { onWithdraw(n); setV(""); }} className="press flex h-9 w-full items-center justify-center gap-1 rounded-lg border text-xs disabled:opacity-40">
+        <ArrowUpRight className="size-3.5" />{!kycOk ? "Identité à vérifier" : n ? `Retirer ${fmtF(n)}` : "Choisissez un montant"}
+      </button>
     </div>
   );
 }
