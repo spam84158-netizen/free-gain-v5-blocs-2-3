@@ -16,7 +16,7 @@ const sections = [
   ["1. Accès", "Free Gain est réservé aux personnes majeures (18 ans et plus). Un seul compte par personne, numéro de téléphone et compte de paiement à votre nom."],
   ["2. Compte et sécurité", "Vous êtes responsable de la confidentialité de vos identifiants. Une pièce d’identité peut être demandée pour les opérations dépassant les seuils de vérification."],
   ["3. Dépôts et retraits", "Dépôts et retraits par mobile money. Jusqu’à 3 000 F, aucune pièce n’est normalement demandée. Après une tentative supérieure à 3 000 F, l’identité doit être validée avant tout nouveau retrait, y compris un petit montant."],
-  ["4. Bonus et cashback", "Les bonus, la roue du jour, les quiz et le cashback casino sont crédités sur le solde bonus et soumis à des conditions de mise avant retrait."],
+  ["4. Bonus et cashback", "Les bonus, la roue du jour et le cashback casino sont crédités sur le solde bonus et soumis à des conditions de mise avant retrait. Le quiz foot est un jeu payant (mise dès 300 F) : les gains sont crédités sur le solde de jeu. Les tours casino offerts par la batterie ont une mise prise en charge par la maison, plafonnée à 500 F."],
   ["5. Paris et jeux", "Une mise validée ne peut pas être annulée, sauf cash-out proposé. Les résultats officiels font foi. Les jeux affichent leur taux de retour indicatif."],
   ["6. Jeu responsable", "Fixez des limites de dépôt, de perte et de session depuis votre profil. Une auto-exclusion est possible à tout moment. Jouer comporte des risques."],
   ["7. Données personnelles", "Vos données servent à gérer votre compte, prévenir la fraude et respecter la loi. Vous pouvez demander leur consultation ou suppression à l'assistance."],

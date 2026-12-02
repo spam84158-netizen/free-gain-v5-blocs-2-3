@@ -145,10 +145,10 @@ export const ALL_QUESTIONS: Question[] = [
  * L'algorithme utilise le userId et la date pour créer un ordre différent
  * par joueur et différent chaque jour.
  */
-export function getPersonalizedQuestions(userId: string, questionsPerSession = 5): Question[] {
+export function getPersonalizedQuestions(userId: string, questionsPerSession = 5, salt = ""): Question[] {
   const today = new Date().toDateString();
-  // Clé unique par joueur et par jour
-  const seed = `${userId}-${today}`;
+  // Clé unique par joueur, par jour et par partie (salt) : chaque partie propose d'autres questions
+  const seed = `${userId}-${today}-${salt}`;
   // Hachage déterministe simple (djb2)
   let hash = 5381;
   for (let i = 0; i < seed.length; i++) {
@@ -177,3 +177,18 @@ export function getPersonalizedQuestions(userId: string, questionsPerSession = 5
  * Retourne les questions "par catégorie" pour l'affichage.
  */
 export const QUIZ_CATEGORIES = Array.from(new Set(ALL_QUESTIONS.map((q) => q.cat)));
+
+/** Côtes d'une bonne réponse (le gain est multiplié par la côte). Valeur fixe par question, calculée à partir de son texte. */
+const ODDS = [1.15, 1.25, 1.4, 1.6] as const;
+export const quizOdd = (q: Question): number => {
+  let h = 5381;
+  for (let i = 0; i < q.q.length; i++) h = ((h * 33) ^ q.q.charCodeAt(i)) >>> 0;
+  return ODDS[h % ODDS.length]!;
+};
+
+/** Mélange les réponses d'une question pour que la bonne réponse ne soit pas toujours à la même place. */
+export const shuffleAnswers = (q: Question): Question => {
+  const idx = q.a.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j]!, idx[i]!]; }
+  return { ...q, a: idx.map((i) => q.a[i]!), ok: idx.indexOf(q.ok) };
+};

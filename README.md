@@ -200,7 +200,8 @@ bun run preview   # tester le build localement
 - Dépôt minimum : **1 000 F**
 - Retrait minimum : **5 000 F**
 - Confirmation obligatoire : **≥ 6 000 F**
-- Quiz plafond journalier : **5 000 F / joueur**
+- Quiz payant : mise **300 à 5 000 F**, 5 questions de 10 s, gain multiplié par la côte de chaque bonne réponse (max 50 000 F)
+- Batterie : -3 % par partie ; recharge à 100 % dès un dépôt de 500 F, avec tours casino offerts et tours de roue bonus
 - Cashback casino : 50–80 % des pertes nettes
 - Wagering : x2 les dépôts avant retrait
 

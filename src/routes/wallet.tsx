@@ -3,12 +3,14 @@ import { useAuth } from "@/lib/auth";
 import { KycForm } from "@/components/fg/KycForm";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, BatteryCharging } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { MIN_DEPOSIT, MIN_WITHDRAW, WAGER_MULTIPLIER, wagerRemaining, wagerRequired } from "@/lib/rules";
 import { PayFlow } from "@/components/fg/PayFlow";
 import { PromoInput } from "@/components/fg/PromoInput";
+import { BatteryCard } from "@/components/fg/BatteryCard";
+import { DemoWithdrawals } from "@/components/fg/DemoWithdrawals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/db";
 import { Amount } from "@/components/fg/Amount";
@@ -28,7 +30,7 @@ export const Route = createFileRoute("/wallet")({
 const STATUS: Record<string, [string, string]> = { pending: ["En attente", "bg-amber/15 text-amber"], reviewing: ["En vérification", "bg-sky/15 text-sky"], approved: ["Accepté", "bg-gain/15 text-gain"], rejected: ["Refusé", "bg-loss/15 text-loss"], paid: ["Payé", "bg-gain/15 text-gain"] };
 
 function Wallet() {
-  const { balance, bonus, battery, txs, deposited, wagered } = useStore();
+  const { balance, bonus, txs, deposited, wagered } = useStore();
   const search = Route.useSearch();
   const [tab, setTab] = useState<"dep" | "wd">(search.tab === "wd" ? "wd" : "dep");
   useEffect(() => { if (search.tab) setTab(search.tab); }, [search.tab]);
@@ -72,11 +74,7 @@ function Wallet() {
         <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${deposited ? Math.min(100, (wagered / wagerRequired(deposited)) * 100) : 100}%` }} /></div>
         <p className="text-muted-foreground">{wagerLeft > 0 ? `Encore ${fmtF(wagerLeft)} à miser avant de retirer les fonds déposés.` : "Condition remplie : vos gains sont retirables."}</p>
       </div>
-      <div className="mx-3 mt-2 flex items-center gap-3 rounded-lg border p-3 text-xs">
-        <BatteryCharging className="size-6 text-amber" />
-        <div className="flex-1"><div className="flex justify-between font-medium"><span>Batterie</span><span className="num">{Math.round(Math.min(100, Math.max(0, battery)))} %</span></div><div className="text-muted-foreground">Ne contient pas d'argent. Se décharge de 3 % à chaque partie ou pari. Se recharge à 100 % avec un dépôt dès 500 F.</div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-amber" style={{ width: `${Math.min(100, Math.max(0, battery))}%` }} /></div></div>
-      </div>
+      <BatteryCard />
       <div className="m-3 grid grid-cols-2 gap-2">
         <button onClick={() => open("dep")} className="press shine bg-grad-primary flex h-16 flex-col items-center justify-center rounded-2xl font-bold"><ArrowDownLeft className="size-5" />Déposer</button>
         <button onClick={() => open("wd")} className="press flex h-16 flex-col items-center justify-center rounded-2xl border bg-card font-bold"><ArrowUpRight className="size-5" />Retirer</button>
@@ -96,6 +94,7 @@ function Wallet() {
           </div>
         ))}
       </div> : null}
+      <DemoWithdrawals />
       <div className="mt-4 border-t">
         <div className="eyebrow px-4 py-3">Historique</div>
         {txs.length === 0 && <div className="px-4 pb-6 text-sm text-muted-foreground">Aucune opération pour l'instant.</div>}

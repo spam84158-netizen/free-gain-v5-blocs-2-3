@@ -1,13 +1,14 @@
 import { sfx } from "@/lib/sfx";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Selection } from "./sports";
+import { BATTERY_DRAIN, BATTERY_RECHARGE_MIN, rechargeFreeRounds, rechargeSpins } from "./rules";
 
 export type Bet = { id: string; type: "single" | "combi"; selections: Selection[]; stake: number; odd: number; status: "open" | "won" | "lost" | "cashout"; at: number; payout?: number };
 export type Tx = { id: string; kind: "deposit" | "withdraw" | "bet" | "win" | "bonus" | "game"; label: string; amount: number; at: number };
 export type User = { phone: string; name: string; code: string };
 
-type State = { user: User | null; balance: number; bonus: number; battery: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: "dark" | "light"; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };
-const initial: State = { user: null, balance: 0, bonus: 0, battery: 0, slip: [], bets: [], txs: [], theme: "dark", hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, wagered: 0, fx: null };
+type State = { user: User | null; balance: number; bonus: number; battery: number; freeRounds: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: "dark" | "light"; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };
+const initial: State = { user: null, balance: 0, bonus: 0, battery: 0, freeRounds: 0, slip: [], bets: [], txs: [], theme: "dark", hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, wagered: 0, fx: null };
 const KEY = "freegain:v1";
 
 type Ctx = State & {
@@ -18,6 +19,8 @@ type Ctx = State & {
   debit: (amount: number, label: string, kind?: Tx["kind"]) => boolean;
   credit: (amount: number, label: string, kind?: Tx["kind"]) => void;
   placeBet: (stake: number, type: Bet["type"]) => Bet | null;
+  /** Consomme un tour casino offert (batterie non vide requise) : la mise n'est pas débitée. Retourne false s'il n'y en a pas. */
+  consumeFreeRound: (label: string) => boolean;
   /** Track net result per casino game (negative = loss) for cashback. */
   recordGame: (slug: string, delta: number) => void;
   /** Pay cashback into bonus and reset that game's net. */
@@ -55,13 +58,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     debit: (amount, label, kind = "game") => {
       if (amount <= 0 || amount > s.balance) return false;
       if (kind === "game" || kind === "bet") sfx("play");
-      setS((x) => ({ ...x, balance: x.balance - amount, battery: kind === "game" || kind === "bet" ? Math.max(0, Math.min(100, x.battery) - 3) : Math.min(100, x.battery), wagered: x.wagered + (kind === "game" || kind === "bet" ? amount : 0), txs: [tx(kind, label, -amount), ...x.txs].slice(0, 200) }));
+      setS((x) => ({ ...x, balance: x.balance - amount, battery: kind === "game" || kind === "bet" ? Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN) : Math.min(100, x.battery), wagered: x.wagered + (kind === "game" || kind === "bet" ? amount : 0), txs: [tx(kind, label, -amount), ...x.txs].slice(0, 200) }));
       return true;
     },
     credit: (amount, label, kind = "win") => {
       if (amount <= 0) return;
       if (kind === "win") sfx("win");
-      setS((x) => ({ ...x, balance: x.balance + amount, battery: kind === "deposit" && amount >= 500 ? 100 : Math.min(100, x.battery), spins: x.spins + (kind === "deposit" && amount >= 2000 ? 1 : 0), deposited: x.deposited + (kind === "deposit" ? amount : 0), fx: kind === "win" ? { id: Date.now(), kind: "win", amount } : x.fx, txs: [tx(kind, label, amount), ...x.txs].slice(0, 200) }));
+      setS((x) => ({ ...x, balance: x.balance + amount, battery: kind === "deposit" && amount >= BATTERY_RECHARGE_MIN ? 100 : Math.min(100, x.battery), freeRounds: x.freeRounds + (kind === "deposit" ? rechargeFreeRounds(amount) : 0), spins: x.spins + (kind === "deposit" ? rechargeSpins(amount) : 0), deposited: x.deposited + (kind === "deposit" ? amount : 0), fx: kind === "win" ? { id: Date.now(), kind: "win", amount } : x.fx, txs: [tx(kind, label, amount), ...x.txs].slice(0, 200) }));
+    },
+    consumeFreeRound: (label) => {
+      if (s.freeRounds <= 0 || s.battery <= 0) return false;
+      sfx("play");
+      setS((x) => ({ ...x, freeRounds: Math.max(0, x.freeRounds - 1), battery: Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN), txs: [tx("bonus", `${label} (tour offert)`, 0), ...x.txs].slice(0, 200) }));
+      return true;
     },
     placeBet: (stake, type) => {
       if (!s.slip.length || stake < 100 || stake > s.balance) return null;

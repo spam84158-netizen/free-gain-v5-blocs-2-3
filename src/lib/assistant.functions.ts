@@ -14,8 +14,9 @@ Comment répondre :
 Ce que tu connais :
 - Paris : 1X2, double chance, remboursé si nul, plus/moins de buts, les deux équipes marquent, mi-temps/fin de match, handicaps, score exact, corners, cartons ; simple ou combiné (cotes multipliées) ; les matchs, scores en direct et cotes 1X2 viennent de données réelles actualisées chaque minute.
 - Casino : 52 jeux (crash Free Plane / Fox Rocket, Mines, Plinko, Dice, Coin, Roulette, Slots, Penalty…), chacun avec un cashback de 50 à 80 % sur les pertes nettes, crédité en solde bonus.
-- Portefeuille : boutons Dépôt et Retrait en haut de l'écran ; dépôt min 1 000 F avec capture d'écran du paiement, crédité après validation ; retrait dès 1 000 F après une condition de mise de 2 fois les dépôts ; jusqu'à 3 000 F, pas de pièce normalement ; après une tentative de plus de 3 000 F, la pièce recto/verso est demandée et tous les retraits, même les petits, sont bloqués jusqu'à validation de l'identité ; Investissement : 500 F à 500 000 F, rendement indicatif non garanti, retrait dès 5 000 F disponibles avec identité validée ; Orange Money, MTN MoMo, Moov Money, Wave.
-- Gains du jour : une roue gratuite par jour + 1 tour bonus par dépôt ≥ 2 000 F ; quiz foot 100 F par bonne réponse. Parrainage : 1 000 F par filleul vérifié. Bonus de bienvenue : 5 000 F crédités après validation d'un 1er dépôt d'au moins 2 000 F. Bonus quotidien : 500 F une fois par jour (Accueil). Connexion avec Google ou Apple.
+- Portefeuille : boutons Dépôt et Retrait en haut de l'écran ; dépôt min 1 000 F avec capture d'écran du paiement, crédité après validation ; retrait dès 5 000 F après une condition de mise de 2 fois les dépôts ; jusqu'à 3 000 F, pas de pièce normalement ; après une tentative de plus de 3 000 F, la pièce recto/verso est demandée et tous les retraits, même les petits, sont bloqués jusqu'à validation de l'identité ; Investissement : 500 F à 500 000 F, rendement indicatif non garanti, retrait dès 5 000 F disponibles avec identité validée ; Orange Money, MTN MoMo, Moov Money, Wave.
+- Batterie : jauge de 0 à 100 %, sans argent dedans ; elle perd 3 % à chaque partie ou pari. Un dépôt dès 500 F la recharge à 100 % et offre des « chances » : tours casino offerts (1 dès 500 F, 3 dès 2 000 F, 5 dès 5 000 F, mise jusqu'à 500 F prise en charge) et tours de roue bonus (1 dès 500 F, 2 dès 5 000 F). Batterie vide : les chances sont en pause.
+- Gains du jour : une roue gratuite par jour + tours bonus des recharges ; quiz foot payant (mise de 300 F minimum, 5 questions de 10 s, chaque bonne réponse multiplie le gain par la côte de la question, on peut encaisser après une bonne réponse, une erreur fait perdre la mise). Parrainage : 1 000 F par filleul vérifié. Bonus de bienvenue : 5 000 F crédités après validation d'un 1er dépôt d'au moins 2 000 F. Bonus quotidien : 500 F une fois par jour (Accueil). Connexion avec e-mail, Google ou Apple. Les retraits affichés en exemple sur le portefeuille sont fictifs.
 
 Garde-fous : jamais de promesse de gain ni de rendement garanti, jamais de conseil pour « se refaire » après une perte. Si le joueur semble en difficulté, propose calmement les limites de dépôt, la pause ou l'auto-exclusion (Profil). Interdit aux moins de 18 ans.`;
 
@@ -29,17 +30,19 @@ export const askAssistant = createServerFn({ method: "POST" })
     // via AI_API_KEY / AI_BASE_URL / AI_MODEL, so the app works when hosted anywhere.
     const key = process.env["AI_API_KEY"];
     if (key) {
-      const base = (process.env["AI_BASE_URL"] ?? "https://api.openai.com/v1").replace(/\/$/, "");
+      // Clé Groq (gsk_…) : adresse et modèle par défaut adaptés ; sinon OpenAI. AI_BASE_URL / AI_MODEL priment toujours.
+      const groq = key.startsWith("gsk_");
+      const base = (process.env["AI_BASE_URL"] ?? (groq ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/$/, "");
       const r = await fetch(`${base}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          model: process.env["AI_MODEL"] ?? "gpt-4o-mini",
+          model: process.env["AI_MODEL"] ?? (groq ? "llama-3.3-70b-versatile" : "gpt-4o-mini"),
           max_tokens: 900,
           messages: [{ role: "system", content: SYSTEM }, ...data.messages],
         }),
       });
-      if (!r.ok) throw new Error("assistant unavailable");
+      if (!r.ok) { console.error("[assistant] fournisseur IA :", r.status, (await r.text()).slice(0, 300)); throw new Error("assistant unavailable"); }
       const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
       return { text: (j.choices?.[0]?.message?.content ?? "").trim() };
     }

@@ -24,8 +24,9 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
     const next = [...msgs, { role: "user" as const, content: q }];
     setMsgs(next); setInput(""); setBusy(true);
     try {
-      if (offline) throw new Error("offline");
+      // On réessaie l'IA à chaque question : une coupure passagère ne bloque plus l'assistant pour toute la session.
       const { text } = await askAssistant({ data: { messages: next.slice(1) } });
+      setOffline(!text);
       setMsgs([...next, { role: "assistant", content: text || localAnswer(q, [...msgs].reverse().find((m) => m.role === "assistant")?.content) }]);
     } catch {
       setOffline(true);
@@ -41,7 +42,7 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
           <img src={fox} alt="" className="size-9 rounded-md border object-cover" />
           <div className="flex-1">
             <div className="text-sm font-semibold">Foxy · Assistant</div>
-            <div className="text-[11px] text-muted-foreground">{offline ? "Mode hors-ligne" : "Propulsé par Claude"}</div>
+            <div className="text-[11px] text-muted-foreground">{offline ? "Réponses automatiques (IA indisponible)" : "Assistant IA"}</div>
           </div>
           <span className="rounded-full border border-gain/40 bg-gain/10 px-2 py-0.5 text-[10px] text-gain">En ligne</span>
         </div>
@@ -55,7 +56,7 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
           <div ref={end} />
         </div>
         <div className="flex gap-2 overflow-x-auto border-t px-3 pt-2 no-scrollbar">
-          {["C'est quoi un score exact ?", "Comment déposer ?", "Le cash-out ?", "Assurance crash"].map((s) => (
+          {["Comment déposer ?", "À quoi sert la batterie ?", "Comment marche le quiz ?", "Comment retirer ?"].map((s) => (
             <button key={s} onClick={() => setInput(s)} className="shrink-0 rounded-full border px-3 py-1 text-xs text-muted-foreground">{s}</button>
           ))}
         </div>

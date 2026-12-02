@@ -1,6 +1,6 @@
 import { useStore } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
-import { roundOutcome } from "@/lib/rules";
+import { FREE_ROUND_MAX_STAKE, roundOutcome } from "@/lib/rules";
 import { createContext, useContext, type ReactNode } from "react";
 export const GameSlug = createContext("");
 
@@ -37,11 +37,16 @@ export function History({ items }: { items: { v: string; win: boolean }[] }) {
 
 /** Guard stake + debit; returns true when stake was taken. */
 export function useBet() {
-  const { debit, credit, balance, recordGame, lose } = useStore();
+  const { debit, credit, balance, recordGame, lose, consumeFreeRound, freeRounds, battery } = useStore();
   const slug = useContext(GameSlug);
   return {
     balance,
-    take: (stake: number, label: string) => { const ok = debit(stake, label, "game"); if (ok && slug) recordGame(slug, -stake); return ok; },
+    freeRounds, battery,
+    take: (stake: number, label: string) => {
+      // Tour offert (recharge de batterie) : mise petite, prise en charge par la maison, sans débit ni condition de mise.
+      if (stake > 0 && stake <= FREE_ROUND_MAX_STAKE && consumeFreeRound(label)) return true;
+      const ok = debit(stake, label, "game"); if (ok && slug) recordGame(slug, -stake); return ok;
+    },
     pay: (amount: number, label: string) => { credit(amount, label, "win"); if (slug && amount > 0) recordGame(slug, amount); },
     /** Settle a round by net result, including partial payouts that are still losses. */
     settle: (amount: number, label: string, stake: number) => {

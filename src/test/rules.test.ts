@@ -3,7 +3,9 @@ import {
   MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS,
   depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, INVEST_MAX, validInvestAmount,
   investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, ADMIN_EMAILS, isAdminEmail, roundOutcome,
+  QUIZ_MIN_STAKE, rechargeFreeRounds, rechargeSpins, BATTERY_RECHARGE_MIN,
 } from "@/lib/rules";
+import { ALL_QUESTIONS, quizOdd, shuffleAnswers } from "@/lib/quiz-questions";
 
 describe("Free Gain rules", () => {
   it("minimum deposit is 1 000 F", () => expect(MIN_DEPOSIT).toBe(1000));
@@ -108,5 +110,24 @@ describe("configurable fees", () => {
   it("never lets the fee reach the whole amount, nor go negative", () => {
     expect(feeApply(150, { mode: "fixed", value: 500 })).toBe(149);
     expect(feeApply(1000, { mode: "percent", value: -5 })).toBe(0);
+  });
+});
+
+describe("quiz et batterie", () => {
+  it("la mise minimum du quiz est 300 F", () => expect(QUIZ_MIN_STAKE).toBe(300));
+  it("chaque question a une côte comprise entre 1,15 et 1,6", () => {
+    for (const q of ALL_QUESTIONS) { const o = quizOdd(q); expect(o).toBeGreaterThanOrEqual(1.15); expect(o).toBeLessThanOrEqual(1.6); }
+  });
+  it("mélanger les réponses garde la bonne réponse", () => {
+    for (const q of ALL_QUESTIONS) { const m = shuffleAnswers(q); expect(m.a[m.ok]).toBe(q.a[q.ok]); expect([...m.a].sort()).toEqual([...q.a].sort()); }
+  });
+  it("une recharge dès 500 F offre des chances, pas en dessous", () => {
+    expect(rechargeFreeRounds(BATTERY_RECHARGE_MIN - 1)).toBe(0);
+    expect(rechargeFreeRounds(500)).toBe(1);
+    expect(rechargeFreeRounds(2000)).toBe(3);
+    expect(rechargeFreeRounds(5000)).toBe(5);
+    expect(rechargeSpins(499)).toBe(0);
+    expect(rechargeSpins(500)).toBe(1);
+    expect(rechargeSpins(5000)).toBe(2);
   });
 });

@@ -104,7 +104,7 @@ function Home() {
         <div className="grid grid-cols-2 gap-2 px-3">
           {([
             { to: "/daily", icon: Gift, t: "Roue gratuite", s: "Jusqu'à 1 000 F / jour", c: "text-primary" },
-            { to: "/daily", icon: Brain, t: "Quiz foot", s: "100 F par bonne réponse", c: "text-amber" },
+            { to: "/daily", icon: Brain, t: "Quiz foot", s: "Mise dès 300 F · côtes", c: "text-amber" },
             { to: "/casino", icon: Percent, t: "Cashback 50–80 %", s: "Sur chaque jeu casino", c: "text-sky" },
             { to: "/referral", icon: Users, t: "Parrainage", s: "1 000 F par ami", c: "text-gain" },
           ] as const).map((x) => (

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag } from "lucide-react";
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 const tabs = [
   ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
   ["credit", "Créditer", Plus], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
-  ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
+  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 type P = { id: string; display_name: string | null; email: string | null; status: string; created_at: string };
@@ -32,11 +32,24 @@ function useProfiles() {
     if (error) throw error; return (data ?? []) as P[];
   } });
 }
-const useTable = <T,>(table: string, cols = "*", limit = 200) => useQuery({ queryKey: ["admin", table], queryFn: async () => {
+// La clé contient les colonnes et la limite : sans cela, le Dashboard (colonnes partielles) et l'onglet détaillé
+// partageaient le même cache et l'onglet plantait sur des champs manquants.
+const useTable = <T,>(table: string, cols = "*", limit = 200) => useQuery({ queryKey: ["admin", table, cols, limit], queryFn: async () => {
   const { data, error } = await db.from(table).select(cols).order("created_at", { ascending: false }).limit(limit);
   if (error) throw error; return (data ?? []) as T[];
 } });
 const dt = (s: string) => new Date(s).toLocaleString("fr-FR");
+
+/** Un onglet qui plante affiche un message dans l'onglet au lieu de la page d'erreur complète. */
+class TabBoundary extends Component<{ children: ReactNode; name: string }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error("[admin]", this.props.name, error, info.componentStack); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return <div className="rounded-xl border border-loss/40 bg-loss/10 p-4 text-sm"><div className="font-semibold text-loss">Cet onglet n'a pas pu s'afficher.</div><p className="mt-1 text-xs text-muted-foreground">{this.state.error.message}</p><button onClick={() => this.setState({ error: null })} className="press mt-3 h-9 rounded-lg border px-3 text-xs">Réessayer</button></div>;
+  }
+}
 
 function Admin() {
   const { isAdmin, ready, profile, session } = useAuth();
@@ -53,7 +66,7 @@ function Admin() {
       <div className="mx-3 flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 no-scrollbar">
         {tabs.map(([k, l, I]) => <button key={k} onClick={() => setTab(k)} className={cn("press flex min-w-[4.6rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[10px]", tab === k ? "bg-grad-primary font-bold" : "text-muted-foreground")}><I className="size-4" />{l}</button>)}
       </div>
-      <div className="mt-3 space-y-2 px-3">
+      <div className="mt-3 space-y-2 px-3"><TabBoundary key={tab} name={tab}>
         {tab === "dash" && <Dashboard go={setTab} />}
         {tab === "users" && <UsersList />}
         {tab === "games" && <GamesSettings />}
@@ -69,7 +82,7 @@ function Admin() {
         {tab === "promo" && <PromoAdmin />}
         {tab === "log" && <ActivityLog />}
         {tab === "sec" && <><SecurityInfo /><KycList /></>}
-      </div>
+      </TabBoundary></div>
     </div>
   );
 }
@@ -89,8 +102,8 @@ const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En v
 const Badge = ({ s }: { s: string }) => <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold", s === "pending" ? "bg-amber/15 text-amber" : s === "reviewing" ? "bg-sky/15 text-sky" : s === "rejected" || s === "hidden" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>{LABELS[s] ?? s}</span>;
 const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t}</div>;
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("rounded-xl border bg-card p-3", className)}>{children}</div>;
-const Btn = ({ onClick, children, primary, danger }: { onClick: () => void; children: ReactNode; primary?: boolean; danger?: boolean }) =>
-  <button onClick={onClick} className={cn("press flex h-9 items-center justify-center gap-1 rounded-lg px-3 text-xs", primary ? "bg-grad-primary font-bold" : danger ? "border border-loss/40 text-loss" : "border")}>{children}</button>;
+const Btn = ({ onClick, children, primary, danger, disabled }: { onClick: () => void; children: ReactNode; primary?: boolean; danger?: boolean; disabled?: boolean }) =>
+  <button onClick={onClick} disabled={disabled} className={cn("press flex h-9 items-center justify-center gap-1 rounded-lg px-3 text-xs disabled:opacity-40", primary ? "bg-grad-primary font-bold" : danger ? "border border-loss/40 text-loss" : "border")}>{children}</button>;
 
 function Dashboard({ go }: { go: (t: Tab) => void }) {
   const ps = useProfiles();
@@ -100,8 +113,8 @@ function Dashboard({ go }: { go: (t: Tab) => void }) {
   const rounds = useTable<{ payout: number; stakes: number[] }>("game_rounds", "payout, stakes, created_at", 1000);
   const notif = useTable<{ read: boolean }>("admin_notifications", "read, created_at");
   const sum = (a: { amount: number }[] | undefined, f: (x: { amount: number; status?: string }) => boolean = () => true) => (a ?? []).filter(f).reduce((x, y) => x + y.amount, 0);
-  const staked = (rounds.data ?? []).reduce((x, r) => x + r.stakes.reduce((a, b) => a + b, 0), 0);
-  const paid = (rounds.data ?? []).reduce((x, r) => x + r.payout, 0);
+  const staked = (rounds.data ?? []).reduce((x, r) => x + (r.stakes ?? []).reduce((a, b) => a + (Number(b) || 0), 0), 0);
+  const paid = (rounds.data ?? []).reduce((x, r) => x + (Number(r.payout) || 0), 0);
   const tiles: [string, string, Tab][] = [
     ["Utilisateurs", String(ps.data?.length ?? 0), "users"],
     ["Dépôts en attente", String(dep.data?.filter((d) => d.status === "pending").length ?? 0), "dep"],
@@ -209,18 +222,20 @@ function Rounds() {
   const [open, setOpen] = useState<string | null>(null);
   const [g, setG] = useState("all");
   if (!q.data?.length) return <Empty t="Aucune partie enregistrée. Les parties des joueurs connectés apparaissent ici." />;
-  const names = Array.from(new Set(q.data.map((r) => r.game)));
+  const names = Array.from(new Set(q.data.map((r) => r.game).filter(Boolean)));
   return <>
     <Filter value={g} set={setG} opts={["all", ...names]} />
     {q.data.filter((r) => g === "all" || r.game === g).map((r) => {
-      const st = r.stakes.reduce((a, b) => a + b, 0);
+      const stakes = r.stakes ?? [];
+      const st = stakes.reduce((a, b) => a + (Number(b) || 0), 0);
+      const events = r.events ?? [];
       return (
         <Card key={r.id}>
           <button onClick={() => setOpen(open === r.id ? null : r.id)} className="w-full text-left">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><div className="min-w-0 truncate text-sm font-semibold">{r.game} · {nameOf(ps.data, r.user_id)}</div><span className={cn("text-xs font-semibold", r.result === "win" ? "text-gain" : "text-loss")}>{r.result === "win" ? `+${fmtF(r.payout - st)}` : `−${fmtF(st)}`}</span></div>
-            <div className="num text-[11px] text-muted-foreground">{dt(r.started_at)} → {new Date(r.ended_at).toLocaleTimeString("fr-FR")} · mises {r.stakes.map(fmtF).join(" + ")} · {r.multiplier ? `x${Number(r.multiplier).toFixed(2)}` : ""}{r.odds ? ` · cote ${r.odds}` : ""} · gain {fmtF(r.payout)}</div>
+            <div className="num text-[11px] text-muted-foreground">{dt(r.started_at)} → {new Date(r.ended_at).toLocaleTimeString("fr-FR")} · mises {stakes.map((x) => fmtF(Number(x) || 0)).join(" + ")} · {r.multiplier ? `x${Number(r.multiplier).toFixed(2)}` : ""}{r.odds ? ` · cote ${r.odds}` : ""} · gain {fmtF(r.payout)}</div>
           </button>
-          {open === r.id && <ol className="mt-2 space-y-0.5 border-l pl-3 text-[11px]">{r.events.map((e, i) => <li key={i} className="num"><span className="text-muted-foreground">+{(e.t / 1000).toFixed(1)} s</span> {e.e}{e.v !== undefined ? ` · ${e.v}` : ""}</li>)}</ol>}
+          {open === r.id && <ol className="mt-2 space-y-0.5 border-l pl-3 text-[11px]">{events.map((e, i) => <li key={i} className="num"><span className="text-muted-foreground">+{(e.t / 1000).toFixed(1)} s</span> {e.e}{e.v !== undefined ? ` · ${e.v}` : ""}</li>)}</ol>}
         </Card>
       );
     })}

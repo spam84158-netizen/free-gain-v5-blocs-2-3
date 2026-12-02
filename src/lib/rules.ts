@@ -67,8 +67,21 @@ export const penaltyStepMult = (save: number) => Math.floor((PENALTY_RTP / (1 - 
 export const cashbackAmount = (net: number, rate: number) => (net < 0 ? Math.floor(-net * rate / 100) : 0);
 /** Daily free wheel prizes (F CFA, bonus balance). */
 export const DAILY_PRIZES = [50, 100, 150, 200, 300, 500, 1000, 100] as const;
-/** Bonus per correct daily quiz answer. */
-export const QUIZ_REWARD = 100;
+/** Quiz foot (payant) : mise minimum 300 F, 5 questions de 10 s, chaque bonne réponse multiplie le gain par la côte de la question. */
+export const QUIZ_MIN_STAKE = 300;
+export const QUIZ_MAX_STAKE = 5000;
+export const QUIZ_MAX_PAYOUT = 50_000;
+export const QUIZ_SECONDS = 10;
+export const QUIZ_QUESTIONS = 5;
+
+/** Batterie : une recharge (dépôt d'au moins BATTERY_RECHARGE_MIN) la remet à 100 % et offre des tours casino + des tours de roue ("chances"). */
+export const BATTERY_RECHARGE_MIN = 500;
+export const BATTERY_DRAIN = 3;
+/** Tours casino offerts (mise prise en charge par la maison, plafonnée à FREE_ROUND_MAX_STAKE F) selon le dépôt. */
+export const FREE_ROUND_MAX_STAKE = 500;
+export const rechargeFreeRounds = (deposit: number) => (deposit >= 5000 ? 5 : deposit >= 2000 ? 3 : deposit >= BATTERY_RECHARGE_MIN ? 1 : 0);
+/** Tours de roue bonus ("chances") offerts selon le dépôt. */
+export const rechargeSpins = (deposit: number) => (deposit >= 5000 ? 2 : deposit >= BATTERY_RECHARGE_MIN ? 1 : 0);
 
 /** Fee configuration (admin setting "fees"). mode "percent" = % of the amount, "fixed" = flat F CFA. Mirrors public.fee_apply(). */
 export type FeeRule = { mode: "percent" | "fixed"; value: number };

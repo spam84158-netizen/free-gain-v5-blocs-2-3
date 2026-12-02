@@ -22,6 +22,7 @@ import { cashbackAmount } from "@/lib/rules";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { themeFor } from "@/lib/game-themes";
+import { BatteryCard } from "@/components/fg/BatteryCard";
 
 /** Each game has its own environment behind the table. */
 const SCENES: Record<string, string> = {
@@ -73,6 +74,7 @@ function GamePage() {
         <span className="flex-1 text-muted-foreground">de vos pertes vous reviennent en bonus.</span>
         <button disabled={cb <= 0} onClick={() => { claimCashback(g.slug, cb, g.name); toast.success(`Cashback ${fmtF(cb)} ajouté au bonus`); }} className="press num rounded-md border border-primary/40 px-2.5 py-1 font-semibold text-primary disabled:opacity-40">{cb > 0 ? `Récupérer ${fmtF(cb)}` : "0 F"}</button>
       </div>
+      <BatteryCard compact />
       <GameSlug.Provider value={g.slug}><div className="relative isolate overflow-hidden p-3">
         <div aria-hidden="true" className="absolute inset-0 -z-20 bg-cover bg-center opacity-30" style={{ backgroundImage: `url(${g.img})` }} />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/80" />
