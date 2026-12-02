@@ -10,7 +10,7 @@ import { MIN_DEPOSIT, MIN_WITHDRAW, WAGER_MULTIPLIER, wagerRemaining, wagerRequi
 import { PayFlow } from "@/components/fg/PayFlow";
 import { PromoInput } from "@/components/fg/PromoInput";
 import { BatteryCard } from "@/components/fg/BatteryCard";
-import { DemoWithdrawals } from "@/components/fg/DemoWithdrawals";
+import { DemoActivity } from "@/components/fg/DemoActivity";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/db";
 import { Amount } from "@/components/fg/Amount";
@@ -94,7 +94,7 @@ function Wallet() {
           </div>
         ))}
       </div> : null}
-      <DemoWithdrawals />
+      <DemoActivity />
       <div className="mt-4 border-t">
         <div className="eyebrow px-4 py-3">Historique</div>
         {txs.length === 0 && <div className="px-4 pb-6 text-sm text-muted-foreground">Aucune opération pour l'instant.</div>}
