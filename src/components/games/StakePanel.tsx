@@ -1,0 +1,58 @@
+import { useStore } from "@/lib/store";
+import { sfx } from "@/lib/sfx";
+import { roundOutcome } from "@/lib/rules";
+import { createContext, useContext, type ReactNode } from "react";
+export const GameSlug = createContext("");
+
+export function StakeInput({ stake, setStake, disabled }: { stake: number; setStake: (n: number) => void; disabled?: boolean }) {
+  const { balance } = useStore();
+  const q: [string, (n: number) => number][] = [["+100", (n) => n + 100], ["+500", (n) => n + 500], ["+1k", (n) => n + 1000], ["½", (n) => Math.max(100, Math.floor(n / 2))], ["x2", (n) => n * 2], ["Max", () => Math.floor(balance)]];
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <span className="eyebrow w-12">Mise</span>
+        <input disabled={disabled} inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
+          className="num h-11 flex-1 rounded-md border bg-background px-3 text-base outline-none focus:border-primary disabled:opacity-50" />
+        <span className="num text-sm text-muted-foreground">F</span>
+      </div>
+      <div className="grid grid-cols-6 gap-1">
+        {q.map(([l, f]) => <button key={l} disabled={disabled} onClick={() => setStake(f(stake))} className="press num h-9 rounded-md border bg-elevated text-[11px] disabled:opacity-40">{l}</button>)}
+      </div>
+    </div>
+  );
+}
+
+export function ActionButton({ children, onClick, disabled, tone = "primary" }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: "primary" | "amber" | "loss" }) {
+  const c = tone === "amber" ? "bg-amber text-primary-foreground" : tone === "loss" ? "bg-loss text-destructive-foreground" : "bg-primary text-primary-foreground";
+  return <button onClick={onClick} disabled={disabled} className={`press h-12 w-full rounded-lg font-semibold disabled:opacity-40 ${c}`}>{children}</button>;
+}
+
+export function History({ items }: { items: { v: string; win: boolean }[] }) {
+  return (
+    <div className="flex gap-1 overflow-x-auto no-scrollbar">
+      {items.map((h, i) => <span key={i} className={`num shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${h.win ? "border-gain/40 text-gain" : "border-loss/40 text-loss"}`}>{h.v}</span>)}
+    </div>
+  );
+}
+
+/** Guard stake + debit; returns true when stake was taken. */
+export function useBet() {
+  const { debit, credit, balance, recordGame, lose } = useStore();
+  const slug = useContext(GameSlug);
+  return {
+    balance,
+    take: (stake: number, label: string) => { const ok = debit(stake, label, "game"); if (ok && slug) recordGame(slug, -stake); return ok; },
+    pay: (amount: number, label: string) => { credit(amount, label, "win"); if (slug && amount > 0) recordGame(slug, amount); },
+    /** Settle a round by net result, including partial payouts that are still losses. */
+    settle: (amount: number, label: string, stake: number) => {
+      const outcome = roundOutcome(stake, amount);
+      if (outcome === "win") credit(amount, label, "win");
+      else {
+        credit(amount, label, "game");
+        if (outcome === "loss") lose(stake - amount);
+        else sfx("cash");
+      }
+      if (slug && amount > 0) recordGame(slug, amount);
+    },
+  };
+}

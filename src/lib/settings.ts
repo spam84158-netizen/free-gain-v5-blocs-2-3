@@ -1,0 +1,42 @@
+import { useQuery } from "@tanstack/react-query";
+import { db } from "./db";
+import { DEFAULT_FEES, type FeesConfig } from "./rules";
+
+export type Settings = {
+  games: Record<string, { enabled?: boolean; difficulty?: "easy" | "normal" | "hard"; rtp?: number }>;
+  limits: { min_deposit: number; min_withdraw: number; wager_multiplier: number; extra_verification_above: number; invest_max: number; invest_withdraw_min: number };
+  comments: { enabled: boolean; show_demo: boolean };
+  telegram: { enabled: boolean; name: string; url: string; description: string };
+  notifications: { deposits: boolean; withdrawals: boolean; investments: boolean };
+  animations: { win: boolean; loss: boolean };
+  accounts: Record<NetworkId, { enabled: boolean; number: string; name: string }>;
+  fees: FeesConfig;
+};
+export type NetworkId = "wave" | "orange" | "mtn" | "moov" | "celpaid";
+export const NETWORKS: { id: NetworkId; name: string }[] = [
+  { id: "wave", name: "Wave" }, { id: "orange", name: "Orange Money" }, { id: "mtn", name: "MTN MoMo" }, { id: "moov", name: "Moov Money" }, { id: "celpaid", name: "Celpaid" },
+];
+export const DEFAULT_SETTINGS: Settings = {
+  games: { penalty: { enabled: true, difficulty: "normal" } },
+  limits: { min_deposit: 1000, min_withdraw: 1000, wager_multiplier: 2, extra_verification_above: 3000, invest_max: 500000, invest_withdraw_min: 5000 },
+  comments: { enabled: true, show_demo: true },
+  telegram: { enabled: true, name: "SeenSnow Cloud", url: "https://t.me/SeenSnow_Cloud", description: "Retrouvez nos actualités et prédictions." },
+  notifications: { deposits: true, withdrawals: true, investments: true },
+  animations: { win: true, loss: true },
+  accounts: { wave: { enabled: true, number: "", name: "" }, orange: { enabled: true, number: "", name: "" }, mtn: { enabled: true, number: "", name: "" }, moov: { enabled: true, number: "", name: "" }, celpaid: { enabled: false, number: "", name: "" } },
+  fees: DEFAULT_FEES,
+};
+export const settingsQuery = {
+  queryKey: ["settings"],
+  queryFn: async (): Promise<Settings> => {
+    const { data, error } = await db.from("app_settings").select("key, value");
+    if (error || !data) return DEFAULT_SETTINGS;
+    const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
+    for (const r of data as { key: string; value: unknown }[]) out[r.key] = { ...(out[r.key] as object), ...(r.value as object) };
+    const f = out.fees as FeesConfig; out.fees = { deposit: { ...DEFAULT_FEES.deposit, ...f.deposit }, withdraw: { ...DEFAULT_FEES.withdraw, ...f.withdraw } };
+    return out as Settings;
+  },
+  staleTime: 60_000,
+};
+/** Admin-managed settings, with safe defaults when offline. */
+export const useSettings = () => useQuery(settingsQuery).data ?? DEFAULT_SETTINGS;

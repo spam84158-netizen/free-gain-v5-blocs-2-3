@@ -1,0 +1,133 @@
+// Game sound effects, synthesised with the Web Audio API (no audio files to load).
+// Extended for Aviator: separate sounds for flight, cashout, crash, win.
+type Kind = "play" | "win" | "lose" | "tick" | "cash" | "fly" | "cashout" | "crash_boom" | "quiz_correct" | "quiz_wrong" | "quiz_tick";
+let ctx: AudioContext | null = null;
+const KEY = "fg-sound";
+export const soundOn = () => typeof window !== "undefined" && localStorage.getItem(KEY) !== "off";
+export const setSoundOn = (on: boolean) => localStorage.setItem(KEY, on ? "on" : "off");
+
+function tone(freq: number, start: number, dur: number, type: OscillatorType = "sine", gain = 0.18, slideTo?: number) {
+  if (!ctx) return;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, ctx.currentTime + start);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + start + dur);
+  g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(gain, ctx.currentTime + start + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+  o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+}
+
+/** Noise burst for crash / explosion effect */
+function noise(start: number, dur: number, gain = 0.08) {
+  if (!ctx) return;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1);
+  const src = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = 220; filter.Q.value = 0.5;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gain, ctx.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+  src.buffer = buffer;
+  src.connect(filter).connect(g).connect(ctx.destination);
+  src.start(ctx.currentTime + start); src.stop(ctx.currentTime + start + dur + 0.05);
+}
+
+export function sfx(kind: Kind) {
+  if (typeof window === "undefined" || !soundOn()) return;
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === "suspended") void ctx.resume();
+
+    switch (kind) {
+      // Bet placed / game start
+      case "play":
+        tone(220, 0, 0.12, "triangle", 0.16, 440);
+        tone(660, 0.08, 0.1, "sine", 0.1);
+        break;
+
+      // Quiet tick during countdown
+      case "tick":
+        tone(1200, 0, 0.04, "square", 0.05);
+        break;
+
+      // Generic cashout chirp
+      case "cash":
+        tone(988, 0, 0.08, "square", 0.08);
+        tone(1319, 0.07, 0.18, "square", 0.08);
+        break;
+
+      // Generic win fanfare
+      case "win":
+        [523, 659, 784, 1047].forEach((f, i) => {
+          tone(f, i * 0.09, 0.22, "triangle", 0.18);
+          tone(f * 2, i * 0.09 + 0.02, 0.12, "sine", 0.05);
+        });
+        break;
+
+      // Generic loss
+      case "lose":
+        tone(392, 0, 0.22, "sawtooth", 0.1, 330);
+        tone(294, 0.2, 0.45, "sawtooth", 0.1, 150);
+        break;
+
+      // Aviator: continuous engine/propeller hum during flight
+      // (call once at takeoff; loop handled by Crash component)
+      case "fly":
+        tone(80, 0, 0.3, "sawtooth", 0.06, 85);
+        tone(160, 0, 0.3, "square", 0.03, 170);
+        tone(240, 0.05, 0.25, "sine", 0.02, 250);
+        break;
+
+      // Aviator: cashout — ascending arpeggio + coin spin
+      case "cashout":
+        [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.18, "triangle", 0.14));
+        tone(2093, 0.3, 0.1, "sine", 0.08);
+        tone(2637, 0.38, 0.08, "sine", 0.06);
+        break;
+
+      // Aviator: plane crashes — descending + noise explosion
+      case "crash_boom":
+        tone(440, 0, 0.08, "sawtooth", 0.12, 55);
+        tone(220, 0.06, 0.4, "sawtooth", 0.1, 40);
+        noise(0, 0.5, 0.12);
+        tone(55, 0.08, 0.6, "sine", 0.08, 20);
+        break;
+
+      // Quiz correct
+      case "quiz_correct":
+        tone(523, 0, 0.1, "triangle", 0.14);
+        tone(784, 0.09, 0.16, "triangle", 0.14);
+        tone(1047, 0.18, 0.22, "triangle", 0.12);
+        break;
+
+      // Quiz wrong
+      case "quiz_wrong":
+        tone(220, 0, 0.18, "sawtooth", 0.1, 180);
+        tone(185, 0.16, 0.3, "sawtooth", 0.08, 120);
+        break;
+
+      // Quiz countdown tick (urgent)
+      case "quiz_tick":
+        tone(880, 0, 0.05, "square", 0.06);
+        break;
+    }
+  } catch { /* audio unavailable */ }
+}
+
+/** Aviator flight oscillator — returns a stop function */
+export function startFlyLoop(): () => void {
+  if (typeof window === "undefined" || !soundOn()) return () => {};
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === "suspended") void ctx.resume();
+    const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    o1.type = "sawtooth"; o1.frequency.value = 78;
+    o2.type = "square"; o2.frequency.value = 156;
+    g.gain.value = 0.04;
+    o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+    o1.start(); o2.start();
+    return () => { try { g.gain.exponentialRampToValueAtTime(0.0001, (ctx?.currentTime ?? 0) + 0.3); setTimeout(() => { try { o1.stop(); o2.stop(); } catch {} }, 350); } catch {} };
+  } catch { return () => {}; }
+}

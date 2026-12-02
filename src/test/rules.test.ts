@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import {
+  MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS,
+  depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, INVEST_MAX, validInvestAmount,
+  investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, roundOutcome,
+} from "@/lib/rules";
+
+describe("Free Gain rules", () => {
+  it("minimum deposit is 1 000 F", () => expect(MIN_DEPOSIT).toBe(1000));
+  it("minimum game withdrawal is 1 000 F", () => expect(MIN_WITHDRAW).toBe(1000));
+  it("accumulator win multiplies odds", () => expect(potentialWin(1000, [2, 1.5])).toBe(3000));
+  it("gross win is stake x odd, with no refund at 1.50", () => {
+    expect(grossWin(1000, 1.5)).toBe(1500);
+    expect(grossWin(500, 2.37)).toBe(1185);
+  });
+  it("only one admin email", () => expect(ADMIN_EMAIL).toBe("yureijianyu@gmail.com"));
+});
+
+describe("cashback", () => {
+  it("returns 50% of a 5000 F loss", () => { expect(cashbackAmount(-5000, 50)).toBe(2500); });
+  it("returns 80% of a 5000 F loss", () => { expect(cashbackAmount(-5000, 80)).toBe(4000); });
+  it("returns nothing when the player is up", () => { expect(cashbackAmount(1200, 80)).toBe(0); });
+});
+
+describe("deposits", () => {
+  it("1 000 and 2 000 F follow the normal procedure", () => { expect(depositReviewLevel(1000)).toBe("normal"); expect(depositReviewLevel(2000)).toBe("normal"); });
+  it("3 000 F gets extra verification", () => expect(depositReviewLevel(3000)).toBe("extra"));
+  it("above 3 000 F gets enhanced verification", () => expect(depositReviewLevel(3500)).toBe("enhanced"));
+});
+
+describe("wallet rules", () => {
+  it("first deposit of 2 000 F gives 5 000 F", () => expect(welcomeBonusFor(2000, false)).toBe(5000));
+  it("no welcome bonus under 2 000 F or twice", () => { expect(welcomeBonusFor(1500, false)).toBe(0); expect(welcomeBonusFor(5000, true)).toBe(0); });
+  it("daily bonus is 500 F", () => expect(DAILY_BONUS).toBe(500));
+  it("withdrawals of 1 000 F and 3 000 F need no approved ID", () => {
+    expect(canWithdraw(1000, 8000, false)).toBe(true);
+    expect(canWithdraw(3000, 8000, false)).toBe(true);
+  });
+  it("a withdrawal of 3 001 F needs approved ID", () => {
+    expect(canWithdraw(3001, 8000, false)).toBe(false);
+    expect(canWithdraw(3001, 8000, true)).toBe(true);
+  });
+  it("after a large attempt, 1 000 F and 2 000 F stay blocked until ID approval", () => {
+    expect(canWithdraw(1000, 8000, false, 0, true)).toBe(false);
+    expect(canWithdraw(2000, 8000, false, 0, true)).toBe(false);
+    expect(canWithdraw(1000, 8000, true, 0, true)).toBe(true);
+    expect(canWithdraw(2000, 8000, true, 0, true)).toBe(true);
+  });
+  it("withdrawal still needs 1 000 F, sufficient balance and wagering done", () => {
+    expect(canWithdraw(900, 8000, false)).toBe(false);
+    expect(canWithdraw(9000, 8000, true)).toBe(false);
+    expect(canWithdraw(2000, 8000, false, 600)).toBe(false);
+  });
+  it("wagering is twice the deposit", () => { expect(wagerRequired(1000)).toBe(2000); expect(wagerRequired(300)).toBe(600); expect(wagerRemaining(1000, 1500)).toBe(500); expect(wagerRemaining(1000, 2500)).toBe(0); });
+  it("only the amount above 3 000 F triggers extra verification", () => {
+    expect(needsExtraVerification(1000)).toBe(false);
+    expect(needsExtraVerification(3000)).toBe(false);
+    expect(needsExtraVerification(3001)).toBe(true);
+  });
+});
+
+describe("investments", () => {
+  it("caps at 500 000 F", () => { expect(INVEST_MAX).toBe(500000); expect(validInvestAmount(500000)).toBe(true); expect(validInvestAmount(500001)).toBe(false); expect(validInvestAmount(400)).toBe(false); });
+  it("small amounts grow slower", () => expect(investDailyRatePpm(500)).toBeLessThan(investDailyRatePpm(5000)));
+  it("withdrawal needs 5 000 F available", () => {
+    expect(canWithdrawInvest(2000, 2000)).toBe(false);
+    expect(canWithdrawInvest(5000, 5000)).toBe(true);
+    expect(canWithdrawInvest(8000, 4000)).toBe(false);
+  });
+  it("500 F for 30 days stays far below 5 000 F", () => expect(investAvailable(500, investDailyRatePpm(500), 30, 30, 0)).toBe(501));
+  it("capital is released at term end", () => expect(investAvailable(500000, 700, 30, 30, 0)).toBe(510500));
+});
+
+describe("round settlement sounds and results", () => {
+  it("a 200 F return on a 500 F stake is a loss", () => expect(roundOutcome(500, 200)).toBe("loss"));
+  it("a 500 F return on a 500 F stake is a push", () => expect(roundOutcome(500, 500)).toBe("push"));
+  it("a 1 000 F return on a 500 F stake is a win", () => expect(roundOutcome(500, 1000)).toBe("win"));
+});
+
+describe("penalty", () => {
+  it("payout per goal keeps 96% RTP", () => {
+    const p = PENALTY_SAVE.normal; expect(penaltyStepMult(p) * (1 - p)).toBeLessThanOrEqual(0.96); expect(penaltyStepMult(p) * (1 - p)).toBeGreaterThan(0.95);
+  });
+});
+
+import { depositFee, depositNet, withdrawFee, withdrawNet } from "@/lib/rules";
+describe("commissions", () => {
+  it("deposit fee is 15 %", () => {
+    expect([1000, 2000, 5000, 10000].map((a) => [depositFee(a), depositNet(a)])).toEqual([[150, 850], [300, 1700], [750, 4250], [1500, 8500]]);
+  });
+  it("withdrawal fee is 20 % from 3 000 F only", () => {
+    expect([1000, 2000, 3000, 5000, 10000].map((a) => [withdrawFee(a), withdrawNet(a)])).toEqual([[0, 1000], [0, 2000], [600, 2400], [1000, 4000], [2000, 8000]]);
+  });
+});
+
+import { feeApply, DEFAULT_FEES, type FeesConfig } from "@/lib/rules";
+describe("configurable fees", () => {
+  const fixed: FeesConfig = { deposit: { mode: "fixed", value: 200 }, withdraw: { mode: "fixed", value: 300, from: 2000 } };
+  it("defaults keep the historical 15 % / 20 % behaviour", () => {
+    expect(depositFee(10000, DEFAULT_FEES)).toBe(1500);
+    expect(withdrawFee(2000, DEFAULT_FEES)).toBe(0);
+    expect(withdrawFee(5000, DEFAULT_FEES)).toBe(1000);
+  });
+  it("supports a flat fee", () => {
+    expect(depositFee(5000, fixed)).toBe(200); expect(depositNet(5000, fixed)).toBe(4800);
+    expect(withdrawFee(1500, fixed)).toBe(0); expect(withdrawFee(2000, fixed)).toBe(300); expect(withdrawNet(5000, fixed)).toBe(4700);
+  });
+  it("never lets the fee reach the whole amount, nor go negative", () => {
+    expect(feeApply(150, { mode: "fixed", value: 500 })).toBe(149);
+    expect(feeApply(1000, { mode: "percent", value: -5 })).toBe(0);
+  });
+});

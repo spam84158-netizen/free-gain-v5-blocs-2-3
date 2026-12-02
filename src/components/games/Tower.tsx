@@ -1,0 +1,50 @@
+import { sfx } from "@/lib/sfx";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Skull, Gem } from "lucide-react";
+import { StakeInput, ActionButton, useBet } from "./StakePanel";
+import { fmtF } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const FLOORS = 8;
+const mult = (f: number) => Math.floor(Math.pow(1.455, f) * 100) / 100;
+export function Tower() {
+  const { take, pay } = useBet();
+  const [stake, setStake] = useState(500);
+  const [traps, setTraps] = useState<number[] | null>(null);
+  const [floor, setFloor] = useState(0);
+  const [picks, setPicks] = useState<number[]>([]);
+  const [dead, setDead] = useState(false);
+  const playing = !!traps && !dead && floor < FLOORS;
+  const start = () => { if (!take(stake, "Fox Tower")) { toast.error("Solde insuffisant"); return; } setTraps(Array.from({ length: FLOORS }, () => Math.floor(Math.random() * 3))); setFloor(0); setPicks([]); setDead(false); };
+  const pick = (f: number, d: number) => {
+    if (!playing || f !== floor) return;
+    setPicks([...picks, d]);
+    if (traps![f] === d) { setDead(true); sfx("lose"); toast.error("Piège !"); return; }
+    setFloor(f + 1); if (f + 1 === FLOORS) { pay(Math.floor(stake * mult(FLOORS)), "Fox Tower"); toast.success("Sommet atteint !"); }
+  };
+  const cash = () => { const w = Math.floor(stake * mult(floor)); pay(w, "Fox Tower"); setDead(true); toast.success(`Gain ${fmtF(w)}`); };
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1 rounded-lg border bg-card p-2">
+        {Array.from({ length: FLOORS }, (_, i) => FLOORS - 1 - i).map((f) => (
+          <div key={f} className={cn("grid grid-cols-[3.5rem_1fr_1fr_1fr] items-center gap-1", f === floor && playing && "rounded-md ring-1 ring-primary")}>
+            <span className="num text-center text-[11px] text-muted-foreground">x{mult(f + 1)}</span>
+            {[0, 1, 2].map((d) => {
+              const chosen = picks[f] === d; const show = (dead || floor > f) && traps;
+              const trap = traps?.[f] === d;
+              return (
+                <button key={d} onClick={() => pick(f, d)} className={cn("press flex h-9 items-center justify-center rounded-md border bg-elevated",
+                  show && trap && "border-loss/50 bg-loss/15", chosen && !trap && "border-gain/50 bg-gain/15", f !== floor && "opacity-70")}>
+                  {show && trap ? <Skull className="size-4 text-loss" /> : chosen ? <Gem className="size-4 text-gain" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="space-y-3 rounded-lg border p-3"><StakeInput stake={stake} setStake={setStake} disabled={playing} />
+        {playing ? <ActionButton tone="amber" disabled={!floor} onClick={cash}>Encaisser {fmtF(stake * mult(floor))}</ActionButton> : <ActionButton onClick={start}>Grimper · {fmtF(stake)}</ActionButton>}</div>
+    </div>
+  );
+}

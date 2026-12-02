@@ -1,0 +1,283 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded", "Geist", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --color-amber: var(--amber);
+  --color-flame: var(--flame);
+  --color-sky: var(--sky);
+  --color-elevated: var(--elevated);
+  --color-violet: var(--violet);
+  --color-op-orange: oklch(0.7 0.19 50);
+  --color-op-mtn: oklch(0.86 0.17 95);
+  --color-op-moov: oklch(0.55 0.15 250);
+  --color-op-wave: oklch(0.72 0.13 225);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* "Nuit d'Abidjan": deep ink canvas, aurora light, lime + gold accents */
+:root {
+  --radius: 0.9rem;
+  --background: oklch(0.145 0.025 275);
+  --foreground: oklch(0.97 0.005 275);
+  --card: oklch(0.2 0.03 275 / 0.72);
+  --card-foreground: oklch(0.97 0 0);
+  --elevated: oklch(0.25 0.035 275);
+  --popover: oklch(0.19 0.03 275);
+  --popover-foreground: oklch(0.97 0 0);
+  --primary: oklch(0.9 0.21 128);
+  --primary-foreground: oklch(0.2 0.05 135);
+  --secondary: oklch(0.25 0.035 275);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.23 0.03 275);
+  --muted-foreground: oklch(0.7 0.03 275);
+  --accent: oklch(0.28 0.04 275);
+  --accent-foreground: oklch(0.97 0 0);
+  --destructive: oklch(0.64 0.22 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --gain: oklch(0.78 0.17 155);
+  --loss: oklch(0.68 0.21 22);
+  --amber: oklch(0.84 0.16 82);
+  --flame: oklch(0.68 0.21 38);
+  --sky: oklch(0.74 0.14 235);
+  --violet: oklch(0.62 0.2 295);
+  --border: oklch(0.34 0.04 275 / 0.7);
+  --input: oklch(0.36 0.04 275);
+  --ring: oklch(0.9 0.21 128);
+  --chart-1: oklch(0.9 0.21 128);
+  --chart-2: oklch(0.84 0.16 82);
+  --chart-3: oklch(0.68 0.21 38);
+  --chart-4: oklch(0.74 0.14 235);
+  --chart-5: oklch(0.78 0.17 155);
+  --sidebar: oklch(0.19 0.03 275);
+  --sidebar-foreground: oklch(0.97 0 0);
+  --sidebar-primary: oklch(0.9 0.21 128);
+  --sidebar-primary-foreground: oklch(0.2 0.05 135);
+  --sidebar-accent: oklch(0.28 0.04 275);
+  --sidebar-accent-foreground: oklch(0.97 0 0);
+  --sidebar-border: oklch(0.34 0.04 275);
+  --sidebar-ring: oklch(0.9 0.21 128);
+  --gradient-scrim: linear-gradient(180deg, transparent 35%, oklch(0.12 0.03 275 / 0.94));
+  --gradient-primary: linear-gradient(135deg, oklch(0.93 0.2 120), oklch(0.82 0.2 150));
+  --gradient-gold: linear-gradient(135deg, oklch(0.88 0.15 90), oklch(0.72 0.18 55));
+  --gradient-hero: radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--violet) 55%, transparent), transparent 60%), radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, var(--primary) 28%, transparent), transparent 60%), linear-gradient(160deg, oklch(0.24 0.06 280), oklch(0.16 0.03 270));
+  --aurora: radial-gradient(60% 40% at 85% -5%, color-mix(in oklab, var(--violet) 30%, transparent), transparent 70%), radial-gradient(50% 35% at -10% 30%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%);
+  --shadow-glow: 0 0 0 1px color-mix(in oklab, var(--primary) 50%, transparent), 0 10px 34px -8px color-mix(in oklab, var(--primary) 55%, transparent);
+  --shadow-card: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 12px 30px -18px oklch(0 0 0 / 0.7);
+}
+
+/* Light (Cloudflare) */
+.light {
+  --background: oklch(0.985 0.002 90);
+  --foreground: oklch(0.18 0.005 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.005 285);
+  --elevated: oklch(0.97 0.002 90);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.005 285);
+  --primary: oklch(0.82 0.21 128);
+  --primary-foreground: oklch(0.18 0.03 130);
+  --secondary: oklch(0.955 0.002 90);
+  --secondary-foreground: oklch(0.2 0.005 285);
+  --muted: oklch(0.955 0.002 90);
+  --muted-foreground: oklch(0.48 0.01 285);
+  --accent: oklch(0.94 0.003 90);
+  --accent-foreground: oklch(0.18 0.005 285);
+  --border: oklch(0.9 0.003 90);
+  --input: oklch(0.86 0.004 90);
+  --gain: oklch(0.58 0.16 150);
+  --loss: oklch(0.56 0.22 25);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html { -webkit-tap-highlight-color: transparent; }
+  .bg-card { box-shadow: var(--shadow-card); backdrop-filter: blur(10px); }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    background-image: var(--aurora);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@utility font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+@utility num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+@utility eyebrow { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--color-muted-foreground); font-weight: 500; }
+@utility hairline { border-color: var(--color-border); border-width: 1px; }
+@utility scrim { background: var(--gradient-scrim); }
+@utility bg-grad-primary { background-image: var(--gradient-primary); color: var(--color-primary-foreground); }
+@utility bg-grad-gold { background-image: var(--gradient-gold); color: oklch(0.2 0.04 60); }
+@utility bg-hero { background-image: var(--gradient-hero); }
+@utility shadow-card { box-shadow: var(--shadow-card); }
+@utility glass { background: color-mix(in oklab, var(--color-background) 72%, transparent); backdrop-filter: blur(18px) saturate(1.4); }
+@utility text-grad { background-image: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@utility shine {
+  position: relative; overflow: hidden;
+  &::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, oklch(1 0 0 / 0.28) 50%, transparent 65%); transform: translateX(-100%); animation: shine 3.2s cubic-bezier(0.23,1,0.32,1) infinite; pointer-events: none; }
+}
+@utility rise { animation: rise 520ms cubic-bezier(0.23,1,0.32,1) both; }
+@utility glow { box-shadow: var(--shadow-glow); }
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+@utility pixelated { image-rendering: pixelated; }
+@utility press { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); &:active { transform: scale(0.97); } }
+
+/* corner cross marks on key cards */
+@utility crossmarks {
+  position: relative;
+  &::before, &::after { content: ""; position: absolute; width: 9px; height: 9px; pointer-events: none;
+    background: linear-gradient(var(--color-muted-foreground), var(--color-muted-foreground)) center/1px 100% no-repeat,
+                linear-gradient(var(--color-muted-foreground), var(--color-muted-foreground)) center/100% 1px no-repeat; }
+  &::before { top: -5px; left: -5px; }
+  &::after { bottom: -5px; right: -5px; }
+}
+
+@keyframes float-idle { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes odds-flash { from { background-color: color-mix(in oklab, var(--color-primary) 35%, transparent) } to { background-color: transparent } }
+@keyframes shine { 0%,55% { transform: translateX(-100%) } 100% { transform: translateX(100%) } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } }
+@keyframes spin-slow { to { transform: rotate(360deg) } }
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@utility animate-float { animation: float-idle 3.2s ease-in-out infinite; }
+@utility animate-odds { animation: odds-flash 900ms ease-out; }
+@utility animate-marquee { animation: marquee 30s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Win / loss animations (ResultFx) */
+@keyframes fxpop { 0% { transform: scale(.4); opacity: 0 } 15% { transform: scale(1.08); opacity: 1 } 80% { transform: scale(1); opacity: 1 } 100% { transform: scale(.96); opacity: 0 } }
+@keyframes fxflash { 0% { opacity: 0 } 15% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes fxburst { 0% { transform: rotate(var(--a)) translateX(0) scale(1); opacity: 1 } 100% { transform: rotate(var(--a)) translateX(160px) scale(.3); opacity: 0 } }
+@keyframes fxshake { 0%,100% { transform: translateX(0); opacity: 0 } 10% { opacity: 1 } 20% { transform: translateX(-10px) } 30% { transform: translateX(10px) } 40% { transform: translateX(-6px) } 50% { transform: translateX(6px) } 60% { transform: translateX(0) } 85% { opacity: 1 } }
+@keyframes clouds { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes speedline { from { transform: translateX(120%) } to { transform: translateX(-120%) } }
+@keyframes feedin { from { transform: translateY(-6px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes keeperidle { 0%,100% { transform: translateX(-62%) } 50% { transform: translateX(-38%) } }
+
+/* First launch: cinematic brand reveal driven by actual resource loading. */
+.launch-screen { animation: feedin .35s ease-out both; }
+.launch-aurora { background: var(--gradient-hero); opacity: .72; }
+.launch-logo-wrap { animation: float-idle 3s ease-in-out infinite; }
+.launch-orbit { animation: spin-slow 9s linear infinite; border-top-color: var(--color-primary) !important; }
+.launch-orbit + .launch-orbit { animation-direction: reverse; animation-duration: 6s; }
+.launch-particle {
+  opacity: .45;
+  animation: float-idle calc(2.2s + var(--i) * .11s) ease-in-out infinite;
+}
+@keyframes propspin { 0% { transform: scaleY(1) } 50% { transform: scaleY(.1) } 100% { transform: scaleY(1) } }
+@keyframes flame { from { transform: scaleX(.8) } to { transform: scaleX(1.15) } }
+@keyframes kickrun { 0% { transform: translate(-30%, 18%) } 100% { transform: translate(0, 0) } }
+@keyframes kickleg { 0%, 60% { transform: rotate(0) } 80% { transform: rotate(-55deg) } 100% { transform: rotate(-30deg) } }
+@keyframes breathe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2%) } }
+
+/* ── Corrections fluidité & navigation ───────────────────────────────────── */
+
+/* Évite les sauts de scroll lors du changement de page */
+html { scroll-behavior: auto; }
+
+/* Page transitions douces */
+main { animation: pagein 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes pagein { from { opacity: 0; transform: translateY(6px); } }
+
+/* Scroll fluide sur les conteneurs horizontaux (jeux, historique) */
+.no-scrollbar { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+
+/* Boutons disabled: curseur explicite */
+button:disabled { cursor: not-allowed; }
+
+/* Évite que les modals poussent le contenu */
+body:has([role="dialog"]) { overflow: hidden; }
+
+/* Roulette SVG — ombre portée pour les secteurs */
+.roulette-wheel { filter: drop-shadow(0 4px 24px rgba(0,0,0,0.5)); }
+
+/* Card flip animation (HiLo) */
+@keyframes cardflip {
+  0% { transform: rotateY(0deg); }
+  50% { transform: rotateY(90deg); }
+  100% { transform: rotateY(0deg); }
+}
+.card-flip { animation: cardflip 280ms ease-in-out; }
+
+/* Quiz timer bar */
+@keyframes timerDrain {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+/* Plinko bille — glow */
+.plinko-ball { filter: drop-shadow(0 0 3px var(--color-primary)); }
+
+/* Autoplay badge pulse */
+@keyframes autopulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.autoplay-badge { animation: autopulse 1.2s ease-in-out infinite; }
+
+/* PayFlow confirm step — highlight */
+.confirm-highlight {
+  box-shadow: 0 0 0 2px var(--color-amber), 0 8px 24px rgba(0,0,0,0.2);
+}
+
+/* Scroll restoration — position préservée via CSS */
+.scroll-preserve { scroll-margin-top: 60px; }
+
+/* Évite les débordements sur petits écrans */
+@media (max-width: 400px) {
+  .font-display { letter-spacing: -0.03em; }
+  .text-4xl { font-size: 2rem; }
+}
+
+/* Améliore la réactivité touch sur Android */
+* { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+input, button, select, textarea { touch-action: manipulation; }
+
+/* Safe area pour les modals fullscreen (PayFlow) */
+.fixed.inset-0 { padding-bottom: env(safe-area-inset-bottom, 0px); }

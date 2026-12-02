@@ -1,0 +1,89 @@
+// Business rules from the Free Gain specification (chapter 7.1 starting values).
+export const MIN_DEPOSIT = 1000;
+/** Withdrawal minimum per spec: 5 000 F. */
+export const MIN_WITHDRAW = 5000;
+/** Withdrawals at or above this amount require an explicit confirmation step. */
+export const CONFIRM_WITHDRAW_ABOVE = 6000;
+/** The only administrator account; enforced server-side by public.is_admin(). */
+export const ADMIN_EMAIL = "yureijianyu@gmail.com";
+/** Daily login bonus, claimable once per calendar day (enforced server-side by claim_daily). */
+export const DAILY_BONUS = 500;
+/** First deposit of at least MIN_DEPOSIT credits this welcome bonus (enforced by admin_review). */
+export const WELCOME_BONUS = 5000;
+/** The welcome bonus still needs a first deposit of at least 2 000 F (unchanged rule). */
+export const WELCOME_MIN_DEPOSIT = 2000;
+export const welcomeBonusFor = (amount: number, alreadyGot: boolean) => (!alreadyGot && amount >= WELCOME_MIN_DEPOSIT ? WELCOME_BONUS : 0);
+export const canWithdraw = (amount: number, balance: number, kycApproved: boolean, wagerLeft = 0, verificationRequired = false) =>
+  (kycApproved || (!verificationRequired && !needsExtraVerification(amount))) && wagerLeft <= 0 && amount >= MIN_WITHDRAW && amount <= balance;
+export const MIN_STAKE = 100;
+export const REFERRAL_REWARD = 1000;
+export const totalOdd = (odds: number[]) => odds.reduce((a, b) => a * b, 1);
+export const potentialWin = (stake: number, odds: number[]) => Math.floor(stake * totalOdd(odds));
+/** Cash-out value: stake * odds discounted by settlement progress and a 7% margin. */
+export const cashoutValue = (stake: number, odd: number, progress: number) =>
+  Math.floor(stake * (1 + (odd - 1) * Math.min(1, Math.max(0, progress))) * 0.93);
+/** Gross win = stake x odd, in whole FCFA. No automatic refund at any odd. */
+export const grossWin = (stake: number, odd: number) => Math.floor(stake * odd);
+/** A payout below the stake is a loss even when part of the stake comes back. */
+export const roundOutcome = (stake: number, payout: number): "win" | "loss" | "push" => payout > stake ? "win" : payout < stake ? "loss" : "push";
+
+/** Deposit review level, mirrors deposit_before_insert(). */
+export type ReviewLevel = "normal" | "extra" | "enhanced";
+export const depositReviewLevel = (amount: number): ReviewLevel => (amount < 3000 ? "normal" : amount === 3000 ? "extra" : "enhanced");
+
+/** Wagering requirement: deposited funds must be staked WAGER_MULTIPLIER times before withdrawal. */
+export const WAGER_MULTIPLIER = 2;
+export const wagerRequired = (deposited: number) => deposited * WAGER_MULTIPLIER;
+export const wagerRemaining = (deposited: number, wagered: number) => Math.max(0, wagerRequired(deposited) - wagered);
+
+/** Only withdrawals above this amount need identity verification; later small withdrawals stay ordinary. */
+export const EXTRA_VERIFICATION_ABOVE = 3000;
+export const needsExtraVerification = (amount: number) => amount > EXTRA_VERIFICATION_ABOVE;
+
+/** Investments: 500 F to 500 000 F each; withdrawal from 5 000 F available. Rates are indicative, never guaranteed. */
+export const INVEST_MIN = 500;
+export const INVEST_MAX = 500_000;
+export const INVEST_WITHDRAW_MIN = 5000;
+export const INVEST_DURATIONS = [30, 90, 180] as const;
+/** Indicative daily rate in parts per million, mirrors public.invest_rate_ppm(). */
+export const investDailyRatePpm = (amount: number) => (amount < 1000 ? 100 : amount < 5000 ? 200 : amount < 50_000 ? 400 : amount < 500_000 ? 600 : 700);
+export const validInvestAmount = (amount: number) => Number.isInteger(amount) && amount >= INVEST_MIN && amount <= INVEST_MAX;
+/** Accrued return after elapsed days (capped at duration). */
+export const investAccrued = (amount: number, ratePpm: number, days: number, duration: number) =>
+  Math.floor((amount * ratePpm / 1_000_000) * Math.min(Math.max(0, days), duration));
+/** Withdrawable now: accrued returns, plus the capital once the term ends, minus what was already withdrawn. */
+export const investAvailable = (amount: number, ratePpm: number, days: number, duration: number, withdrawn: number) =>
+  Math.max(0, investAccrued(amount, ratePpm, days, duration) + (days >= duration ? amount : 0) - withdrawn);
+export const canWithdrawInvest = (available: number, request: number) => available >= INVEST_WITHDRAW_MIN && request >= INVEST_WITHDRAW_MIN && request <= available;
+
+/** Penalty: keeper save probability per difficulty; payout per goal keeps the announced RTP. */
+export const PENALTY_SAVE: Record<"easy" | "normal" | "hard", number> = { easy: 0.2, normal: 0.28, hard: 0.36 };
+export const PENALTY_RTP = 0.96;
+export const penaltyStepMult = (save: number) => Math.floor((PENALTY_RTP / (1 - save)) * 100) / 100;
+
+/** Casino cashback: share of net losses (stakes minus wins) returned as bonus. rate is a percentage (50 = 50 %). */
+export const cashbackAmount = (net: number, rate: number) => (net < 0 ? Math.floor(-net * rate / 100) : 0);
+/** Daily free wheel prizes (F CFA, bonus balance). */
+export const DAILY_PRIZES = [50, 100, 150, 200, 300, 500, 1000, 100] as const;
+/** Bonus per correct daily quiz answer. */
+export const QUIZ_REWARD = 100;
+
+/** Fee configuration (admin setting "fees"). mode "percent" = % of the amount, "fixed" = flat F CFA. Mirrors public.fee_apply(). */
+export type FeeRule = { mode: "percent" | "fixed"; value: number };
+export type FeesConfig = { deposit: FeeRule; withdraw: FeeRule & { from: number } };
+export const DEPOSIT_FEE_RATE = 0.15;
+export const WITHDRAW_FEE_RATE = 0.2;
+export const WITHDRAW_FEE_FROM = 3000;
+/** Defaults = the historical behaviour: deposit 15 %, withdrawal 20 % from 3 000 F. */
+export const DEFAULT_FEES: FeesConfig = { deposit: { mode: "percent", value: DEPOSIT_FEE_RATE * 100 }, withdraw: { mode: "percent", value: WITHDRAW_FEE_RATE * 100, from: WITHDRAW_FEE_FROM } };
+/** Fee for an amount; never negative and always leaves at least 1 F net. */
+export const feeApply = (amount: number, rule: FeeRule) => {
+  const raw = rule.mode === "fixed" ? Math.floor(rule.value) : Math.floor((amount * rule.value) / 100);
+  return Math.min(Math.max(amount - 1, 0), Math.max(0, raw));
+};
+/** Deposit commission, mirrors public.deposit_fee() (configurable in the admin). */
+export const depositFee = (amount: number, cfg: FeesConfig = DEFAULT_FEES) => feeApply(amount, cfg.deposit);
+export const depositNet = (amount: number, cfg: FeesConfig = DEFAULT_FEES) => amount - depositFee(amount, cfg);
+/** Withdrawal commission from `cfg.withdraw.from` F, none below; mirrors public.withdraw_fee(). */
+export const withdrawFee = (amount: number, cfg: FeesConfig = DEFAULT_FEES) => (amount >= cfg.withdraw.from ? feeApply(amount, cfg.withdraw) : 0);
+export const withdrawNet = (amount: number, cfg: FeesConfig = DEFAULT_FEES) => amount - withdrawFee(amount, cfg);

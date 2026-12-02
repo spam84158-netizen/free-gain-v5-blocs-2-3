@@ -1,0 +1,258 @@
+import { useContext, useEffect, useRef, useState } from "react";
+import { GameSlug } from "./StakePanel";
+import { themeFor } from "@/lib/game-themes";
+import { gameBySlug } from "@/lib/games";
+import { Square, Play } from "lucide-react";
+import { toast } from "sonner";
+import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
+import { fmtF } from "@/lib/format";
+import { grossWin, MIN_STAKE } from "@/lib/rules";
+import { distinctPlayers } from "@/lib/sim-names";
+import { recordRound, type RoundEvent } from "@/lib/rounds";
+import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { sfx, startFlyLoop } from "@/lib/sfx";
+
+type Phase = "wait" | "fly" | "crash";
+/** Crash point with a 96 % RTP: P(crash >= m) = 0.96 / m. Independent of the player's history. */
+export const drawCrash = (u = Math.random()) => Math.max(1, Math.floor((0.96 / (1 - u)) * 100) / 100);
+
+type Slot = { stake: number; auto: number; useAuto: boolean; queued: boolean; live?: { stake: number; out?: number | undefined } | undefined };
+const newSlot = (stake: number): Slot => ({ stake, auto: 2, useAuto: false, queued: false });
+type AutoCfg = { on: boolean; rounds: number; budget: number; lossLimit: number; stopOnWin: number; played: number; spent: number; net: number };
+
+export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | undefined }) {
+  const { take, pay, balance } = useBet();
+  const { lose } = useStore();
+  const slug = useContext(GameSlug);
+  const th = themeFor(slug);
+  const name = gameBySlug(slug)?.name ?? (variant === "plane" ? "Free Plane" : "Fox Rocket");
+  const [phase, setPhase] = useState<Phase>("wait");
+  const [count, setCount] = useState(5);
+  const [mult, setMult] = useState(1);
+  const [slots, setSlots] = useState<[Slot, Slot]>([newSlot(500), newSlot(1000)]);
+  const slotsRef = useRef(slots); slotsRef.current = slots;
+  const [hist, setHist] = useState<number[]>([]);
+  const [auto, setAuto] = useState<AutoCfg>({ on: false, rounds: 10, budget: 10000, lossLimit: 5000, stopOnWin: 0, played: 0, spent: 0, net: 0 });
+  const autoRef = useRef(auto); autoRef.current = auto;
+  const crashAt = useRef(2);
+  const roundStart = useRef(0);
+  const events = useRef<RoundEvent[]>([]);
+  const stopFly = useRef<(() => void) | null>(null);
+  const [players, setPlayers] = useState<{ n: string; s: number; out?: number }[]>([]);
+
+  const upd = (i: 0 | 1, p: Partial<Slot>) => setSlots((s) => { const n = [...s] as [Slot, Slot]; n[i] = { ...n[i], ...p }; slotsRef.current = n; return n; });
+
+  useEffect(() => {
+    if (phase !== "wait") return;
+    setCount(5);
+    setPlayers(distinctPlayers(8).map((n) => ({ n, s: [200, 500, 1000, 2000, 5000][Math.floor(Math.random() * 5)]! })));
+    // auto-play queues both enabled slots for the next round, within budget / loss limits
+    const a = autoRef.current;
+    if (a.on) {
+      const cost = slotsRef.current.reduce((x, s) => x + (s.useAuto ? s.stake : 0), 0);
+      const stop = a.played >= a.rounds ? "Nombre de parties atteint" : a.spent + cost > a.budget ? "Budget maximal atteint" : -a.net >= a.lossLimit ? "Limite de pertes atteinte" : a.stopOnWin > 0 && a.net >= a.stopOnWin ? "Objectif de gain atteint" : cost === 0 ? "Activez le retrait auto sur au moins une mise" : cost > balance ? "Solde insuffisant" : "";
+      if (stop) { setAuto((x) => ({ ...x, on: false })); toast(`Relance automatique arrêtée : ${stop}`); }
+      else slotsRef.current.forEach((s, i) => { if (s.useAuto) upd(i as 0 | 1, { queued: true }); });
+    }
+    const t = setInterval(() => setCount((c) => {
+      if (c <= 1) { clearInterval(t); crashAt.current = drawCrash(); setMult(1); roundStart.current = Date.now(); events.current = [{ t: 0, e: "takeoff" }]; stopFly.current = startFlyLoop(); setPhase("fly"); return 0; }
+      return c - 1;
+    }), 1000);
+    return () => clearInterval(t);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // place queued bets at takeoff (each slot debited once: guarded by `live`)
+  useEffect(() => {
+    if (phase !== "fly") return;
+    let spent = 0;
+    slotsRef.current.forEach((s, i) => {
+      if (!s.queued || s.live) return;
+      if (s.stake < MIN_STAKE) { upd(i as 0 | 1, { queued: false }); toast.error(`Mise minimum ${fmtF(MIN_STAKE)}`); return; }
+      if (take(s.stake, `${name} · mise ${i + 1}`)) { upd(i as 0 | 1, { queued: false, live: { stake: s.stake } }); spent += s.stake; events.current.push({ t: 0, e: `bet${i + 1}`, v: s.stake }); }
+      else { upd(i as 0 | 1, { queued: false }); toast.error("Solde insuffisant"); }
+    });
+    if (autoRef.current.on && spent) setAuto((a) => ({ ...a, spent: a.spent + spent }));
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (phase !== "fly") return;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const m = Math.floor(Math.pow(Math.E, 0.00012 * (now - start)) * 100) / 100;
+      if (m >= crashAt.current) {
+        const c = crashAt.current;
+        stopFly.current?.(); stopFly.current = null; sfx("crash_boom"); setMult(c); setPhase("crash");
+        setHist((h) => [c, ...h].slice(0, 15));
+        events.current.push({ t: Date.now() - roundStart.current, e: "crash", v: c });
+        const ss = slotsRef.current.map((s) => s.live).filter(Boolean) as { stake: number; out?: number }[];
+        if (ss.length) {
+          const payout = ss.reduce((x, s) => x + (s.out ? grossWin(s.stake, s.out) : 0), 0);
+          const staked = ss.reduce((x, s) => x + s.stake, 0);
+          const lost = ss.filter((s) => !s.out).reduce((x, s) => x + s.stake, 0);
+          if (lost && !payout) lose(lost);
+          if (autoRef.current.on) setAuto((a) => ({ ...a, played: a.played + 1, net: a.net + payout - staked }));
+          void recordRound({ game: name, startedAt: roundStart.current, stakes: ss.map((s) => s.stake), multiplier: c, result: payout > 0 ? "win" : "loss", payout, events: events.current });
+        }
+        setTimeout(() => { setSlots((s) => { const n: [Slot, Slot] = [{ ...s[0], live: undefined }, { ...s[1], live: undefined }]; slotsRef.current = n; return n; }); setPhase("wait"); }, 2500);
+        return;
+      }
+      setMult(m);
+      setPlayers((ps) => ps.map((p) => (!p.out && Math.random() < 0.012 ? { ...p, out: m } : p)));
+      slotsRef.current.forEach((s, i) => { if (s.live && !s.live.out && s.useAuto && m >= s.auto) cashout(i as 0 | 1, s.auto); });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cashout = (i: 0 | 1, m = mult) => {
+    const s = slotsRef.current[i];
+    if (!s.live || s.live.out || phase === "crash") return;
+    const win = grossWin(s.live.stake, m);
+    upd(i, { live: { ...s.live, out: m } });
+    sfx("cashout"); pay(win, `${name} · mise ${i + 1}`);
+    events.current.push({ t: Date.now() - roundStart.current, e: `cashout${i + 1}`, v: m });
+  };
+
+  const progress = Math.min(1, Math.log(mult) / Math.log(10));
+  const x = 8 + progress * 78, y = 86 - progress * 66;
+  const color = th?.accent ?? (variant === "plane" ? "#ff5a3c" : "#7cc4ff");
+  // Nose follows the flight path: tangent of the curve at its tip, in pixels of a 4:3 box.
+  const cx = 8 + (x - 8) * 0.6;
+  const tdx = (x - cx) * 4, tdy = (y - 86) * 3;
+  const raw = tdx > 0.5 ? (Math.atan2(tdy, tdx) * 180) / Math.PI : 0;
+  // Keep a natural climbing attitude instead of pointing straight up.
+  const climb = Math.max(variant === "plane" ? -28 : -50, raw);
+  const speed = phase === "fly" ? Math.max(1.2, 8 - progress * 6) : 0;
+
+  return (
+    <div className="space-y-3">
+      <History items={hist.map((h) => ({ v: `x${h.toFixed(2)}`, win: h >= 2 }))} />
+      <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg border", phase === "crash" && "animate-[fxshake_.6s_ease-out]")}
+        style={{ background: th?.sky ?? (variant === "plane" ? "linear-gradient(180deg,#0b2a5b 0%,#2f6db5 45%,#8cc1ea 78%,#f4c98a 100%)" : "radial-gradient(ellipse at 50% 120%,#3b1d6e 0%,#0c0a24 55%,#04030d 100%)") }}>
+        {variant === "plane" ? <>
+          {/* clouds (two layers, parallax) */}
+          {[0, 1].map((l) => (
+            <div key={l} className="absolute inset-x-0 flex w-[200%]" style={{ top: l ? "52%" : "18%", opacity: l ? 0.9 : 0.55, animation: speed ? `clouds ${speed * (l ? 1 : 2)}s linear infinite` : "none" }}>
+              {Array.from({ length: 8 }, (_, k) => <div key={k} className="mx-6 h-6 w-24 shrink-0 rounded-full bg-white/80 blur-[2px]" style={{ transform: `scale(${0.6 + ((k * 37) % 10) / 10})` }} />)}
+            </div>
+          ))}
+          {/* horizon + hills */}
+          <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[18%] w-full"><path d="M0 12 Q15 4 30 10 T60 9 T100 8 V20 H0Z" fill="#2c5e3f" /><path d="M0 16 Q20 10 45 15 T100 13 V20 H0Z" fill="#1d4430" /></svg>
+        </> : <>
+          {Array.from({ length: 40 }, (_, k) => <span key={k} className="absolute size-0.5 rounded-full bg-white" style={{ left: `${(k * 53) % 100}%`, top: `${(k * 31) % 90}%`, opacity: 0.3 + (k % 5) / 7 }} />)}
+          <div className="absolute -bottom-10 left-1/2 h-24 w-[140%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(ellipse,#6d3bd1_0%,transparent_70%)] opacity-60" />
+        </>}
+        {/* speed lines */}
+        {phase === "fly" && Array.from({ length: 6 }, (_, k) => <span key={k} className="absolute h-px w-16 bg-white/60" style={{ top: `${15 + k * 12}%`, animation: `speedline ${0.5 + (k % 3) * 0.25}s linear infinite`, animationDelay: `${k * 0.13}s` }} />)}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          {phase !== "wait" && <path d={`M8 86 Q ${8 + (x - 8) * 0.6} 86 ${x} ${y}`} stroke={color} strokeWidth="1.1" fill="none" strokeDasharray={phase === "crash" ? "2 2" : undefined} />}
+        </svg>
+        {phase !== "wait" && (
+          <div className="absolute w-[22%] max-w-36" style={{ left: `${x}%`, top: `${y}%`,
+            transform: phase === "crash" ? (variant === "plane" ? `translate(120%,-260%) rotate(${climb - 25}deg)` : `translate(-50%,-50%) scale(1.4)`) : `translate(-62%,-50%) rotate(${climb}deg)`,
+            transition: phase === "crash" ? "transform .9s cubic-bezier(.5,0,.9,.4), opacity .9s" : "none", opacity: phase === "crash" ? 0 : 1 }}>
+            {variant === "plane" ? <PlaneArt color={color} /> : <RocketArt color={color} />}
+          </div>
+        )}
+        {phase === "crash" && <div className="absolute size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#ffd36b,#ff5a3c_45%,transparent_70%)] animate-[fxflash_1s_ease-out_forwards]" style={{ left: `${x}%`, top: `${y}%` }} />}
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-white [text-shadow:0_2px_12px_rgba(0,0,0,.5)]">
+          {phase === "wait" ? (
+            <><div className="eyebrow text-white/80">Décollage dans</div><div className="num font-display text-5xl font-bold">{count}s</div></>
+          ) : (
+            <div className={`num font-display text-6xl font-bold ${phase === "crash" ? "text-[#ff6b5a]" : ""}`}>x{mult.toFixed(2)}</div>
+          )}
+          {phase === "crash" && <div className="mt-1 text-sm font-semibold">{variant === "plane" ? "Envolé !" : "Explosé !"}</div>}
+        </div>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {slots.map((s, idx) => {
+          const i = idx as 0 | 1;
+          return (
+            <div key={i} className="space-y-2 rounded-lg border p-3" data-testid={`bet-slot-${i + 1}`}>
+              <div className="eyebrow">Mise {i + 1}</div>
+              <StakeInput stake={s.stake} setStake={(n) => upd(i, { stake: n })} disabled={!!s.live || s.queued} />
+              <label className="flex items-center gap-2 rounded-md border p-2 text-xs">
+                <input type="checkbox" checked={s.useAuto} onChange={(e) => upd(i, { useAuto: e.target.checked })} className="accent-[var(--color-primary)]" />Retrait auto à x
+                <input aria-label={`Cote cible mise ${i + 1}`} value={s.auto} onChange={(e) => upd(i, { auto: Math.max(1.01, Number(e.target.value) || 1.01) })} className="num w-16 bg-transparent outline-hidden" />
+              </label>
+              {s.live && !s.live.out && phase === "fly" ? (
+                <ActionButton tone="amber" onClick={() => cashout(i)}>Encaisser {fmtF(grossWin(s.live.stake, mult))}</ActionButton>
+              ) : s.live?.out ? (
+                <ActionButton disabled onClick={() => {}}>Encaissé x{s.live.out.toFixed(2)} · {fmtF(grossWin(s.live.stake, s.live.out))}</ActionButton>
+              ) : s.queued ? (
+                <ActionButton tone="loss" onClick={() => upd(i, { queued: false })}>Annuler — en attente</ActionButton>
+              ) : (
+                <ActionButton disabled={!!s.live} onClick={() => upd(i, { queued: true })}>Miser {fmtF(s.stake)} {phase !== "wait" ? "(prochain tour)" : ""}</ActionButton>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="space-y-2 rounded-lg border p-3 text-xs">
+        <div className="flex items-center justify-between"><span className="eyebrow">Relance automatique</span>{auto.on && <span className="num text-muted-foreground">{auto.played}/{auto.rounds} · net {fmtF(auto.net)}</span>}</div>
+        <div className="grid grid-cols-2 gap-2">
+          {([["Parties", "rounds"], ["Budget max", "budget"], ["Limite de pertes", "lossLimit"], ["Arrêt si gain ≥", "stopOnWin"]] as const).map(([l, k]) => (
+            <label key={k} className="rounded-md border p-2"><div className="text-muted-foreground">{l}</div>
+              <input disabled={auto.on} inputMode="numeric" value={auto[k]} onChange={(e) => setAuto((a) => ({ ...a, [k]: Number(e.target.value.replace(/\D/g, "")) || 0 }))} className="num w-full bg-transparent text-sm outline-hidden" /></label>
+          ))}
+        </div>
+        <p className="text-muted-foreground">Relance les mises dont le retrait auto est activé, avec leur cote cible. Solde vérifié avant chaque partie.</p>
+        {auto.on
+          ? <ActionButton tone="loss" onClick={() => { setAuto((a) => ({ ...a, on: false })); setSlots((s) => [{ ...s[0], queued: false }, { ...s[1], queued: false }]); }}><span className="inline-flex items-center gap-1.5"><Square className="size-4" />Arrêt immédiat</span></ActionButton>
+          : <ActionButton onClick={() => setAuto((a) => ({ ...a, on: true, played: 0, spent: 0, net: 0 }))}><span className="inline-flex items-center gap-1.5"><Play className="size-4" />Lancer la relance automatique</span></ActionButton>}
+      </div>
+
+      <div className="rounded-lg border">
+        <div className="flex justify-between border-b px-3 py-2"><span className="eyebrow">Mises en cours · joueurs fictifs</span><span className="num text-xs text-muted-foreground">{players.length} joueurs</span></div>
+        {players.map((p, i) => (
+          <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 border-b px-3 py-1.5 text-xs last:border-0">
+            <span className="truncate">{p.n}</span><span className="num text-muted-foreground">{fmtF(p.s)}</span>
+            <span className={`num ${p.out ? "text-gain" : "text-muted-foreground"}`}>{p.out ? `x${p.out.toFixed(2)}` : "—"}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Side-view propeller plane pointing right; the propeller spins while flying. */
+function PlaneArt({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 120 60" className="w-full drop-shadow-[0_6px_10px_rgba(0,0,0,.45)]" aria-hidden="true">
+      <path d="M14 26 L4 8 h10 l16 16z" fill={color} />
+      <path d="M8 30 h-6 l4 -6z" fill={color} opacity=".8" />
+      <path d="M10 24 C 30 18, 80 16, 100 22 C 110 25, 112 33, 100 36 C 80 41, 30 40, 10 34 Z" fill="#f4f6fb" />
+      <path d="M10 31 C 40 36, 80 36, 104 32 C 100 36, 80 41, 30 40, 10 34 Z" fill={color} />
+      <path d="M86 21 C 92 20, 98 22, 101 25 h-15z" fill="#5fb3ff" stroke="#1d3b66" strokeWidth=".8" />
+      {[34, 44, 54, 64, 74].map((cx) => <circle key={cx} cx={cx} cy="26" r="2.2" fill="#1d3b66" />)}
+      <path d="M46 30 L70 30 L56 54 h-9z" fill={color} stroke="#00000033" strokeWidth=".8" />
+      <path d="M50 26 L66 26 L58 12 h-6z" fill={color} opacity=".55" />
+      <circle cx="108" cy="29" r="3.5" fill="#333" />
+      <g style={{ transformOrigin: "108px 29px", animation: "propspin .12s linear infinite" }}>
+        <rect x="106.5" y="12" width="3" height="34" rx="1.5" fill="#222" opacity=".75" />
+      </g>
+    </svg>
+  );
+}
+
+/** Rocket pointing right with a flickering exhaust flame. */
+function RocketArt({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 120 60" className="w-full drop-shadow-[0_6px_14px_rgba(0,0,0,.5)]" aria-hidden="true">
+      <g style={{ transformOrigin: "26px 30px", animation: "flame .15s ease-in-out infinite alternate" }}>
+        <path d="M28 22 C 10 24, 2 30, 0 30 C 2 30, 10 36, 28 38z" fill="#ffb020" />
+        <path d="M28 25 C 16 27, 12 30, 10 30 C 12 30, 16 33, 28 35z" fill="#fff3b0" />
+      </g>
+      <path d="M28 20 h52 C 98 20, 110 26, 116 30 C 110 34, 98 40, 80 40 h-52z" fill="#eef1f7" />
+      <path d="M96 22 C 106 24, 112 28, 116 30 C 112 32, 106 36, 96 38z" fill={color} />
+      <circle cx="74" cy="30" r="6" fill="#5fb3ff" stroke="#1d3b66" strokeWidth="2" />
+      <path d="M30 20 L 22 6 h12 l12 14z M30 40 L22 54 h12 l12 -14z" fill={color} />
+      <rect x="40" y="27" width="20" height="6" rx="3" fill={color} opacity=".6" />
+    </svg>
+  );
+}

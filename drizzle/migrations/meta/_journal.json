@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795835680538,
+      "tag": "0000_accounts_kyc_wallet_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795835732896,
+      "tag": "0001_platform_overhaul",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795835918632,
+      "tag": "0002_payment_fees_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795836821888,
+      "tag": "0003_wave_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795848437759,
+      "tag": "0004_restrict_app_settings_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795850201311,
+      "tag": "0005_simplify_withdrawal_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795850512964,
+      "tag": "0006_lock_withdrawals_until_identity_approved",
+      "breakpoints": true
+    }
+  ]
+}
