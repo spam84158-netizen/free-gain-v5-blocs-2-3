@@ -288,5 +288,5 @@ html, body { max-width: 100%; overflow-x: hidden; }
 img, video, svg, canvas { max-width: 100%; }
 
 body {
-  overscroll-behavior-y: contain;
+
 }
