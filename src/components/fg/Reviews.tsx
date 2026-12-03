@@ -12,7 +12,7 @@ import { DEMO_REVIEWS_MORE } from "@/lib/demo-reviews-more";
 type Review = { id: string; author: string; rating: number; body: string; created_at: string; is_demo: boolean; status?: string };
 export const DEMO_REVIEWS: Review[] = [...DEMO_REVIEWS_50, ...DEMO_REVIEWS_MORE];
 
-const Stars = ({ n }: { n: number }) => <span className="flex shrink-0">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("size-3", i <= n ? "fill-amber text-amber" : "text-muted-foreground/40")} />)}</span>;
+const Stars = ({ n }: { n: number }) => <span className="flex shrink-0">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("size-2.5", i <= n ? "fill-amber text-amber" : "text-muted-foreground/40")} />)}</span>;
 
 export function Reviews() {
   const { comments } = useSettings();
@@ -38,12 +38,11 @@ export function Reviews() {
   return (
     <section className="space-y-2">
       {list.length === 0 && <div className="rounded-xl border bg-card px-3 py-3 text-center text-xs text-muted-foreground">Pas encore d'avis.</div>}
-      {list.length > 0 && <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-        {list.map((r) => (
-          <article key={r.id} className="w-52 shrink-0 rounded-xl border bg-card px-3 py-2 [content-visibility:auto] [contain-intrinsic-size:96px_208px]">
-            <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold">{r.author}</span><Stars n={r.rating} /></div>
-            <p className="mt-1 line-clamp-3 text-[11px] leading-snug text-muted-foreground">{r.body}</p>
-            <div className="mt-1.5 text-[10px] text-muted-foreground/70">{new Date(r.created_at).toLocaleDateString("fr-FR")}</div>
+      {list.length > 0 && <div className="no-scrollbar flex items-start gap-1.5 overflow-x-auto pb-0.5">
+        {list.slice(0, 24).map((r) => (
+          <article key={r.id} className="w-40 shrink-0 rounded-lg border bg-card px-2 py-1.5">
+            <div className="flex items-center justify-between gap-1"><span className="truncate text-[11px] font-semibold">{r.author}</span><Stars n={r.rating} /></div>
+            <p className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-muted-foreground">{r.body}</p>
           </article>
         ))}
       </div>}
