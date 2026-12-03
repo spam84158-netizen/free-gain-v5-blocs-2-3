@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   games: { penalty: { enabled: true, difficulty: "normal" } },
   limits: { min_deposit: 1000, min_withdraw: 1000, wager_multiplier: 2, extra_verification_above: 3000, invest_max: 500000, invest_withdraw_min: 5000 },
   comments: { enabled: true, show_demo: true },
-  telegram: { enabled: true, name: "SeenSnow Cloud", url: "https://t.me/SeenSnow_Cloud", description: "Retrouvez nos actualités et prédictions." },
+  telegram: { enabled: true, name: "Free Gain 2", url: "https://t.me/SeenXgc", description: "Retrouvez nos actualités et prédictions." },
   notifications: { deposits: true, withdrawals: true, investments: true },
   animations: { win: true, loss: true },
   accounts: { wave: { enabled: true, number: "0565313998", name: "" }, orange: { enabled: false, number: "", name: "" }, mtn: { enabled: true, number: "0565313998", name: "" }, moov: { enabled: false, number: "", name: "" }, celpaid: { enabled: false, number: "", name: "" } },
