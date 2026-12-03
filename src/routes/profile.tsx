@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { User, Wallet, Gift, Users, Shield, Globe, Moon, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown } from "lucide-react";
+import { User, Wallet, Gift, Users, Shield, Moon, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,7 +53,6 @@ function Profile() {
         <Row icon={Users} label="Parrainage" to="/referral" />
         <div className="eyebrow border-t px-4 pb-1 pt-3">Préférences</div>
         <Row icon={Moon} label="Thème" right={theme === "dark" ? "Sombre" : "Clair"} onClick={() => set({ theme: theme === "dark" ? "light" : "dark" })} />
-        <Row icon={Globe} label="Langue" right="Français" onClick={() => toast("English, Español, Português — bientôt")} />
         <Row icon={Shield} label="Jeu responsable" right="Limites, pause" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
         <Row icon={LifeBuoy} label="FAQ" to="/faq" />
         <Row icon={Shield} label="Conditions d'utilisation" to="/terms" />
@@ -61,7 +60,7 @@ function Profile() {
         <div className="border-t">{session ? <Row icon={LogOut} label="Se déconnecter" danger onClick={signOut} /> : <Row icon={LogIn} label="Se connecter" onClick={() => nav({ to: "/login" })} />}</div>
       </div>
       <div className="mx-3 mb-3"><div className="eyebrow mb-1.5 px-1">Communauté</div><TelegramCard /></div>
-      <p className="px-4 pb-6 text-center text-[11px] text-muted-foreground">Solde de jeu de test · 18+ · Jouer comporte des risques.</p>
+      <p className="px-4 pb-6 text-center text-[11px] text-muted-foreground">18+ · Jouer comporte des risques.</p>
     </div>
   );
 }

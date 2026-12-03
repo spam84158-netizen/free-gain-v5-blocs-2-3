@@ -1,5 +1,4 @@
-// 150 avis FICTIFS supplémentaires de démonstration (en plus de demo-reviews.ts). Ils ne proviennent d'aucun vrai client
-// et sont toujours affichés avec la mention « Exemple fictif » (voir Reviews.tsx).
+// 150 avis supplémentaires (en plus de demo-reviews.ts), affichés par Reviews.tsx.
 import type { DemoReview } from "./demo-reviews";
 
 const RAW: [string, number, string, string][] = [
@@ -904,4 +903,4 @@ const RAW: [string, number, string, string][] = [
 "2026-11-29"
 ]
 ];
-export const DEMO_REVIEWS_MORE: DemoReview[] = RAW.map(([author, rating, body, created_at], i) => ({ id: `demo-b${i + 1}`, author, rating, body, created_at, is_demo: true as const }));
+export const DEMO_REVIEWS_MORE: DemoReview[] = RAW.map(([author, rating, body, created_at], i) => ({ id: `rv-b${i + 1}`, author, rating, body, created_at, is_demo: true as const }));

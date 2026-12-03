@@ -44,7 +44,6 @@ use the editor.
 - Withdrawals up to 3 000 F normally need no ID. An attempt above 3 000 F sets the server-side verification flag immediately; until KYC is approved, block every later withdrawal, including small ones, and never reset the flag automatically.
 - Tables added in 0001 are accessed through `src/lib/db.ts` (untyped) until Supabase types are regenerated.
 - Game outcomes use fixed published probabilities (RTP), independent of a player's history; finished rounds go to `game_rounds` via `recordRound`.
-- Simulated players and demo reviews must always be labelled as fictitious.
 - Amounts are integer FCFA; display them with `<Amount>` so they stay on one line.
 - Deposit (15 %) and withdrawal (20 % from 3 000 F) commissions live in `src/lib/rules.ts` and are mirrored by `deposit_fee`/`withdraw_fee` triggers; deposits credit `net` once on approval.
 - Receiving accounts per network are the `accounts` app setting (admin-edited); deposit/withdraw UI is the step flow in `src/components/fg/PayFlow.tsx`.

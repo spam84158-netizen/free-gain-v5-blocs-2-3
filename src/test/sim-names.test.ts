@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SIM_NAME_COMBINATIONS, SIM_POOL, SIM_POOL_SIZE, tilePlayers, distinctPlayers, seeded, simEvent } from "@/lib/sim-names";
 describe("simulated players", () => {
   it("offers at least 50 000 name combinations", () => expect(SIM_NAME_COMBINATIONS).toBeGreaterThanOrEqual(50000));
-  it("has a fixed pool of 50–100 distinct fictitious players", () => {
+  it("has a fixed pool of 50–100 distinct players", () => {
     expect(SIM_POOL_SIZE).toBeGreaterThanOrEqual(50); expect(SIM_POOL_SIZE).toBeLessThanOrEqual(100);
     expect(new Set(SIM_POOL).size).toBe(SIM_POOL_SIZE);
     expect(new Set(SIM_POOL.map((p) => p.split(" ")[0])).size).toBe(SIM_POOL_SIZE);

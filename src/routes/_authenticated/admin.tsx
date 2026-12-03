@@ -484,7 +484,7 @@ function CreditAdmin() {
   return <>
     <Card className="space-y-2">
       <div className="eyebrow">1 · Retrouver le compte par e-mail</div>
-      <input value={term} onChange={(e) => { setTerm(e.target.value); setWho(null); setConfirm(false); }} type="email" autoComplete="off" placeholder="adresse@exemple.com" aria-label="E-mail de l'utilisateur" className="h-11 w-full rounded-md border bg-background px-3 text-sm outline-hidden focus:border-primary" />
+      <input value={term} onChange={(e) => { setTerm(e.target.value); setWho(null); setConfirm(false); }} type="email" autoComplete="off" placeholder="adresse@email.com" aria-label="E-mail de l'utilisateur" className="h-11 w-full rounded-md border bg-background px-3 text-sm outline-hidden focus:border-primary" />
       {t.length >= 3 && !found.length && <p className="text-xs text-muted-foreground">Aucun compte trouvé.</p>}
       {!who && found.map((p) => (
         <button key={p.id} onClick={() => { setWho(p); setTerm(p.email ?? ""); }} className="press flex w-full items-center justify-between gap-2 rounded-lg border p-2 text-left">

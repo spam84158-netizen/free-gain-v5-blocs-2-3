@@ -241,7 +241,7 @@ Propriétaire — usage exclusif Free Gain.
 
 ---
 
-## Blocs 2 et 3 (avis fictifs, joueurs fictifs, crédit admin, frais configurables)
+## Blocs 2 et 3 (avis, joueurs, crédit admin, frais configurables)
 
 Voir [`docs/BLOCS-2-3-MODIFICATIONS.md`](docs/BLOCS-2-3-MODIFICATIONS.md) : ce qui a été ajouté, la migration `0007` à exécuter
 dans Supabase, la configuration des numéros Wave/MTN/Orange et du SMTP, et les limites de sécurité connues.

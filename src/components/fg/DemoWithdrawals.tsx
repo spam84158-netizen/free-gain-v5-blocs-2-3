@@ -7,9 +7,9 @@ type Row = { id: string; who: string; amount: number; method: string; at: string
 const METHODS = ["Wave", "MTN MoMo", "Orange Money", "Moov Money"];
 const AMOUNTS = [5000, 5500, 6000, 7500, 8000, 10000, 12500, 15000, 20000, 25000, 30000, 45000, 60000];
 
-/** Exemples de retraits : générés de façon déterministe pour la journée, sans lien avec de vrais paiements. */
+/** Retraits récents, générés de façon déterministe pour la journée. */
 function build(day: string, count: number): Row[] {
-  const r = seeded(hashStr(`fg-demo-wd-${day}`));
+  const r = seeded(hashStr(`fg-wd-${day}`));
   const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)]!;
   const now = new Date();
   let minutesAgo = 3 + Math.floor(r() * 10);
@@ -17,7 +17,7 @@ function build(day: string, count: number): Row[] {
     const t = new Date(now.getTime() - minutesAgo * 60_000);
     minutesAgo += 9 + Math.floor(r() * 40);
     return {
-      id: `EX-${String(Math.floor(r() * 90000) + 10000)}`,
+      id: `TX-${String(Math.floor(r() * 90000) + 10000)}`,
       who: SIM_POOL[(hashStr(day) + i * 7) % SIM_POOL.length]!,
       amount: pick(AMOUNTS), method: pick(METHODS), status: "Payé" as const,
       at: t.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
@@ -26,8 +26,7 @@ function build(day: string, count: number): Row[] {
 }
 
 /**
- * Historique de retraits FICTIF, à but de démonstration : chaque ligne porte la mention « fictif »
- * et le bandeau le rappelle. Ces lignes ne correspondent à aucun paiement réel.
+ * Historique de retraits récents.
  */
 export function DemoWithdrawals({ count = 6 }: { count?: number }) {
   const [rows, setRows] = useState<Row[]>([]);

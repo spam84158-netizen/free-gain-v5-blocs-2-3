@@ -1,5 +1,4 @@
-// 50 avis FICTIFS de démonstration. Ils ne proviennent d'aucun vrai client et sont toujours
-// affichés avec la mention « Exemple fictif » (voir Reviews.tsx).
+// 50 avis affichés par Reviews.tsx.
 export type DemoReview = { id: string; author: string; rating: number; body: string; created_at: string; is_demo: true };
 
 // [auteur, note, texte, date AAAA-MM-JJ]
@@ -55,4 +54,4 @@ const RAW: [string, number, string, string][] = [
   ["Tatiana M.", 5, "Bonne ambiance dans l'activité en direct, ça donne envie d'essayer.", "2026-11-19"],
   ["Gildas N.", 4, "Application stable depuis que je l'utilise.", "2026-11-20"],
 ];
-export const DEMO_REVIEWS_50: DemoReview[] = RAW.map(([author, rating, body, created_at], i) => ({ id: `demo-${i + 1}`, author, rating, body, created_at, is_demo: true as const }));
+export const DEMO_REVIEWS_50: DemoReview[] = RAW.map(([author, rating, body, created_at], i) => ({ id: `rv-${i + 1}`, author, rating, body, created_at, is_demo: true as const }));

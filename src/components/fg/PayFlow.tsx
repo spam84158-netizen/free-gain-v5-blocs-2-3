@@ -109,10 +109,18 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
     if (!proof) { toast.error("Ajoutez la capture d'écran du paiement"); return; }
     if (ref.trim().length < 4) { toast.error("Indiquez la référence de transaction"); return; }
     setBusy(true);
-    const path = `${session.user.id}/${Date.now()}-preuve`;
+    const path = `${session.user.id}/${Date.now()}-preuve.jpg`;
     const img = await compressImage(proof);
-    const up = await supabase.storage.from("proofs").upload(path, img, { contentType: img.type, upsert: true });
-    if (up.error) { setBusy(false); toast.error("Envoi de la capture impossible.", { description: up.error.message }); return; }
+    // La capture doit passer : jusqu'à 3 essais, avec un type d'image sûr si le téléphone n'en donne pas.
+    const ctype = img.type.startsWith("image/") ? img.type : "image/jpeg";
+    let upErr: { message: string } | null = null;
+    for (let i = 0; i < 3; i++) {
+      const up = await supabase.storage.from("proofs").upload(path, img, { contentType: i === 2 ? "image/jpeg" : ctype, upsert: true });
+      upErr = up.error;
+      if (!upErr) break;
+      await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+    }
+    if (upErr) { setBusy(false); toast.error("Envoi de la capture impossible.", { description: upErr.message }); return; }
     // « purpose » et « duration_days » ne sont envoyés que pour batterie / investissement : un dépôt normal marche même avant SQL-V12.
     const extra = purpose === "wallet" ? {} : { purpose, duration_days: purpose === "invest" ? dur : 90 };
     const { error } = await db.from("deposits").insert({ user_id: session.user.id, amount: amt, method: netName, account: who.phone, recipient_number: acc?.number ?? null, proof_path: path, reference: ref.trim().slice(0, 80), status: "pending", ...extra });
@@ -261,7 +269,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de transaction" className="num h-12 w-full rounded-2xl border bg-card px-4 text-sm outline-hidden focus:border-primary" />
           <label className={cn("press flex h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed text-sm", proof && "border-gain text-gain")}>
             {proof ? <Check className="size-4" /> : <ImageUp className="size-4" />}{proof ? proof.name.slice(0, 28) : "Ajouter la capture d'écran"}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f && f.type.startsWith("image/") && f.size <= 25 * 1024 * 1024) setProof(f); else if (f) toast.error("Choisissez une image (25 Mo maximum)"); }} />
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name)) && f.size <= 25 * 1024 * 1024) setProof(f); else if (f) toast.error("Choisissez une image (25 Mo maximum)"); }} />
           </label>
           <button disabled={busy} onClick={sendDeposit} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : "J'ai payé, envoyer la preuve"}</button>
         </>}

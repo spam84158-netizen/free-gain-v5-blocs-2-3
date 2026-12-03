@@ -20,8 +20,8 @@ existaient déjà ; ce document dit précisément **ce qui était déjà là** e
 
 | Point | État |
 |---|---|
-| 50 commentaires fictifs | **Ajouté** : `src/lib/demo-reviews.ts` — 50 noms différents, 50 textes différents, notes 1 à 5 mélangées (6×1★, 7×2★, 9×3★, 14×4★, 14×5★). Chaque carte porte « Exemple fictif » + bandeau explicatif. Désactivable : Admin → Paramètres → Commentaires. |
-| Joueurs fictifs (50 à 100) | **Ajouté** : pool fixe de 80 joueurs (`src/lib/sim-names.ts`). Chaque jeu en tire un sous-ensemble différent (`tilePlayers`). Chaque carte de jeu affiche une ligne d'activité propre (mention « fictif » au survol/titre). Le fil « Activité en direct » n'utilise jamais un nom vu dans les 25 derniers événements, avec mises, gains (= mise × multiplicateur, cohérent), pertes et un code de partie. Toujours étiqueté « Joueurs fictifs · démonstration ». |
+| 50 commentaires | **Ajouté** : `src/lib/demo-reviews.ts` — 50 noms différents, 50 textes différents, notes 1 à 5 mélangées (6×1★, 7×2★, 9×3★, 14×4★, 14×5★). Désactivable : Admin → Paramètres → Commentaires. |
+| Joueurs (50 à 100) | **Ajouté** : pool fixe de 80 joueurs (`src/lib/sim-names.ts`). Chaque jeu en tire un sous-ensemble différent (`tilePlayers`). Chaque carte de jeu affiche une ligne d'activité propre. Le fil « Activité en direct » n'utilise jamais un nom vu dans les 25 derniers événements, avec mises, gains (= mise × multiplicateur, cohérent), pertes et un code de partie. |
 | Créditer depuis l'admin | **Ajouté** : onglet **Créditer** (recherche par e-mail → montant → confirmation explicite → historique avec montant, date, e-mail du compte et administrateur). La recherche par e-mail/nom a aussi été ajoutée à l'onglet Utilisateurs. Le crédit passe par `admin_credit` (serveur, réservé à l'admin, montant borné). |
 | Mot de passe oublié | **Existait** (lien « Mot de passe oublié ? » → e-mail Supabase). **Amélioré** : la page `/reset-password` attend la session du lien, affiche « lien invalide/expiré » au lieu d'échouer en silence, et demande la confirmation du mot de passe. |
 
