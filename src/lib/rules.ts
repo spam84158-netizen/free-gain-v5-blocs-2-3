@@ -102,3 +102,9 @@ export const depositNet = (amount: number, cfg: FeesConfig = DEFAULT_FEES) => am
 /** Withdrawal commission from `cfg.withdraw.from` F, none below; mirrors public.withdraw_fee(). */
 export const withdrawFee = (amount: number, cfg: FeesConfig = DEFAULT_FEES) => (amount >= cfg.withdraw.from ? feeApply(amount, cfg.withdraw) : 0);
 export const withdrawNet = (amount: number, cfg: FeesConfig = DEFAULT_FEES) => amount - withdrawFee(amount, cfg);
+
+/** Gain acquis en continu, sans arrondi (pour l'affichage qui avance chaque seconde). */
+export const investAccruedExact = (amount: number, ratePpm: number, days: number, duration: number) =>
+  (amount * ratePpm / 1_000_000) * Math.min(Math.max(0, days), duration);
+/** Gain réel par seconde pour un taux journalier donné. */
+export const investPerSecond = (amount: number, ratePpm: number) => (amount * ratePpm / 1_000_000) / 86_400;

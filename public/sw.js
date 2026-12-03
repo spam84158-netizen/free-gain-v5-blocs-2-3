@@ -1,21 +1,44 @@
-/* Free Gain — Service Worker (nécessaire pour que Chrome propose l'installation).
-   Il ne met rien en cache de sensible : le réseau passe toujours en premier. */
-const VERSION = "fg-v10";
-const OFFLINE = new Response(
-  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>Free Gain</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#141416;color:#fff;font-family:system-ui;text-align:center;padding:24px">' +
-  '<div><h1 style="font-size:20px">Pas de connexion</h1><p style="opacity:.7">Vérifie ton réseau puis rouvre Free Gain.</p></div>',
-  { headers: { "Content-Type": "text/html; charset=utf-8" } }
-);
+/* Free Gain — Service Worker v12 : aucune mise en cache de pages (jamais d'ancienne version), notifications. */
+const VERSION = "fg-v13-2026-12-03";
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", () => { self.skipWaiting(); });
+
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
+
+self.addEventListener("message", (e) => { if (e.data === "SKIP_WAITING") self.skipWaiting(); });
+
+// Les pages viennent toujours du réseau. Hors ligne : petit message au lieu d'une page cassée.
 self.addEventListener("fetch", (e) => {
   const r = e.request;
-  if (r.method !== "GET" || r.mode !== "navigate") return; // le reste passe tel quel
-  e.respondWith(fetch(r).catch(() => OFFLINE.clone()));
+  if (r.mode === "navigate") {
+    e.respondWith(
+      fetch(r).catch(() => new Response(
+        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Gain</title><body style="margin:0;background:#141416;color:#fff;display:grid;place-items:center;min-height:100vh;font-family:sans-serif;text-align:center;padding:20px"><div><h2>Connexion requise</h2><p style="color:#888">Vérifiez votre connexion internet puis réactualisez l\'application.</p></div></body>',
+        { headers: { "Content-Type": "text/html; charset=utf-8" } }
+      ))
+    );
+  }
+});
+
+// Toucher une notification ouvre (ou ramène) l'application.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) { if ("focus" in c) { c.navigate && c.navigate(url).catch(() => {}); return c.focus(); } }
+      return self.clients.openWindow(url);
+    })
+  );
+});
+
+// Prêt pour de vraies notifications push (appli fermée) quand un serveur push sera branché.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Free Gain", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Free Gain", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: d.tag }));
 });

@@ -24,7 +24,7 @@ function Profile() {
   const { bets, theme, set, balance } = useStore();
   const { session, profile, isAdmin, kyc } = useAuth();
   const qc = useQueryClient();
-  const signOut = async () => { await qc.cancelQueries(); qc.clear(); await supabase.auth.signOut(); set({ user: null }); nav({ to: "/login", replace: true }); };
+  const signOut = async () => { await qc.cancelQueries(); qc.clear(); try { ["fg-user-phone", "fg-phone-confirmed", "fg-pending-phone"].forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } await supabase.auth.signOut(); nav({ to: "/login", replace: true }); };
   const kycLabel = { none: "À faire", pending: "En cours d'examen", approved: "Vérifiée", rejected: "Refusée, à refaire" }[kyc];
   const name = profile?.display_name ?? "Joueur";
   const nav = useNavigate();

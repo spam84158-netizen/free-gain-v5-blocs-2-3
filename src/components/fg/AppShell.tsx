@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect, type ReactNode } from "react";
-import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, MessageCircle, ArrowUpRight } from "lucide-react";
+import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, MessageCircle, ArrowUpRight, ArrowLeft } from "lucide-react";
 import { Logo } from "./Logo";
 import { BetSlip } from "./BetSlip";
 import { Assistant } from "./Assistant";
@@ -11,11 +11,12 @@ import { Amount } from "./Amount";
 import { ResultFx } from "./ResultFx";
 import { BetSync } from "./BetSync";
 import { SoundToggle } from "./SoundToggle";
+import { NotifyPrompt } from "./NotifyPrompt";
 import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { balance, hidden, set, slip } = useStore();
+  const { balance, hidden, set, slip, ready } = useStore();
   const [slipOpen, setSlipOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const { session } = useAuth();
@@ -49,9 +50,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="mx-auto min-h-screen max-w-md border-x pb-24">
       <header className="glass sticky top-0 z-30 border-b">
         <div className="flex items-center gap-2 px-3 py-2.5">
+          {path !== "/" && <button onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign("/"); }} aria-label="Retour" className="press flex size-9 shrink-0 items-center justify-center rounded-full border bg-card"><ArrowLeft className="size-4" /></button>}
           <Link to="/" className="shrink-0"><Logo size={22} /></Link>
           <button onClick={() => set({ hidden: !hidden })} className="ml-auto flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5">
-            <span className="max-w-[9.5rem] text-[13px] font-semibold">{hidden ? <span className="num">••••• F</span> : <Amount value={balance} />}</span>
+            <span className="max-w-[9.5rem] text-[13px] font-semibold">{hidden || !ready ? <span className="num">{ready ? "••••• F" : "… F"}</span> : <Amount value={balance} />}</span>
             {hidden ? <EyeOff className="size-3.5 text-muted-foreground" /> : <Eye className="size-3.5 text-muted-foreground" />}
           </button>
           <SoundToggle />
@@ -61,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {profile?.status === "blocked" && <div className="m-3 rounded-xl border border-loss/50 bg-loss/10 p-3 text-sm text-loss">Votre compte est suspendu. Contactez l'assistance.</div>}
+      <NotifyPrompt />
       <main>{children}</main>
       <BetSync />
 

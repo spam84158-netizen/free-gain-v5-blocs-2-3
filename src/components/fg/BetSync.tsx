@@ -1,33 +1,99 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
-import { useStore } from "@/lib/store";
+import { useStore, type ServerCredit } from "@/lib/store";
 import { db } from "@/lib/db";
+import { sfx } from "@/lib/sfx";
+import { fmtF } from "@/lib/format";
+import { notify } from "@/lib/notify";
 
-/** Adds to the player's balance the coupons an admin paid in advance or refunded, then marks them credited. */
+type Row = { id: string; status: string; amount?: number; method?: string; payout?: number; source?: string };
+const seenKey = (uid: string) => `fg-seen-status:${uid}`;
+const readSeen = (uid: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem(seenKey(uid)) ?? "{}") as Record<string, string>; } catch { return {}; } };
+const writeSeen = (uid: string, v: Record<string, string>) => { try { localStorage.setItem(seenKey(uid), JSON.stringify(v)); } catch { /* ignore */ } };
+
+/**
+ * Surveille le compte et prévient le joueur (alerte à l'écran + vraie notification du téléphone) :
+ * dépôt validé / refusé, retrait approuvé / payé / refusé, coupon payé, batterie rechargée.
+ * Les statuts déjà vus sont gardés dans le téléphone : un changement arrivé pendant que l'appli était fermée est annoncé à l'ouverture.
+ */
 export function BetSync() {
   const { session } = useAuth();
-  const { bets, settle } = useStore();
+  const { bets, settle, ready } = useStore();
   const uid = session?.user.id;
+
+  // Crédits reçus du serveur (dépôt validé, bonus, remboursement, recharge batterie)
   useEffect(() => {
-    if (!uid) return;
+    const on = (e: Event) => {
+      const list = ((e as CustomEvent).detail ?? []) as ServerCredit[];
+      for (const c of list) {
+        const title = c.kind === "battery" ? "Batterie rechargée" : c.kind === "welcome" ? "Bonus de bienvenue" : c.kind === "refund" ? "Retrait remboursé" : "Dépôt validé";
+        const body = c.kind === "battery" ? "Votre batterie est à 100 % avec vos tours offerts." : `${fmtF(c.amount)} ajoutés à votre solde.`;
+        sfx("win");
+        toast.success(title, { description: body });
+        void notify(`Free Gain — ${title}`, body, { tag: `credit-${c.id}`, url: c.kind === "battery" ? "/wallet" : "/wallet" });
+      }
+    };
+    window.addEventListener("fg:credits", on);
+    return () => window.removeEventListener("fg:credits", on);
+  }, []);
+
+  useEffect(() => {
+    if (!uid || !ready) return;
     let stop = false;
     const run = async () => {
-      const { data } = await db.from("bets").select("id,status,payout").eq("user_id", uid).eq("credited", false);
-      for (const r of (data ?? []) as { id: string; status: "won" | "refunded"; payout: number }[]) {
+      const seen = readSeen(uid);
+      const first = Object.keys(seen).length === 0;
+      const next = { ...seen };
+
+      // 1. Coupons payés ou remboursés par l'administrateur
+      const { data: coupons } = await db.from("bets").select("id,status,payout").eq("user_id", uid).eq("credited", false);
+      for (const r of (coupons ?? []) as { id: string; status: "won" | "refunded"; payout: number }[]) {
         if (stop) return;
         const { error } = await db.rpc("mark_bet_credited", { _id: r.id });
         if (error) continue;
         const local = bets.find((b) => b.id === r.id);
         if (local && local.status !== "open") continue;
         settle(r.id, r.status, r.payout);
-        toast.success(r.status === "won" ? "Coupon payé !" : "Mise remboursée", { description: `Coupon ${r.id}` });
+        sfx("win");
+        const title = r.status === "won" ? "Coupon payé !" : "Mise remboursée";
+        toast.success(title, { description: `Coupon ${r.id} réglé : +${fmtF(r.payout)}` });
+        void notify(`Free Gain — ${title}`, `Coupon ${r.id} : +${fmtF(r.payout)}`, { tag: `bet-${r.id}`, url: "/bets" });
       }
+
+      // 2. Dépôts : seul le refus est annoncé ici (la validation arrive avec le crédit, ci-dessus)
+      const { data: deps } = await db.from("deposits").select("id,status,amount,method").eq("user_id", uid).order("created_at", { ascending: false }).limit(20);
+      for (const d of (deps ?? []) as Row[]) {
+        const k = `d:${d.id}`;
+        if (!first && seen[k] && seen[k] !== d.status && d.status === "rejected") {
+          toast.error("Dépôt refusé", { description: `Votre dépôt de ${fmtF(d.amount ?? 0)} n'a pas pu être validé.` });
+          void notify("Free Gain — Dépôt refusé", `Votre dépôt de ${fmtF(d.amount ?? 0)} n'a pas pu être validé.`, { tag: k, url: "/wallet" });
+        }
+        next[k] = d.status;
+      }
+
+      // 3. Retraits (compte et investissement)
+      const { data: wds } = await db.from("withdrawals").select("id,status,amount,method,source").eq("user_id", uid).order("created_at", { ascending: false }).limit(20);
+      for (const w of (wds ?? []) as Row[]) {
+        const k = `w:${w.id}`;
+        const was = seen[k];
+        if (!first && was && was !== w.status) {
+          const what = w.source === "investment" ? "retrait d'investissement" : "retrait";
+          if (w.status === "paid") { sfx("win"); toast.success("Retrait payé !", { description: `${fmtF(w.amount ?? 0)} envoyés sur votre compte.` }); void notify("Free Gain — Retrait payé !", `Votre ${what} de ${fmtF(w.amount ?? 0)} a été envoyé.`, { tag: k, url: "/wallet" }); }
+          else if (w.status === "approved") { toast.success("Retrait approuvé", { description: "Le paiement va être envoyé." }); void notify("Free Gain — Retrait approuvé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est approuvé.`, { tag: k, url: "/wallet" }); }
+          else if (w.status === "rejected") { toast.error("Retrait refusé", { description: "Le montant est remboursé." }); void notify("Free Gain — Retrait refusé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est refusé et remboursé.`, { tag: k, url: "/wallet" }); }
+        }
+        next[k] = w.status;
+      }
+      writeSeen(uid, next);
     };
     void run();
-    const t = setInterval(run, 30_000);
-    return () => { stop = true; clearInterval(t); };
+    const t = setInterval(run, 25_000);
+    const onVis = () => { if (document.visibilityState === "visible") void run(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid]);
+  }, [uid, ready]);
+
   return null;
 }

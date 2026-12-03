@@ -1,9 +1,10 @@
-import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { PayFlow } from "./PayFlow";
 import { BatteryCharging, BatteryLow, Gift, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BATTERY_DRAIN, BATTERY_RECHARGE_MIN, FREE_ROUND_MAX_STAKE } from "@/lib/rules";
+import { BATTERY_DRAIN, FREE_ROUND_MAX_STAKE } from "@/lib/rules";
 
 /**
  * Batterie du joueur : une jauge de 0 à 100 %, sans argent dedans.
@@ -12,6 +13,7 @@ import { BATTERY_DRAIN, BATTERY_RECHARGE_MIN, FREE_ROUND_MAX_STAKE } from "@/lib
  */
 export function BatteryCard({ compact = false }: { compact?: boolean }) {
   const { battery, freeRounds, spins } = useStore();
+  const [flow, setFlow] = useState(false);
   const pct = Math.round(Math.min(100, Math.max(0, battery)));
   const empty = pct <= 0;
   const Icon = empty ? BatteryLow : BatteryCharging;
@@ -45,11 +47,16 @@ export function BatteryCard({ compact = false }: { compact?: boolean }) {
         <div className="rounded-lg bg-elevated p-2"><div className="eyebrow flex items-center gap-1 text-[9px]"><Sparkles className="size-3" />Tours de roue bonus</div><div className="num text-base font-bold">{spins}</div></div>
       </div>
       <p className="text-muted-foreground">
-        Elle ne contient pas d'argent et perd {BATTERY_DRAIN} % à chaque partie ou pari. Un dépôt dès {fmtF(BATTERY_RECHARGE_MIN)} la recharge à 100 % et offre des chances :
+        Elle ne contient pas d'argent et perd {BATTERY_DRAIN} % à chaque partie ou pari. Une recharge dédiée (dépôt séparé de votre compte de jeu, dès {fmtF(1000)}) remet la batterie à 100 % et offre des chances selon le montant net reçu :
         1 tour casino offert et 1 tour de roue dès {fmtF(500)}, 3 tours offerts dès {fmtF(2000)}, 5 tours offerts et 2 tours de roue dès {fmtF(5000)}.
         Un tour offert s'utilise automatiquement sur une mise jusqu'à {fmtF(FREE_ROUND_MAX_STAKE)} : la mise est prise en charge par la maison. Batterie vide, les chances sont en pause jusqu'à la prochaine recharge.
       </p>
-      {empty && <Link to="/wallet" search={{ tab: "dep" }} className="press bg-grad-primary flex h-10 items-center justify-center rounded-lg font-bold">Recharger (dépôt dès {fmtF(BATTERY_RECHARGE_MIN)})</Link>}
+      <button onClick={() => {
+        const isApp = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+        if (!isApp) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
+        setFlow(true);
+      }} className={cn("press flex h-10 w-full items-center justify-center rounded-lg font-bold text-xs", empty ? "bg-grad-primary shadow-md" : "border bg-card text-foreground")}>Recharger la batterie (dépôt séparé)</button>
+      {flow && <PayFlow mode="dep" purpose="battery" available={0} onClose={() => setFlow(false)} />}
     </div>
   );
 }

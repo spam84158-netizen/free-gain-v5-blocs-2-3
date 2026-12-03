@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { DEMO_REVIEWS_50 } from "@/lib/demo-reviews";
+import { SHOW_SIMULATED } from "@/lib/flags";
 
 type Review = { id: string; author: string; rating: number; body: string; created_at: string; is_demo: boolean; status?: string };
 /** 50 demonstration reviews (src/lib/demo-reviews.ts), always labelled "Exemple fictif" in the UI. */
@@ -33,10 +34,10 @@ export function Reviews() {
     onError: () => toast.error("Envoi impossible pour le moment."),
   });
   if (!comments.enabled) return null;
-  const list = [...(q.data ?? []), ...(comments.show_demo ? DEMO_REVIEWS : [])];
+  const list = [...(q.data ?? []).filter((r) => !r.is_demo), ...(SHOW_SIMULATED && comments.show_demo ? DEMO_REVIEWS : [])];
   return (
     <section className="space-y-2">
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      {list.length > 0 && <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {list.map((r, i) => (
           <article key={r.id} className={cn("w-64 shrink-0 rounded-xl border p-3", r.rating >= 4 ? "bg-gain/5 border-gain/30" : r.rating === 3 ? "bg-amber/5 border-amber/30" : "bg-loss/5 border-loss/30", i % 3 === 1 && "rounded-3xl")}>
             <div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{r.author}</span><Stars n={r.rating} /></div>
@@ -47,7 +48,7 @@ export function Reviews() {
             </div>
           </article>
         ))}
-      </div>
+      </div>}
       {session && (
         <div className="rounded-xl border bg-card p-3">
           <div className="mb-2 flex items-center gap-1">{[1, 2, 3, 4, 5].map((i) => <button key={i} aria-label={`${i} étoiles`} onClick={() => setRating(i)}><Star className={cn("size-5", i <= rating ? "fill-amber text-amber" : "text-muted-foreground")} /></button>)}</div>

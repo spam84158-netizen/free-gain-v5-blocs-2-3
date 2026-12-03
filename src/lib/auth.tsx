@@ -1,28 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { useStore } from "./store";
 
 export type Profile = { id: string; display_name: string | null; avatar_url: string | null; email: string | null; status: string; welcome_bonus: boolean; withdraw_verification_required?: boolean };
 export type Kyc = "none" | "pending" | "approved" | "rejected";
-type Credit = { id: string; amount: number; label: string; kind: string };
 type Ctx = {
   session: Session | null; ready: boolean; profile: Profile | null; isAdmin: boolean; kyc: Kyc;
   welcome: number; dismissWelcome: () => void; refresh: () => Promise<void>;
 };
 const C = createContext<Ctx | null>(null);
 
-/** Real account state from Lovable Cloud. Admin credits are collected once into the wallet. */
+/**
+ * État du compte (profil, rôle, identité). Les crédits validés (dépôts, bonus, remboursements) sont
+ * désormais reçus par le portefeuille serveur (store.tsx), qui prévient ici via l'événement "fg:credits".
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { credit } = useStore();
-  const creditRef = useRef(credit);
-  creditRef.current = credit;
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [kyc, setKyc] = useState<Kyc>("none");
   const [welcome, setWelcome] = useState(0);
+  const sessionRef = useRef<Session | null>(null);
+  sessionRef.current = session;
 
   const load = useCallback(async (s: Session | null) => {
     if (!s) { setProfile(null); setIsAdmin(false); setKyc("none"); return; }
@@ -35,11 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile((p.data as Profile | null) ?? null);
     setIsAdmin(!!r.data?.some((x) => x.role === "admin"));
     setKyc(((k.data?.[0]?.status as Kyc | undefined) ?? "none"));
-    const { data: got } = await supabase.rpc("collect_credits");
-    for (const c of (got ?? []) as Credit[]) {
-      creditRef.current(c.amount, c.label, c.kind === "welcome" ? "bonus" : "deposit");
-      if (c.kind === "welcome") setWelcome(c.amount);
-    }
   }, []);
 
   useEffect(() => {
@@ -52,7 +47,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Pick up admin approvals while the app is open.
+  // Bonus de bienvenue : message affiché quand le crédit arrive.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const list = ((e as CustomEvent).detail ?? []) as { kind: string; amount: number }[];
+      const w = list.find((c) => c.kind === "welcome");
+      if (w) setWelcome(w.amount);
+      void load(sessionRef.current);
+    };
+    window.addEventListener("fg:credits", on);
+    return () => window.removeEventListener("fg:credits", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Pick up admin decisions (profil, identité) while the app is open.
   useEffect(() => {
     if (!session) return;
     const t = setInterval(() => void load(session), 45_000);

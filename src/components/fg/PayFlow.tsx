@@ -27,8 +27,11 @@ type Step = "network" | "number" | "amount" | "identity" | "confirm" | "pay" | "
 /** Step-by-step deposit / withdrawal flow: network → number → amount & recap → payment or identity → confirmation. */
 /** " (15 %)" or " (200 F)" depending on how the admin configured the fee. */
 const feeTag = (r: { mode: "percent" | "fixed"; value: number }) => (r.mode === "fixed" ? ` (${fmtF(r.value)})` : ` (${r.value} %)`);
-export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onClose: () => void; available: number }) {
+export type Purpose = "wallet" | "battery" | "invest";
+const PURPOSE_NAME: Record<Purpose, string> = { wallet: "Compte de jeu", battery: "Recharge batterie", invest: "Investissement" };
+export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode: "dep" | "wd"; onClose: () => void; available: number; purpose?: Purpose }) {
   const dep = mode === "dep";
+  const [dur, setDur] = useState<30 | 90 | 180>(90);
   const settings = useSettings();
   const { session, profile, kyc, refresh } = useAuth();
   const { debit } = useStore();
@@ -80,7 +83,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
       setStep("identity");
       return;
     }
-    if (dep && net === "wave" && who) { void payWave(); return; }
+    if (dep && net === "wave" && who && purpose === "wallet") { void payWave(); return; }
     if (dep && (!acc?.number)) { toast.error("Ce réseau n'a pas encore de compte de réception. Choisissez-en un autre."); return; }
     if (dep) setStep("pay");
     else if (!dep && amt >= CONFIRM_WITHDRAW_ABOVE) setStep("confirm");
@@ -108,7 +111,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
     const path = `${session.user.id}/${Date.now()}-preuve`;
     const up = await supabase.storage.from("proofs").upload(path, proof, { contentType: proof.type });
     if (up.error) { setBusy(false); toast.error("Envoi de la capture impossible, réessayez."); return; }
-    const { error } = await db.from("deposits").insert({ user_id: session.user.id, amount: amt, method: netName, account: who.phone, recipient_number: acc?.number ?? null, proof_path: path, reference: ref.trim().slice(0, 80), status: "pending" });
+    const { error } = await db.from("deposits").insert({ user_id: session.user.id, amount: amt, method: netName, account: who.phone, recipient_number: acc?.number ?? null, proof_path: path, reference: ref.trim().slice(0, 80), status: "pending", purpose, duration_days: purpose === "invest" ? dur : 90 });
     setBusy(false);
     if (error) { toast.error("Envoi impossible, réessayez."); return; }
     setStep("done");
@@ -142,7 +145,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
           <button aria-label="Fermer" onClick={onClose} className="press flex size-11 items-center justify-center rounded-2xl border bg-card/60"><X className="size-5" /></button>
         </div>
         <div className="mt-5 flex gap-1">{Array.from({ length: total }).map((_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i < stepNo ? "bg-primary" : "bg-muted")} />)}</div>
-        <div className="eyebrow mt-4">{dep ? "Dépôt" : "Retrait"} · étape {stepNo}/{total}</div>
+        <div className="eyebrow mt-4">{dep ? "Dépôt" : "Retrait"} · {PURPOSE_NAME[purpose]} · étape {stepNo}/{total}</div>
         <h2 className="mt-1 font-display text-[28px] font-bold leading-tight rise" key={step}>{title}</h2>
       </div>
 
@@ -179,6 +182,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
             <div className="eyebrow">Montant (min {fmtF(min)})</div>
             <div className="mt-1 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 bg-transparent font-display text-4xl font-bold outline-hidden" /><span className="text-xl font-bold text-muted-foreground">F</span></div>
             <div className="mt-3 grid grid-cols-4 gap-1.5">{(dep ? [1000, 2000, 5000, 10000] : [5000, 7500, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} className={cn("press num h-9 rounded-lg border text-xs", amt === v && "border-primary bg-primary/10")}>{fmtF(v)}</button>)}</div>
+            {dep && purpose === "invest" && <div className="mt-3 grid grid-cols-3 gap-1">{([30, 90, 180] as const).map((d) => <button key={d} onClick={() => setDur(d)} className={cn("press h-9 rounded-lg border text-xs", dur === d && "border-primary bg-primary/10")}>{d} jours</button>)}</div>}
             {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible : <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
           </div>
           <div className="divide-y rounded-3xl border bg-card text-sm">
@@ -190,7 +194,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
             <Row k={dep ? `Commission${feeTag(settings.fees.deposit)}` : `Frais${amt >= settings.fees.withdraw.from ? feeTag(settings.fees.withdraw) : ""}`} v={<span className="num text-amber">− {fmtF(fee)}</span>} />
             <Row k={dep ? "Montant crédité" : "Montant net reçu"} v={<span className="num font-bold text-gain">{fmtF(nett)}</span>} />
           </div>
-          <p className="px-1 text-[11px] text-muted-foreground">{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le solde est crédité une seule fois, après validation par l'administrateur.${!profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
+          <p className="px-1 text-[11px] text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${dur} jours), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
           <button disabled={busy} onClick={() => void toRecap()} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>
         </>}
 
@@ -282,7 +286,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
               <span className="num text-right text-muted-foreground">-{fmtF(fee)}</span>
             </div>
             <div className="grid grid-cols-2 p-3.5">
-              <span className="text-sm font-semibold">{dep ? "Crédit attendu" : "Montant reçu"}</span>
+              <span className="text-sm font-semibold">{dep ? (purpose === "battery" ? "Recharge" : purpose === "invest" ? "Placé en investissement" : "Crédit attendu") : "Montant reçu"}</span>
               <span className="num text-right font-bold text-gain">{fmtF(nett)}</span>
             </div>
             <div className="grid grid-cols-2 p-3.5">
@@ -303,7 +307,7 @@ export function PayFlow({ mode, onClose, available }: { mode: "dep" | "wd"; onCl
 
           <p className="text-center text-xs text-muted-foreground">
             {dep
-              ? `${fmtF(nett)} seront crédités après validation de votre paiement.`
+              ? (purpose === "battery" ? "Votre batterie sera rechargée après validation de votre paiement." : purpose === "invest" ? `${fmtF(nett)} seront placés en investissement après validation de votre paiement.` : `${fmtF(nett)} seront crédités après validation de votre paiement.`)
               : `Vous recevrez ${fmtF(nett)} sur votre ${netName} dès que le paiement est effectué.`}
           </p>
           <button onClick={onClose} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold">

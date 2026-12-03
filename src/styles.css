@@ -297,3 +297,21 @@ body {
 html { overflow-x: clip; overscroll-behavior-y: contain; }
 body { overflow-x: clip; overscroll-behavior-y: contain; }
 /* end-fg-fix-scroll */
+
+
+/* Bloque le zoom saccadé automatique d'iPhone sur les champs de saisie */
+@media screen and (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+
+/* fg-v12-mobile : navigation plus fluide sur iPhone et Android */
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+a, button, [role="button"], label, input, select, textarea, summary { touch-action: manipulation; }
+.min-h-screen { min-height: 100vh; min-height: 100dvh; }
+.fixed.inset-0 { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+input, select, textarea { font-size: 16px !important; }
+/* end-fg-v12-mobile */

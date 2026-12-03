@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { hashStr, seeded, simName } from "@/lib/sim-names";
 import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SHOW_SIMULATED } from "@/lib/flags";
 
 type Kind = "wd" | "dep";
 type Row = { id: string; who: string; amount: number; method: string; at: number };
@@ -54,7 +55,7 @@ export function DemoActivity() {
     const t = setInterval(tick, 30_000);
     return () => clearInterval(t);
   }, [kind]);
-  if (!rows.length) return null;
+  if (!SHOW_SIMULATED || !rows.length) return null;
   const shown = all ? rows : rows.slice(0, 10);
   const total = rows.reduce((a, r) => a + r.amount, 0);
   return (

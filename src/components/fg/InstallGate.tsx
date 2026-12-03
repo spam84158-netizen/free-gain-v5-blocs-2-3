@@ -4,6 +4,7 @@ import fox from "@/assets/hero-fox.webp";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const SKIP = "freegain:install-skip";
+const LATER = "freegain:install-later";
 
 // Chrome peut envoyer l'événement avant que l'écran soit monté : on le garde dès le chargement du fichier.
 let saved: BIP | null = null;
@@ -11,7 +12,12 @@ const listeners = new Set<(e: BIP | null) => void>();
 if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); saved = e as BIP; listeners.forEach((f) => f(saved)); });
   if ("serviceWorker" in navigator) {
-    const reg = () => { void navigator.serviceWorker.register("/sw.js").catch(() => undefined); };
+    const reg = () => {
+      void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((r) => {
+        void r.update().catch(() => undefined);
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void r.update().catch(() => undefined); });
+      }).catch(() => undefined);
+    };
     if (document.readyState === "complete") reg(); else window.addEventListener("load", reg, { once: true });
   }
 }
@@ -29,6 +35,7 @@ export function InstallGate() {
   const [waited, setWaited] = useState(false);
   const [canSkip, setCanSkip] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [banner, setBanner] = useState(false);
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
@@ -44,10 +51,15 @@ export function InstallGate() {
     listeners.add(onSaved);
     const onInstalled = () => { setDone(true); };
     window.addEventListener("appinstalled", onInstalled);
-    window.addEventListener("fg:require-install", () => setShow(true));
+    const onRequire = () => setShow(true);
+    window.addEventListener("fg:require-install", onRequire);
     const t1 = setTimeout(() => setWaited(true), 3500);
     const t2 = setTimeout(() => setCanSkip(true), k === "desktop" ? 0 : 25000);
-    return () => { listeners.delete(onSaved); window.removeEventListener("appinstalled", onInstalled); clearTimeout(t1); clearTimeout(t2); };
+    // Proposition d'installation visible dès l'arrivée (Android et iPhone), sans attendre un clic sur Déposer.
+    let later = 0;
+    try { later = Number(localStorage.getItem(LATER) ?? 0); } catch { /* ignore */ }
+    const t3 = k !== "desktop" && Date.now() - later > 6 * 3600_000 ? setTimeout(() => setBanner(true), 2500) : undefined;
+    return () => { listeners.delete(onSaved); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener("fg:require-install", onRequire); clearTimeout(t1); clearTimeout(t2); if (t3) clearTimeout(t3); };
   }, []);
 
   useEffect(() => {
@@ -56,8 +68,7 @@ export function InstallGate() {
     return () => { document.body.style.overflow = o; };
   }, [show]);
 
-  if (!show) return null;
-
+  const later = () => { try { localStorage.setItem(LATER, String(Date.now())); } catch { /* ignore */ } setBanner(false); };
   const install = async () => {
     if (!evt) return;
     await evt.prompt();
@@ -65,6 +76,24 @@ export function InstallGate() {
     if (r.outcome === "accepted") setDone(true);
     saved = null; setEvt(null);
   };
+  if (!show) {
+    if (!banner || done) return null;
+    const onTap = () => { if (kind === "android" && evt) void install(); else setShow(true); };
+    return (
+      <div className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[70] mx-auto max-w-md rounded-2xl border border-primary/50 bg-card p-3 shadow-2xl">
+        <div className="flex items-center gap-3">
+          <img src={fox} alt="" className="size-11 shrink-0 rounded-xl border object-cover" />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold">Installer Free Gain</div>
+            <p className="text-[11px] text-muted-foreground">{kind === "ios" ? "Sur iPhone : Partager puis « Sur l'écran d'accueil »." : "Plein écran, accès rapide, notifications."}</p>
+          </div>
+          <button onClick={onTap} className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">{kind === "ios" ? "Comment ?" : "Installer"}</button>
+          <button onClick={later} aria-label="Plus tard" className="press shrink-0 px-1 text-lg leading-none text-muted-foreground">×</button>
+        </div>
+      </div>
+    );
+  }
+
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* rien */ }
   };
@@ -136,6 +165,7 @@ export function InstallGate() {
           <div className="rounded-xl border p-2"><CheckCircle2 className="mx-auto mb-1 size-4 text-primary" />Accès rapide</div>
         </div>
 
+        {!done && <button onClick={() => { later(); setShow(false); }} className="mt-4 text-center text-xs text-muted-foreground underline">Plus tard</button>}
         {canSkip && !done && <button onClick={() => { sessionStorage.setItem(SKIP, "1"); setShow(false); }} className="mt-auto pt-8 text-xs text-muted-foreground underline">Mon téléphone ne propose pas l'installation</button>}
       </div>
 
