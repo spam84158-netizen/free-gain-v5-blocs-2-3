@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { SIM_POOL, simEvent, type SimEvent } from "@/lib/sim-names";
 import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { SHOW_SIMULATED } from "@/lib/flags";
 
 type Ev = { id: number; who: string; text: string; tone: "gain" | "loss" | "muted"; code: string };
 const GAMES = ["Free Plane", "Fox Rocket", "Mines", "Plinko", "Penalty", "Roulette", "Dice", "Free Coin", "Tower", "Hi-Lo", "Lion Jump", "Slots", "Mega Wheel"];
@@ -29,7 +28,6 @@ function makeEvent(id: number, recent: string[]): Ev {
 export function LiveFeed({ rows = 5 }: { rows?: number }) {
   const [evs, setEvs] = useState<Ev[]>([]);
   useEffect(() => {
-    if (!SHOW_SIMULATED) return;
     let n = 0;
     const seen: string[] = [];
     const next = () => { const e = makeEvent(n++, seen.slice(-25)); seen.push(e.who); return e; };
@@ -39,12 +37,11 @@ export function LiveFeed({ rows = 5 }: { rows?: number }) {
     t = setTimeout(loop, 2000);
     return () => clearTimeout(t);
   }, [rows]);
-  if (!SHOW_SIMULATED) return null;
   return (
     <div className="rounded-xl border bg-card">
       <div className="flex items-center justify-between border-b px-3 py-2">
         <span className="eyebrow">Activité en direct</span>
-        <span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-semibold text-gain">En direct</span>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Joueurs fictifs · démonstration</span>
       </div>
       {evs.map((e) => (
         <div key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-b px-3 py-1.5 text-xs last:border-0 animate-[feedin_.4s_ease-out]">

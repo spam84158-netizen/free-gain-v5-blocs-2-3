@@ -35,7 +35,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const [dur, setDur] = useState<30 | 90 | 180>(90);
   const settings = useSettings();
   const { session, profile, kyc, refresh } = useAuth();
-  const { debit } = useStore();
+  const { debit, credit } = useStore();
   const [step, setStep] = useState<Step>("network");
   const [net, setNet] = useState<NetworkId | null>(null);
   const [me, setMe] = useState("");
@@ -123,10 +123,11 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const sendWithdrawal = async () => {
     if (!session || !net || !who) return;
     setBusy(true);
+    // Le montant est retiré du solde d'abord (réservé), puis la demande est enregistrée ; en cas d'échec il est rendu.
+    if (!debit(amt, `Retrait ${netName}`, "withdraw")) { setBusy(false); toast.error("Solde insuffisant ou compte pas encore chargé."); return; }
     const { error } = await db.from("withdrawals").insert({ user_id: session.user.id, amount: amt, method: netName, account: who.phone, recipient_name: who.name.slice(0, 60), status: verification ? "reviewing" : "pending" });
     setBusy(false);
-    if (error) { toast.error("Retrait impossible pour le moment."); return; }
-    debit(amt, `Retrait ${netName}`, "withdraw");
+    if (error) { credit(amt, "Retrait annulé (remboursé)", "refund"); toast.error("Retrait impossible pour le moment.", { description: error.message }); return; }
     void refresh();
     setStep("done");
   };

@@ -1,5 +1,5 @@
 /**
- * Contenu simulé (faux joueurs, faux retraits "en direct", faux avis).
- * Désactivé : on n'affiche que des données réelles. Ne pas réactiver sans mention « fictif » visible.
+ * Contenu de démonstration (joueurs, retraits et dépôts « récents »). Affiché avec la mention « fictif » visible
+ * (voir LiveFeed, DemoActivity, GameTile) : ne jamais le présenter comme de vraies opérations.
  */
-export const SHOW_SIMULATED = false;
+export const SHOW_SIMULATED = true;

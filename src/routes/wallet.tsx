@@ -9,6 +9,7 @@ import { fmtF } from "@/lib/format";
 import { MIN_DEPOSIT, MIN_WITHDRAW, WAGER_MULTIPLIER, wagerRemaining, wagerRequired } from "@/lib/rules";
 import { PayFlow } from "@/components/fg/PayFlow";
 import { PromoInput } from "@/components/fg/PromoInput";
+import { DemoActivity } from "@/components/fg/DemoActivity";
 import { BatteryCard } from "@/components/fg/BatteryCard";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/db";
@@ -171,6 +172,8 @@ function Wallet() {
             <span className="min-w-0 flex-1"><span className="block text-sm font-bold">Investissement</span><span className="block text-[11px] text-muted-foreground">Dépôt et retrait séparés, avec leur propre historique</span></span>
             <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
+
+          <DemoActivity />
 
           <section className="mx-3 mt-3 overflow-hidden rounded-2xl border bg-card">
             <div className="flex items-center justify-between border-b px-3 py-2">

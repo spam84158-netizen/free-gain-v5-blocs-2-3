@@ -7,11 +7,11 @@ import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { DEMO_REVIEWS_50 } from "@/lib/demo-reviews";
-import { SHOW_SIMULATED } from "@/lib/flags";
+import { DEMO_REVIEWS_MORE } from "@/lib/demo-reviews-more";
 
 type Review = { id: string; author: string; rating: number; body: string; created_at: string; is_demo: boolean; status?: string };
 /** 50 demonstration reviews (src/lib/demo-reviews.ts), always labelled "Exemple fictif" in the UI. */
-export const DEMO_REVIEWS: Review[] = DEMO_REVIEWS_50;
+export const DEMO_REVIEWS: Review[] = [...DEMO_REVIEWS_50, ...DEMO_REVIEWS_MORE];
 
 const Stars = ({ n }: { n: number }) => <span className="flex">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("size-3.5", i <= n ? "fill-amber text-amber" : "text-muted-foreground")} />)}</span>;
 
@@ -34,18 +34,19 @@ export function Reviews() {
     onError: () => toast.error("Envoi impossible pour le moment."),
   });
   if (!comments.enabled) return null;
-  const list = [...(q.data ?? []).filter((r) => !r.is_demo), ...(SHOW_SIMULATED && comments.show_demo ? DEMO_REVIEWS : [])];
+  const list = [...(q.data ?? []), ...(comments.show_demo ? DEMO_REVIEWS : [])];
   return (
     <section className="space-y-2">
-      {list.length === 0 && <div className="rounded-xl border bg-card p-4 text-center text-xs text-muted-foreground">Pas encore d'avis. Soyez le premier à donner le vôtre.</div>}
+      {comments.show_demo && <p className="px-1 text-[10px] text-muted-foreground">Les avis marqués « Exemple fictif » sont des données de démonstration, pas de vrais avis clients.</p>}
+      {list.length === 0 && <div className="rounded-xl border bg-card p-4 text-center text-xs text-muted-foreground">Pas encore d'avis.</div>}
       {list.length > 0 && <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {list.map((r, i) => (
-          <article key={r.id} className={cn("w-64 shrink-0 rounded-xl border p-3", r.rating >= 4 ? "bg-gain/5 border-gain/30" : r.rating === 3 ? "bg-amber/5 border-amber/30" : "bg-loss/5 border-loss/30", i % 3 === 1 && "rounded-3xl")}>
+          <article key={r.id} className={cn("w-64 shrink-0 rounded-xl border p-3 [content-visibility:auto] [contain-intrinsic-size:150px_256px]", r.rating >= 4 ? "bg-gain/5 border-gain/30" : r.rating === 3 ? "bg-amber/5 border-amber/30" : "bg-loss/5 border-loss/30", i % 3 === 1 && "rounded-3xl")}>
             <div className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold">{r.author}</span><Stars n={r.rating} /></div>
             <p className="mt-1.5 text-xs leading-relaxed">{r.body}</p>
             <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
               <span>{new Date(r.created_at).toLocaleDateString("fr-FR")}</span>
-
+              {r.is_demo && <span className="rounded-full bg-muted px-1.5 py-0.5">Exemple fictif</span>}
             </div>
           </article>
         ))}

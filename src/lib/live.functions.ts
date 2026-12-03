@@ -6,6 +6,22 @@ import type { Match } from "./sports";
 const KNOWN: Record<string, string> = { "775": "ucl", "700": "pl", "740": "liga", "710": "l1", "730": "sa", "720": "bl" };
 const DAYS = 3;
 
+/** Ligues demandées une par une (en plus de la requête « toutes ligues »). [code ESPN, nom, pays]. Une requête par ligue sur toute la période : reste sous la limite de sous-requêtes du Worker. */
+const LEAGUES: [string, string, string][] = [
+  ["uefa.champions", "Ligue des Champions", "Europe"], ["uefa.europa", "Ligue Europa", "Europe"], ["uefa.europa.conf", "Ligue Conférence", "Europe"],
+  ["eng.1", "Premier League", "Angleterre"], ["eng.2", "Championship", "Angleterre"], ["eng.fa", "FA Cup", "Angleterre"], ["eng.league_cup", "Carabao Cup", "Angleterre"],
+  ["esp.1", "LaLiga", "Espagne"], ["esp.2", "LaLiga 2", "Espagne"], ["esp.copa_del_rey", "Coupe du Roi", "Espagne"],
+  ["ita.1", "Serie A", "Italie"], ["ita.2", "Serie B", "Italie"], ["ita.coppa_italia", "Coupe d'Italie", "Italie"],
+  ["ger.1", "Bundesliga", "Allemagne"], ["ger.2", "2. Bundesliga", "Allemagne"],
+  ["fra.1", "Ligue 1", "France"], ["fra.2", "Ligue 2", "France"], ["fra.coupe_de_france", "Coupe de France", "France"],
+  ["ned.1", "Eredivisie", "Pays-Bas"], ["por.1", "Liga Portugal", "Portugal"], ["tur.1", "Süper Lig", "Turquie"], ["bel.1", "Pro League", "Belgique"],
+  ["sco.1", "Premiership", "Écosse"], ["gre.1", "Super League", "Grèce"], ["rus.1", "Premier League", "Russie"],
+  ["caf.nations_qual", "CAN — Qualifications", "Afrique"], ["caf.champions", "Ligue des Champions CAF", "Afrique"], ["caf.confed", "Coupe de la Confédération CAF", "Afrique"],
+  ["bra.1", "Brasileirão", "Brésil"], ["arg.1", "Liga Profesional", "Argentine"], ["conmebol.libertadores", "Copa Libertadores", "Amérique du Sud"],
+  ["usa.1", "MLS", "États-Unis"], ["mex.1", "Liga MX", "Mexique"], ["sau.1", "Saudi Pro League", "Arabie saoudite"], ["jpn.1", "J1 League", "Japon"],
+  ["fifa.world", "Coupe du Monde", "Monde"], ["fifa.friendly", "Matchs amicaux", "Monde"],
+];
+
 const dec = (us?: string | number) => {
   if (us === undefined || us === null || us === "") return undefined;
   const n = Number(String(us).replace("+", ""));
@@ -24,11 +40,18 @@ type EspnEvent = {
 
 export const getLiveMatches = createServerFn({ method: "GET" }).handler(async () => {
   const now = new Date();
+  const today = ymd(now);
+  const range = `${ymd(now)}-${ymd(new Date(now.getTime() + (DAYS - 1) * 86400000))}`;
   const out: Match[] = [];
-  await Promise.all(Array.from({ length: DAYS }, async (_, di) => {
-    const d = new Date(now.getTime() + di * 86400000);
+  const headers = { "User-Agent": "Mozilla/5.0 (FreeGain)", Accept: "application/json" };
+  type Src = { url: string; name?: string; country?: string };
+  const sources: Src[] = [
+    { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${range}&limit=400` },
+    ...LEAGUES.map(([slug, name, country]): Src => ({ url: `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${range}&limit=200`, name, country })),
+  ];
+  await Promise.all(sources.map(async (src) => {
     try {
-      const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${ymd(d)}`, { headers: { "User-Agent": "Mozilla/5.0 (FreeGain)", Accept: "application/json" } });
+      const r = await fetch(src.url, { headers });
       if (!r.ok) return;
       const j = (await r.json()) as { events?: EspnEvent[] };
       for (const e of j.events ?? []) {
@@ -41,7 +64,7 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
         if (state === "post") continue;
         const lid = /l:(\d+)/.exec(e.uid ?? "")?.[1] ?? "0";
         const leagueId = KNOWN[lid] ?? `espn-${lid}`;
-        const lname = (c.altGameNote ?? "Football").split(",")[0]!.trim();
+        const lname = src.name ?? (c.altGameNote ?? "Football").split(",")[0]!.trim();
         const ml = c.odds?.[0]?.moneyline;
         const pick = (k: string) => dec(ml?.[k]?.close?.odds ?? ml?.[k]?.open?.odds);
         const oh = pick("home"), oa = pick("away"), od = pick("draw") ?? dec(c.odds?.[0]?.drawOdds?.moneyLine);
@@ -49,7 +72,7 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
         const t = new Date(e.date);
         out.push({
           id: `e${e.id}`, leagueId,
-          league: KNOWN[lid] ? undefined : { id: leagueId, name: lname, country: "Football", cc: "eu", logo: `https://a.espncdn.com/i/leaguelogos/soccer/500/${lid}.png` },
+          league: KNOWN[lid] ? undefined : { id: leagueId, name: lname, country: src.country ?? "Football", cc: "eu", logo: `https://a.espncdn.com/i/leaguelogos/soccer/500/${lid}.png` },
           home: { name: h.team.shortDisplayName ?? h.team.displayName, logo: h.team.logo ?? "" },
           away: { name: a.team.shortDisplayName ?? a.team.displayName, logo: a.team.logo ?? "" },
           time: t.toISOString().slice(11, 16), live,
@@ -57,10 +80,10 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
           score: live ? [Number(h.score ?? 0), Number(a.score ?? 0)] : undefined,
           odds: [oh ?? 2.4, od ?? 3.3, oa ?? 2.9],
           markets: 140 + (Number(e.id) % 220),
-          day: di === 0 ? "today" : "tomorrow",
+          day: ymd(t) <= today ? "today" : "tomorrow",
         });
       }
-    } catch { /* day unavailable: skip */ }
+    } catch { /* source indisponible : on passe */ }
   }));
   const seen = new Set<string>();
   return out.filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true))).sort((x, y) => Number(y.live) - Number(x.live) || x.time.localeCompare(y.time));

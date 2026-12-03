@@ -66,6 +66,24 @@ function applyServerCredit(x: State, c: ServerCredit): State {
   return { ...x, balance: x.balance + c.amount, deposited: x.deposited + c.amount, txs: txs(mkTx("deposit", label, c.amount)) };
 }
 
+// Coupons : l'envoi au serveur est gardé en file dans le téléphone et réessayé tant qu'il n'a pas réussi (l'admin les voit alors).
+const BETQ = "fg-pending-bets";
+type BetRowOut = { id: string; user_id: string; kind: string; selections: Selection[]; stake: number; odd: number };
+const readQ = (): BetRowOut[] => { try { return JSON.parse(localStorage.getItem(BETQ) ?? "[]") as BetRowOut[]; } catch { return []; } };
+const writeQ = (q: BetRowOut[]) => { try { localStorage.setItem(BETQ, JSON.stringify(q.slice(-60))); } catch { /* ignore */ } };
+async function sendPendingBets(uid: string | null) {
+  if (!uid) return;
+  const q = readQ().filter((r) => r.user_id === uid);
+  if (!q.length) return;
+  const left: BetRowOut[] = readQ().filter((r) => r.user_id !== uid);
+  for (const r of q) {
+    const { error } = await db.from("bets").insert(r);
+    const dup = !!error && (error.code === "23505" || /duplicate/i.test(error.message));
+    if (error && !dup) left.push(r);
+  }
+  writeQ(left);
+}
+
 const readPrefs = (): Partial<State> => { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? "{}") as Partial<State>; return { theme: p.theme === "light" ? "light" : "dark", hidden: !!p.hidden }; } catch { return {}; } };
 const readCache = (uid: string): Cache | null => { try { const raw = localStorage.getItem(CACHE_KEY(uid)); return raw ? (JSON.parse(raw) as Cache) : null; } catch { return null; } };
 const readLegacy = (uid: string): State | null => { try { const raw = localStorage.getItem(LEGACY_KEY(uid)); return raw ? ({ ...initial, ...JSON.parse(raw), fx: null } as State) : null; } catch { return null; } };
@@ -213,6 +231,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (isAdmin && base.balance < 5_000_000) { base = { ...base, balance: 5_000_000 }; dirty = true; }
       adopt(base, sv, dirty || appliedRef.current.size > 0);
       if (dirtyRef.current) void flush();
+      void sendPendingBets(uid);
       if (fresh.length) window.dispatchEvent(new CustomEvent("fg:credits", { detail: fresh }));
     };
     await load(0);
@@ -266,7 +285,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const onPageHide = () => { writeCache(); void flush(); };
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onPageHide);
-    const t = setInterval(() => { if (document.visibilityState === "visible") { void collect(); if (dirtyRef.current) void flush(); } }, 20_000);
+    const t = setInterval(() => { if (document.visibilityState === "visible") { void collect(); void sendPendingBets(uidRef.current); if (dirtyRef.current) void flush(); } }, 20_000);
     return () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onPageHide); clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -302,7 +321,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       update((x) => ({ ...x, freeRounds: Math.max(0, x.freeRounds - 1), battery: Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN), txs: [mkTx("bonus", `${label} (tour offert)`, 0), ...x.txs].slice(0, 200) }));
       return true;
     },
-    placeBet: (stake, type) => {
+    placeBet: (stakeIn, type) => {
+      const stake = Math.floor(stakeIn);
       const cur = sRef.current;
       if (!readyRef.current || !uidRef.current || !cur.slip.length || stake < 100 || stake > cur.balance) return null;
       const sels = type === "single" ? cur.slip.slice(0, 1) : cur.slip;
@@ -311,7 +331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       update((x) => ({ ...x, balance: x.balance - stake, wagered: x.wagered + stake, slip: [], bets: [bet, ...x.bets], txs: [mkTx("bet", `Pari ${bet.id}`, -stake), ...x.txs] }));
       // Copie serveur du coupon : l'admin le voit et peut le payer ou rembourser la mise.
       const u = uidRef.current;
-      if (u) void db.from("bets").insert({ id: bet.id, user_id: u, kind: type, selections: sels, stake, odd: Math.round(odd * 100) / 100 });
+      if (u) { writeQ([...readQ(), { id: bet.id, user_id: u, kind: type, selections: sels, stake, odd: Math.round(odd * 100) / 100 }]); void sendPendingBets(u); }
       return bet;
     },
     recordGame: (slug, delta) => update((x) => ({ ...x, gameNet: { ...x.gameNet, [slug]: (x.gameNet[slug] ?? 0) + delta } })),

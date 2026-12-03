@@ -32,7 +32,7 @@ const HSTATUS: Record<string, string> = { pending: "En attente", reviewing: "En 
 
 function Invest() {
   const { session, kyc } = useAuth();
-  const { balance, debit } = useStore();
+  const { balance, debit, credit } = useStore();
   useTick();
   const [flow, setFlow] = useState(false);
   const qc = useQueryClient();
@@ -57,9 +57,10 @@ function Invest() {
     mutationFn: async () => {
       if (!validInvestAmount(amt)) throw new Error("amount");
       if (amt > balance) throw new Error("balance");
+      // 1) on retire d'abord le montant du solde ; 2) on ouvre l'investissement ; si l'ouverture échoue, on rend le montant.
+      if (!debit(amt, "Investissement", "withdraw")) throw new Error("balance");
       const { error } = await db.from("investments").insert({ user_id: session!.user.id, amount: amt, duration_days: dur });
-      if (error) throw error;
-      debit(amt, "Investissement", "withdraw");
+      if (error) { credit(amt, "Investissement annulé (remboursé)", "refund"); throw error; }
     },
     onSuccess: () => { toast.success("Investissement ouvert"); void qc.invalidateQueries({ queryKey: ["investments"] }); },
     onError: (e) => toast.error(e.message === "balance" ? "Solde insuffisant" : e.message === "amount" ? `Montant entre ${fmtF(INVEST_MIN)} et ${fmtF(INVEST_MAX)}` : "Ouverture impossible pour le moment"),
