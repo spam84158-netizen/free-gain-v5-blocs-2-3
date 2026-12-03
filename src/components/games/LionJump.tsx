@@ -318,7 +318,7 @@ export function LionJump() {
           ) : phase === "running" || phase === "landed" ? (
             <>
               <ActionButton onClick={jump} disabled={phase !== "running" && phase !== "landed"}>
-                {phase === "jumping" ? "En vol…" : "🦁 Sauter !"}
+                {"🦁 Sauter !"}
               </ActionButton>
               <ActionButton tone="amber" onClick={cashout} disabled={phase !== "landed" || mult <= 1}>
                 💰 Encaisser {mult > 1 ? fmtF(Math.floor(stake * mult)) : ""}

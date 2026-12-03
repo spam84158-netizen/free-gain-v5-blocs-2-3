@@ -48,7 +48,7 @@ export function BetSync() {
 
       // 1. Coupons payés ou remboursés par l'administrateur
       const { data: coupons } = await db.from("bets").select("id,status,payout").eq("user_id", uid).eq("credited", false);
-      for (const r of (coupons ?? []) as { id: string; status: "won" | "refunded"; payout: number }[]) {
+      for (const r of (coupons ?? []) as { id: string; status: "won" | "refunded" | "refused"; payout: number }[]) {
         if (stop) return;
         const { error } = await db.rpc("mark_bet_credited", { _id: r.id });
         if (error) continue;
@@ -56,7 +56,7 @@ export function BetSync() {
         if (local && local.status !== "open") continue;
         settle(r.id, r.status, r.payout);
         sfx("win");
-        const title = r.status === "won" ? "Coupon payé !" : "Mise remboursée";
+        const title = r.status === "won" ? "Coupon payé !" : r.status === "refused" ? "Coupon refusé (mise rendue)" : "Mise remboursée";
         toast.success(title, { description: `Coupon ${r.id} réglé : +${fmtF(r.payout)}` });
         void notify(`Free Gain — ${title}`, `Coupon ${r.id} : +${fmtF(r.payout)}`, { tag: `bet-${r.id}`, url: "/bets" });
       }

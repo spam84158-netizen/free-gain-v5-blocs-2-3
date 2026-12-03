@@ -33,7 +33,7 @@ export const settingsQuery = {
     if (error || !data) return DEFAULT_SETTINGS;
     const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
     for (const r of data as { key: string; value: unknown }[]) out[r.key] = { ...(out[r.key] as object), ...(r.value as object) };
-    const f = out.fees as FeesConfig; out.fees = { deposit: { ...DEFAULT_FEES.deposit, ...f.deposit }, withdraw: { ...DEFAULT_FEES.withdraw, ...f.withdraw } };
+    const f = out["fees"] as FeesConfig; out["fees"] = { deposit: { ...DEFAULT_FEES.deposit, ...f.deposit }, withdraw: { ...DEFAULT_FEES.withdraw, ...f.withdraw } };
     return out as Settings;
   },
   staleTime: 60_000,

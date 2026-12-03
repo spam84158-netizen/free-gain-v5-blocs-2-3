@@ -7,7 +7,7 @@ import { BATTERY_DRAIN, BATTERY_RECHARGE_MIN, rechargeFreeRounds, rechargeSpins 
 import { cleanCreditLabel } from "./labels";
 import { fmtF } from "./format";
 
-export type Bet = { id: string; type: "single" | "combi"; selections: Selection[]; stake: number; odd: number; status: "open" | "won" | "lost" | "cashout" | "refunded"; at: number; payout?: number };
+export type Bet = { id: string; type: "single" | "combi"; selections: Selection[]; stake: number; odd: number; status: "open" | "won" | "lost" | "cashout" | "refunded" | "refused"; at: number; payout?: number };
 export type Tx = { id: string; kind: "deposit" | "withdraw" | "bet" | "win" | "bonus" | "game" | "refund" | "battery"; label: string; amount: number; at: number };
 export type User = { phone: string; name: string; code: string };
 /** Crédit reçu du serveur : dépôt validé, bonus, remboursement, recharge batterie. */
@@ -32,7 +32,10 @@ type Ctx = State & {
   /** Debit a stake; returns false if insufficient. */
   debit: (amount: number, label: string, kind?: Tx["kind"]) => boolean;
   credit: (amount: number, label: string, kind?: Tx["kind"]) => void;
-  placeBet: (stake: number, type: Bet["type"]) => Bet | null;
+  /** Le serveur vérifie le dépôt et le solde : renvoie le coupon, ou un message d'erreur. */
+  placeBet: (stake: number, type: Bet["type"]) => Promise<Bet | string>;
+  /** Remplace le ticket par les sélections d'un coupon partagé. */
+  loadSlip: (sels: Selection[]) => void;
   /** Consomme un tour casino offert (batterie non vide requise) : la mise n'est pas débitée. Retourne false s'il n'y en a pas. */
   consumeFreeRound: (label: string) => boolean;
   /** Track net result per casino game (negative = loss) for cashback. */
@@ -71,17 +74,10 @@ const BETQ = "fg-pending-bets";
 type BetRowOut = { id: string; user_id: string; kind: string; selections: Selection[]; stake: number; odd: number };
 const readQ = (): BetRowOut[] => { try { return JSON.parse(localStorage.getItem(BETQ) ?? "[]") as BetRowOut[]; } catch { return []; } };
 const writeQ = (q: BetRowOut[]) => { try { localStorage.setItem(BETQ, JSON.stringify(q.slice(-60))); } catch { /* ignore */ } };
+// Ancienne file d'envoi direct des coupons : les coupons passent maintenant par place_bet (vérification serveur).
 async function sendPendingBets(uid: string | null) {
   if (!uid) return;
-  const q = readQ().filter((r) => r.user_id === uid);
-  if (!q.length) return;
-  const left: BetRowOut[] = readQ().filter((r) => r.user_id !== uid);
-  for (const r of q) {
-    const { error } = await db.from("bets").insert(r);
-    const dup = !!error && (error.code === "23505" || /duplicate/i.test(error.message));
-    if (error && !dup) left.push(r);
-  }
-  writeQ(left);
+  writeQ(readQ().filter((r) => r.user_id !== uid));
 }
 
 const readPrefs = (): Partial<State> => { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? "{}") as Partial<State>; return { theme: p.theme === "light" ? "light" : "dark", hidden: !!p.hidden }; } catch { return {}; } };
@@ -321,19 +317,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       update((x) => ({ ...x, freeRounds: Math.max(0, x.freeRounds - 1), battery: Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN), txs: [mkTx("bonus", `${label} (tour offert)`, 0), ...x.txs].slice(0, 200) }));
       return true;
     },
-    placeBet: (stakeIn, type) => {
+    placeBet: async (stakeIn, type) => {
       const stake = Math.floor(stakeIn);
       const cur = sRef.current;
-      if (!readyRef.current || !uidRef.current || !cur.slip.length || stake < 100 || stake > cur.balance) return null;
+      if (!readyRef.current || !uidRef.current || !cur.slip.length) return "Connectez-vous pour parier.";
+      if (stake < 100) return "Mise minimale 100 F.";
+      if (stake > cur.balance) return "Solde insuffisant : faites d'abord un dépôt.";
       const sels = type === "single" ? cur.slip.slice(0, 1) : cur.slip;
       const odd = sels.reduce((a, b) => a * b.odd, 1);
       const bet: Bet = { id: "FG" + uid8(), type, selections: sels, stake, odd, status: "open", at: Date.now() };
+      // Le serveur doit avoir le solde à jour avant de vérifier.
+      if (timerRef.current) clearTimeout(timerRef.current);
+      await flush();
+      const { data, error } = await db.rpc("place_bet", { _id: bet.id, _kind: type, _selections: sels, _stake: stake, _odd: Math.round(odd * 100) / 100 });
+      if (error) {
+        if (/no deposit/i.test(error.message)) return "Faites d'abord un dépôt pour pouvoir parier.";
+        if (/insufficient/i.test(error.message)) return "Solde insuffisant : faites d'abord un dépôt.";
+        if (/conflict/i.test(error.message)) { await resync(); }
+        return "Pari impossible pour le moment, réessayez.";
+      }
+      // Le serveur a déjà débité la mise : on aligne le téléphone sur la même version.
+      verRef.current = Number(data);
       update((x) => ({ ...x, balance: x.balance - stake, wagered: x.wagered + stake, slip: [], bets: [bet, ...x.bets], txs: [mkTx("bet", `Pari ${bet.id}`, -stake), ...x.txs] }));
-      // Copie serveur du coupon : l'admin le voit et peut le payer ou rembourser la mise.
-      const u = uidRef.current;
-      if (u) { writeQ([...readQ(), { id: bet.id, user_id: u, kind: type, selections: sels, stake, odd: Math.round(odd * 100) / 100 }]); void sendPendingBets(u); }
       return bet;
     },
+    loadSlip: (sels) => update((x) => ({ ...x, slip: sels })),
     recordGame: (slug, delta) => update((x) => ({ ...x, gameNet: { ...x.gameNet, [slug]: (x.gameNet[slug] ?? 0) + delta } })),
     claimCashback: (slug, amount, name) => update((x) => ({ ...x, bonus: x.bonus + amount, gameNet: { ...x.gameNet, [slug]: 0 }, txs: [mkTx("bonus", `Cashback ${name}`, amount), ...x.txs].slice(0, 200) })),
     addBonus: (amount, label) => update((x) => ({ ...x, bonus: x.bonus + amount, txs: [mkTx("bonus", label, amount), ...x.txs].slice(0, 200) })),

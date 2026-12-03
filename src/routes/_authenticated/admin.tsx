@@ -42,10 +42,10 @@ const dt = (s: string) => new Date(s).toLocaleString("fr-FR");
 
 /** Un onglet qui plante affiche un message dans l'onglet au lieu de la page d'erreur complète. */
 class TabBoundary extends Component<{ children: ReactNode; name: string }, { error: Error | null }> {
-  state = { error: null as Error | null };
+  override state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) { return { error }; }
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error("[admin]", this.props.name, error, info.componentStack); }
-  render() {
+  override componentDidCatch(error: Error, info: ErrorInfo) { console.error("[admin]", this.props.name, error, info.componentStack); }
+  override render() {
     if (!this.state.error) return this.props.children;
     return <div className="rounded-xl border border-loss/40 bg-loss/10 p-4 text-sm"><div className="font-semibold text-loss">Cet onglet n'a pas pu s'afficher.</div><p className="mt-1 text-xs text-muted-foreground">{this.state.error.message}</p><button onClick={() => this.setState({ error: null })} className="press mt-3 h-9 rounded-lg border px-3 text-xs">Réessayer</button></div>;
   }
@@ -99,7 +99,7 @@ function useReview() {
   });
 }
 const nameOf = (ps: P[] | undefined, id: string) => { const p = ps?.find((x) => x.id === id); return p?.display_name ?? p?.email ?? id.slice(0, 8); };
-const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En vérification", approved: "Accepté", paid: "Payé", rejected: "Refusé", visible: "Publié", hidden: "Masqué", active: "Actif", open: "En cours", won: "Payés", lost: "Perdus", cashout: "Cash-out", refunded: "Remboursés" };
+const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En vérification", approved: "Accepté", paid: "Payé", rejected: "Refusé", visible: "Publié", hidden: "Masqué", active: "Actif", open: "En cours", won: "Payés", lost: "Perdus", cashout: "Cash-out", refunded: "Remboursés", refused: "Refusés" };
 const Badge = ({ s }: { s: string }) => <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold", s === "pending" ? "bg-amber/15 text-amber" : s === "reviewing" ? "bg-sky/15 text-sky" : s === "rejected" || s === "hidden" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>{LABELS[s] ?? s}</span>;
 const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t}</div>;
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("rounded-xl border bg-card p-3", className)}>{children}</div>;
@@ -673,7 +673,7 @@ function UserDetail({ p }: UserDetailProps) {
     mutationFn: async () => {
       const code = newPromo.trim().toUpperCase();
       if (!code) throw new Error("Code vide");
-      const { error } = await supabase.from("promo_codes").insert({
+      const { error } = await db.from("promo_codes").insert({
         code,
         kind: "bonus",
         amount: Number(creditAmt) || 500,
@@ -792,7 +792,7 @@ function ReferralAdmin() {
   const q = useQuery({
     queryKey: ["admin", "referrals"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("referrals")
         .select("id, referrer_id, referred_id, status, reward, created_at")
         .order("created_at", { ascending: false })
@@ -869,7 +869,7 @@ function PromoAdmin() {
   const create = async () => {
     if (!form.code.trim()) { toast.error("Code requis"); return; }
     setBusy(true);
-    const { error } = await supabase.from("promo_codes").insert({
+    const { error } = await db.from("promo_codes").insert({
       code: form.code.trim().toUpperCase(),
       kind: form.kind,
       amount: Number(form.amount) || 500,
@@ -888,7 +888,7 @@ function PromoAdmin() {
   };
 
   const toggle = async (p: PC) => {
-    await supabase.from("promo_codes").update({ active: !p.active }).eq("id", p.id);
+    await db.from("promo_codes").update({ active: !p.active }).eq("id", p.id);
     void qc.invalidateQueries({ queryKey: ["admin", "promo_codes"] });
   };
 
@@ -896,7 +896,7 @@ function PromoAdmin() {
   const startEdit = (p: PC) => setEdit({ id: p.id, amount: String(p.amount), max_uses: p.max_uses === null ? "" : String(p.max_uses), min_deposit: String(p.min_deposit), expires_at: p.expires_at ? p.expires_at.slice(0, 10) : "" });
   const saveEdit = async () => {
     if (!edit) return;
-    const { error } = await supabase.from("promo_codes").update({
+    const { error } = await db.from("promo_codes").update({
       amount: Number(edit.amount) || 0,
       max_uses: edit.max_uses.trim() === "" ? null : Number(edit.max_uses),
       min_deposit: Number(edit.min_deposit) || 0,
@@ -910,7 +910,7 @@ function PromoAdmin() {
 
   const del = async (id: string) => {
     if (!confirm("Supprimer ce code ?")) return;
-    await supabase.from("promo_codes").delete().eq("id", id);
+    await db.from("promo_codes").delete().eq("id", id);
     void qc.invalidateQueries({ queryKey: ["admin", "promo_codes"] });
     toast.success("Supprimé");
   };
@@ -1002,15 +1002,15 @@ function PromoAdmin() {
 }
 
 type BetRow = { id: string; user_id: string; kind: string; selections: { id: string; label: string; matchName: string; odd: number }[]; stake: number; odd: number; status: string; payout: number; settled_by: string | null; credited: boolean; created_at: string; settled_at: string | null };
-const BET_LABELS: Record<string, string> = { open: "En cours", won: "Payé", lost: "Perdu", cashout: "Cash-out", refunded: "Mise remboursée" };
+const BET_LABELS: Record<string, string> = { open: "En cours", won: "Payé", lost: "Perdu", cashout: "Cash-out", refunded: "Mise remboursée", refused: "Refusé" };
 function BetsAdmin() {
   const ps = useProfiles(); const qc = useQueryClient();
   const q = useTable<BetRow>("bets", "*", 300);
   const [f, setF] = useState("open");
   const [search, setSearch] = useState("");
   const act = useMutation({
-    mutationFn: async (v: { id: string; a: "pay" | "refund" }) => { const { error } = await db.rpc(v.a === "pay" ? "admin_pay_bet" : "admin_refund_bet", { _id: v.id }); if (error) throw error; },
-    onSuccess: (_, v) => { toast.success(v.a === "pay" ? "Coupon payé, le joueur est crédité" : "Mise remboursée au joueur"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    mutationFn: async (v: { id: string; a: "pay" | "refund" | "refuse" }) => { const { error } = await db.rpc(v.a === "pay" ? "admin_pay_bet" : v.a === "refuse" ? "admin_refuse_bet" : "admin_refund_bet", { _id: v.id }); if (error) throw error; },
+    onSuccess: (_, v) => { toast.success(v.a === "pay" ? "Coupon payé, le joueur est crédité" : v.a === "refuse" ? "Coupon refusé, la mise est rendue au joueur" : "Mise remboursée au joueur"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
     onError: () => toast.error("Action impossible (coupon déjà réglé ?)"),
   });
   const editBet = async (r: BetRow) => {
@@ -1031,7 +1031,7 @@ function BetsAdmin() {
   const s = search.trim().toLowerCase();
   const list = q.data.filter((r) => (f === "all" || r.status === f) && (!s || r.id.toLowerCase().includes(s) || nameOf(ps.data, r.user_id).toLowerCase().includes(s)));
   return <>
-    <Filter value={f} set={setF} opts={["open", "won", "lost", "refunded", "cashout", "all"]} />
+    <Filter value={f} set={setF} opts={["open", "won", "lost", "refunded", "refused", "cashout", "all"]} />
     <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Joueur ou n° de coupon" className="h-9 w-full rounded-lg border bg-background px-3 text-xs outline-hidden" />
     {!list.length && <Empty t="Aucun coupon dans ce filtre." />}
     {list.map((r) => (
@@ -1045,6 +1045,7 @@ function BetsAdmin() {
         {r.settled_by === "admin" && <div className="mt-0.5 text-[10px] text-muted-foreground">Réglé par l'admin le {r.settled_at ? dt(r.settled_at) : "—"} · {r.credited ? "ajouté au solde du joueur" : "en attente de connexion du joueur"}</div>}
         {(r.status === "open" || r.status === "lost") && <div className="mt-2 flex flex-wrap justify-end gap-1.5">
           {r.status === "open" && <Btn onClick={() => void editBet(r)}>Modifier le coupon</Btn>}
+          {r.status === "open" && <Btn onClick={() => { if (confirm(`Refuser le coupon ${r.id} ? La mise de ${fmtF(r.stake)} sera rendue au joueur.`)) act.mutate({ id: r.id, a: "refuse" }); }}><X className="size-3.5" />Refuser</Btn>}
           <Btn onClick={() => { if (confirm(`Rembourser la mise de ${fmtF(r.stake)} ?`)) act.mutate({ id: r.id, a: "refund" }); }}><RotateCcw className="size-3.5" />Rembourser la mise</Btn>
           {r.status === "open" && <Btn primary onClick={() => { if (confirm(`Payer ${fmtF(Math.floor(r.stake * Number(r.odd)))} maintenant ?`)) act.mutate({ id: r.id, a: "pay" }); }}><Check className="size-3.5" />Payer maintenant</Btn>}
         </div>}

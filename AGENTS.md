@@ -52,3 +52,5 @@ use the editor.
 - Wave deposits use Wave Business Checkout (`src/lib/wave.functions.ts`, secret `WAVE_API_KEY`); `/api/public/wave-webhook` verifies `WAVE_WEBHOOK_SECRET` and credits only via `wave_confirm_deposit` (service role, pending → approved once). Other networks keep the manual proof flow until an aggregator is added.
 - Per-title look (slot symbols, mine icons, skies, kits, scenes) lives in `src/lib/game-themes.ts`, read via the `GameSlug` context; it never changes odds, so variants stay on the shared engine and RTP.
 - Sign-in offers email/password (with reset at `/reset-password`), Google with `prompt: select_account` so any Google account can be chosen, and Apple.
+
+- Bets are placed only through the `place_bet` RPC (SQL-V14.sql), which requires an approved deposit/admin credit and enough server balance and debits it; never re-grant direct inserts on `bets`. Why: players were creating coupons without money.

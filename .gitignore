@@ -36,3 +36,7 @@ dist-ssr
 .env.*
 !.env.example
 !.env.production
+
+# Public Supabase address + publishable key only (no secrets)
+!.env.development
+!.env.production

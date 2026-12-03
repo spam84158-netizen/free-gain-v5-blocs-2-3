@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Globe, Loader2, Phone, ArrowLeft, CheckCircle2, ChevronDown, Lock, Mail, Eye, EyeOff } from "lucide-react";
@@ -54,7 +55,7 @@ function Login() {
     if (!session) return;
     const p = safeGet("fg-pending-phone");
     if (!p) { nav({ to: "/" }); return; }
-    void supabase.rpc("claim_phone", { _phone: p }).then(async ({ error }) => {
+    void db.rpc("claim_phone", { _phone: p }).then(async ({ error }) => {
       safeDel("fg-pending-phone");
       if (error) {
         toast.error(/phone_taken/.test(error.message) ? "Ce numéro est déjà utilisé par un autre compte." : /phone_mismatch/.test(error.message) ? "Ce compte est lié à un autre numéro de téléphone." : "Numéro refusé, réessayez.");
@@ -105,8 +106,8 @@ function Login() {
       provider,
       options: {
         redirectTo: `${window.location.origin}/`,
-        queryParams: provider === "google" ? { prompt: "select_account", access_type: "offline" } : undefined,
-        scopes: provider === "github" ? "read:user user:email" : undefined,
+        ...(provider === "google" ? { queryParams: { prompt: "select_account", access_type: "offline" } } : {}),
+        ...(provider === "github" ? { scopes: "read:user user:email" } : {}),
       },
     });
     if (error) { setBusy(null); toast.error("Connexion impossible, réessayez."); }
