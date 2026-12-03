@@ -37,7 +37,7 @@ function Profile() {
     <div>
       <section className="flex items-center gap-3 border-b p-4">
         <span className="flex size-12 items-center justify-center rounded-full bg-flame font-display text-lg font-bold text-primary-foreground">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-12 rounded-full object-cover" /> : name[0]}</span>
-        <div className="min-w-0 flex-1"><div className="truncate font-semibold">{session ? name : "Non connecté"}</div><div className="truncate text-xs text-muted-foreground">{session ? profile?.email : <Link to="/login" className="text-primary underline">Se connecter avec Google ou Apple</Link>}</div></div>
+        <div className="min-w-0 flex-1"><div className="truncate font-semibold">{session ? name : "Non connecté"}</div><div className="truncate text-xs text-muted-foreground">{session ? profile?.email : <Link to="/login" className="text-primary underline">Se connecter avec Google ou GitHub</Link>}</div></div>
         <span className="rounded-full border border-amber/40 bg-amber/10 px-2 py-0.5 text-[10px] font-semibold text-amber">Niveau Bronze</span>
       </section>
 

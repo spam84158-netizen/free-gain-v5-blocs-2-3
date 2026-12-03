@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { compressImage } from "@/lib/image";
 
 type Side = "front" | "back";
 
@@ -18,7 +19,7 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
   const pick = (side: Side, f: File | undefined) => {
     if (!f) return;
     if (!f.type.startsWith("image/")) { toast.error("Choisissez une photo"); return; }
-    if (f.size > 10 * 1024 * 1024) { toast.error("Photo trop lourde (10 Mo max)"); return; }
+    if (f.size > 25 * 1024 * 1024) { toast.error("Photo trop lourde (25 Mo max)"); return; }
     setFiles((x) => ({ ...x, [side]: f }));
   };
   const send = async () => {
@@ -27,11 +28,12 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
     const uid = session.user.id, t = Date.now();
     const paths: Record<Side, string> = { front: `${uid}/${t}-recto`, back: `${uid}/${t}-verso` };
     for (const side of ["front", "back"] as Side[]) {
-      const { error } = await supabase.storage.from("kyc").upload(paths[side], files[side]!, { contentType: files[side]!.type });
-      if (error) { setBusy(false); toast.error("Envoi impossible, réessayez."); return; }
+      const img = await compressImage(files[side]!);
+      const { error } = await supabase.storage.from("kyc").upload(paths[side], img, { contentType: img.type, upsert: true });
+      if (error) { setBusy(false); toast.error("Envoi de la photo impossible.", { description: error.message }); return; }
     }
     const { error } = await supabase.from("kyc_requests").insert({ user_id: uid, front_path: paths.front, back_path: paths.back });
-    if (error) { setBusy(false); toast.error("Envoi impossible, réessayez."); return; }
+    if (error) { setBusy(false); toast.error("Envoi du dossier impossible.", { description: error.message }); return; }
     toast.success("Pièce d’identité envoyée. Vérification en cours.");
     await refresh();
     await onSubmitted?.();

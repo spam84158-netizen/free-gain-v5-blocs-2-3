@@ -172,6 +172,26 @@ function Wallet() {
             <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
 
+          <section className="mx-3 mt-3 overflow-hidden rounded-2xl border bg-card">
+            <div className="flex items-center justify-between border-b px-3 py-2">
+              <span className="eyebrow">Mes derniers dépôts et retraits</span>
+              <button onClick={() => setSection("requests")} className="text-[11px] text-primary underline">Tout voir</button>
+            </div>
+            {requestsAll.length === 0 && <div className="px-3 py-4 text-center text-xs text-muted-foreground">Aucun dépôt ni retrait pour l'instant.</div>}
+            {requestsAll.slice(0, 8).map((r) => (
+              <div key={r.dir + r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b px-3 py-2 text-xs last:border-0">
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{r.k} · {r.method}</div>
+                  <div className="num text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleString("fr-FR")}</div>
+                </div>
+                <div className="text-right">
+                  <div className={cn("num font-bold", r.dir === "in" ? "text-gain" : "")}>{r.dir === "in" ? "+" : "−"}{fmtF(r.amount)}</div>
+                  <span className={cn("rounded-full border px-1.5 py-0.5 text-[10px] font-semibold", STATUS[r.status]?.[1] || "bg-muted text-muted-foreground")}>{STATUS[r.status]?.[0] ?? r.status}</span>
+                </div>
+              </div>
+            ))}
+          </section>
+
           <div className="mt-4 border-t">
             <div className="eyebrow px-4 py-3">Historique des parties & gains</div>
             {txs.length === 0 && <div className="px-4 pb-6 text-sm text-muted-foreground">Aucune opération pour l'instant.</div>}

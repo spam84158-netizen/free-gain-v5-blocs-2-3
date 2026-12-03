@@ -37,6 +37,7 @@ export function Reviews() {
   const list = [...(q.data ?? []).filter((r) => !r.is_demo), ...(SHOW_SIMULATED && comments.show_demo ? DEMO_REVIEWS : [])];
   return (
     <section className="space-y-2">
+      {list.length === 0 && <div className="rounded-xl border bg-card p-4 text-center text-xs text-muted-foreground">Pas encore d'avis. Soyez le premier à donner le vôtre.</div>}
       {list.length > 0 && <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {list.map((r, i) => (
           <article key={r.id} className={cn("w-64 shrink-0 rounded-xl border p-3", r.rating >= 4 ? "bg-gain/5 border-gain/30" : r.rating === 3 ? "bg-amber/5 border-amber/30" : "bg-loss/5 border-loss/30", i % 3 === 1 && "rounded-3xl")}>

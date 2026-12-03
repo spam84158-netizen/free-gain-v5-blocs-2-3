@@ -315,3 +315,9 @@ a, button, [role="button"], label, input, select, textarea, summary { touch-acti
 .fixed.inset-0 { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 input, select, textarea { font-size: 16px !important; }
 /* end-fg-v12-mobile */
+
+/* fg-v13-perf : plus fluide sur téléphone (le flou d'arrière-plan et les animations infinies ralentissaient tout) */
+.bg-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--color-background) !important; }
+.shine::after { animation: none !important; display: none; }
+/* end-fg-v13-perf */

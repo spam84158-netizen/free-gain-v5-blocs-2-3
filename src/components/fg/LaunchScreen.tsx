@@ -3,7 +3,7 @@ import { Check, Sparkles } from "lucide-react";
 
 const LAST_ACTIVE_KEY = "fg-last-active-time";
 const INACTIVE_THRESHOLD_MS = 2 * 60 * 1000;
-const DURATION_MS = 5000;
+const DURATION_MS = 1500;
 
 const markActive = () => {
   try { localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now())); } catch { /* rien */ }
