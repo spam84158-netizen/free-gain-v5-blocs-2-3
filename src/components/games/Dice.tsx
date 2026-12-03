@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -17,7 +18,7 @@ export function Dice() {
   const mult = Math.floor((97 / target) * 100) / 100;
 
   const play = () => {
-    if (!take(stake, "Dice")) { toast.error("Solde insuffisant"); setAutoplay(false); autoRef.current = false; return; }
+    if (!take(stake, "Dice")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     const r = Math.floor(Math.random() * 10000) / 100;
     setRoll(r);
     const win = r < target;

@@ -54,3 +54,4 @@ use the editor.
 - Sign-in offers email/password (with reset at `/reset-password`), Google with `prompt: select_account` so any Google account can be chosen, and Apple.
 
 - Bets are placed only through the `place_bet` RPC (SQL-V14.sql), which requires an approved deposit/admin credit and enough server balance and debits it; never re-grant direct inserts on `bets`. Why: players were creating coupons without money.
+- Admin can refuse a coupon at any status (cancelled, no payout; a credited win is clawed back server-side); finished coupons are settled by admin with Payer/Perdu (SQL-V23.sql). Admins get no automatic balance top-up. Why: user rules.

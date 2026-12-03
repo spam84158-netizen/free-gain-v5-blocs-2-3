@@ -10,3 +10,4 @@
 - [x] Donner un visuel distinct à chaque jeu du casino.
 - [x] Reprendre la direction visuelle selon le cahier des charges et vérifier le rendu mobile.
 - [x] Livrer le ZIP complet et enregistrer toutes les modifications.
+- Make play follow 1xBet: only with money on account, prompt to recharge when empty (done)

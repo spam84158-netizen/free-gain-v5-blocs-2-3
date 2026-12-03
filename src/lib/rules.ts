@@ -1,7 +1,7 @@
 // Business rules from the Free Gain specification (chapter 7.1 starting values).
-export const MIN_DEPOSIT = 1000;
-/** Withdrawal minimum per spec: 5 000 F. */
-export const MIN_WITHDRAW = 5000;
+export const MIN_DEPOSIT = 3000;
+/** Withdrawal minimum: 2 000 F. */
+export const MIN_WITHDRAW = 2000;
 /** Withdrawals at or above this amount require an explicit confirmation step. */
 export const CONFIRM_WITHDRAW_ABOVE = 6000;
 /** The only administrator account; enforced server-side by public.is_admin(). */
@@ -17,6 +17,8 @@ export const WELCOME_MIN_DEPOSIT = 2000;
 export const welcomeBonusFor = (amount: number, alreadyGot: boolean) => (!alreadyGot && amount >= WELCOME_MIN_DEPOSIT ? WELCOME_BONUS : 0);
 export const canWithdraw = (amount: number, balance: number, kycApproved: boolean, wagerLeft = 0, verificationRequired = false) =>
   (kycApproved || (!verificationRequired && !needsExtraVerification(amount))) && wagerLeft <= 0 && amount >= MIN_WITHDRAW && amount <= balance;
+/** Le solde bonus ne se joue au casino que sur les jeux que l'admin a cochés (réglage « games » → bonus). */
+export const acceptsBonus = (cfg?: { bonus?: boolean }) => cfg?.bonus === true;
 export const MIN_STAKE = 100;
 export const REFERRAL_REWARD = 1000;
 export const totalOdd = (odds: number[]) => odds.reduce((a, b) => a * b, 1);

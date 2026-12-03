@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,7 +22,7 @@ export function Coin() {
 
   const flip = () => {
     if (flipping) return;
-    if (streak === 0 && !take(stake, "Free Coin")) { toast.error("Solde insuffisant"); setAutoplay(false); autoRef.current = false; return; }
+    if (streak === 0 && !take(stake, "Free Coin")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     setFlipping(true);
     sfx("play");
     const res: "pile" | "face" = Math.random() < 0.5 ? "pile" : "face";

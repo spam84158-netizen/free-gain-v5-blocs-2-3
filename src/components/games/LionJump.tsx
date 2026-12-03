@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 /**
  * Lion Jump — Le lion tente de sauter par-dessus des flaques d'eau.
  * RTP ~88 %. Probabilité de chute : 85 % par saut.
@@ -125,7 +126,7 @@ export function LionJump() {
   autoRef.current = autoplay;
 
   const start = () => {
-    if (!take(stake, "Lion Jump")) { toast.error("Solde insuffisant"); setAutoplay(false); return; }
+    if (!take(stake, "Lion Jump")) { askTopUp(); setAutoplay(false); return; }
     sfx("play");
     const ps = genPuddles();
     setPuddles(ps);

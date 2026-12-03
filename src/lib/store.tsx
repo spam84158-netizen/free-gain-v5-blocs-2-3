@@ -13,8 +13,8 @@ export type User = { phone: string; name: string; code: string };
 /** Crédit reçu du serveur : dépôt validé, bonus, remboursement, recharge batterie. */
 export type ServerCredit = { id: string; amount: number; label: string; kind: string };
 
-type State = { user: User | null; balance: number; bonus: number; battery: number; freeRounds: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: "dark" | "light"; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };
-const initial: State = { user: null, balance: 0, bonus: 0, battery: 0, freeRounds: 0, slip: [], bets: [], txs: [], theme: "dark", hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, wagered: 0, fx: null };
+type State = { user: User | null; balance: number; bonus: number; battery: number; freeRounds: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: "dark" | "light"; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; hasDeposit: boolean; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };
+const initial: State = { user: null, balance: 0, bonus: 0, battery: 0, freeRounds: 0, slip: [], bets: [], txs: [], theme: "dark", hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, hasDeposit: false, wagered: 0, fx: null };
 
 // Copie de secours dans le téléphone. La vérité est sur le serveur (table wallet_state).
 const LEGACY_KEY = (uid: string) => `freegain:v1:${uid}`;
@@ -30,7 +30,7 @@ type Ctx = State & {
   toggleSel: (s: Selection) => void;
   clearSlip: () => void;
   /** Debit a stake; returns false if insufficient. */
-  debit: (amount: number, label: string, kind?: Tx["kind"]) => boolean;
+  debit: (amount: number, label: string, kind?: Tx["kind"], bonusOk?: boolean) => boolean;
   credit: (amount: number, label: string, kind?: Tx["kind"]) => void;
   /** Le serveur vérifie le dépôt et le solde : renvoie le coupon, ou un message d'erreur. */
   placeBet: (stake: number, type: Bet["type"]) => Promise<Bet | string>;
@@ -50,6 +50,11 @@ type Ctx = State & {
   collect: () => Promise<void>;
 };
 const C = createContext<Ctx | null>(null);
+/** Tant qu'aucune recharge n'est validée : aucun bonus, aucun tour gratuit, aucun pari. */
+export const hasRecharged = (x: Pick<State, "hasDeposit" | "deposited">) => x.hasDeposit || x.deposited > 0;
+/** Comme sur 1xBet : solde vide = on recharge avant de jouer. */
+export const askTopUp = (what = "jouer") => { void import("sonner").then(({ toast }) => toast.error("Solde insuffisant", { description: `Rechargez votre compte pour ${what}.`, action: { label: "Recharger", onClick: () => { window.location.href = "/wallet"; } } })); };
+const needRecharge = () => { void import("sonner").then(({ toast }) => toast.error("Rechargez d'abord", { description: "Les bonus et les jeux gratuits s'activent après votre première recharge validée." })); };
 const uid8 = () => Math.random().toString(36).slice(2, 10).toUpperCase();
 const mkTx = (kind: Tx["kind"], label: string, amount: number): Tx => ({ id: uid8(), kind, label, amount, at: Date.now() });
 const persistable = (x: State) => { const { fx: _fx, ...rest } = x; return rest; };
@@ -61,12 +66,12 @@ function applyServerCredit(x: State, c: ServerCredit): State {
   const txs = (t: Tx) => [t, ...x.txs].slice(0, 200);
   if (c.kind === "battery") {
     const on = c.amount >= BATTERY_RECHARGE_MIN;
-    return { ...x, battery: on ? 100 : x.battery, freeRounds: x.freeRounds + rechargeFreeRounds(c.amount), spins: x.spins + rechargeSpins(c.amount), txs: txs(mkTx("battery", `${label} (${fmtF(c.amount)})`, 0)) };
+    return { ...x, hasDeposit: true, battery: on ? 100 : x.battery, freeRounds: x.freeRounds + rechargeFreeRounds(c.amount), spins: x.spins + rechargeSpins(c.amount), txs: txs(mkTx("battery", `${label} (${fmtF(c.amount)})`, 0)) };
   }
   if (c.kind === "welcome") return { ...x, balance: x.balance + c.amount, txs: txs(mkTx("bonus", label, c.amount)) };
   if (c.kind === "refund") return { ...x, balance: x.balance + c.amount, txs: txs(mkTx("refund", label, c.amount)) };
   // dépôt (y compris crédit manuel présenté comme un dépôt)
-  return { ...x, balance: x.balance + c.amount, deposited: x.deposited + c.amount, txs: txs(mkTx("deposit", label, c.amount)) };
+  return { ...x, hasDeposit: true, balance: x.balance + c.amount, deposited: x.deposited + c.amount, txs: txs(mkTx("deposit", label, c.amount)) };
 }
 
 // Coupons : l'envoi au serveur est gardé en file dans le téléphone et réessayé tant qu'il n'a pas réussi (l'admin les voit alors).
@@ -190,7 +195,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       readyRef.current = true; sRef.current = guest; setS(guest); setReady(true);
       return;
     }
-    const isAdmin = !!email && ADMINS.includes(email.toLowerCase());
     const load = async (attempt: number): Promise<void> => {
       const { data, error } = await db.rpc("wallet_load");
       if (gen !== genRef.current) return;
@@ -224,7 +228,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       base = { ...base, ...readPrefs() };
       const fresh = credits.filter((c) => !appliedRef.current.has(c.id));
       for (const c of fresh) { appliedRef.current.add(c.id); seenRef.current.add(c.id); base = applyServerCredit(base, c); }
-      if (isAdmin && base.balance < 5_000_000) { base = { ...base, balance: 5_000_000 }; dirty = true; }
+      // (plus de remise automatique à 5 000 000 F pour les admins : la mise d'un coupon doit rester débitée)
       adopt(base, sv, dirty || appliedRef.current.size > 0);
       if (dirtyRef.current) void flush();
       void sendPendingBets(uid);
@@ -297,22 +301,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...x, slip: [...x.slip.filter((y) => y.matchId !== sel.matchId), sel] };
     }),
     clearSlip: () => update((x) => ({ ...x, slip: [] })),
-    debit: (amount, label, kind = "game") => {
+    debit: (amount, label, kind = "game", bonusOk = false) => {
       const cur = sRef.current;
-      if (!readyRef.current || !uidRef.current || amount <= 0 || amount > cur.balance) return false;
+      if (!readyRef.current || !uidRef.current || amount <= 0) return false;
+      // Casino : le solde bonus d'abord, puis l'argent réel, seulement sur les jeux qui acceptent le bonus (bonusOk).
+      // Retrait : argent réel puis bonus. Paris : argent réel uniquement.
+      const bonusUsable = kind === "withdraw" || (kind === "game" && bonusOk);
+      const pool = cur.balance + (bonusUsable ? cur.bonus : 0);
+      if (amount > pool) return false;
+      const fromBonus = kind === "withdraw" ? Math.max(0, amount - cur.balance) : bonusUsable ? Math.min(cur.bonus, amount) : 0;
+      const fromBal = amount - fromBonus;
       if (kind === "game" || kind === "bet") sfx("play");
-      update((x) => ({ ...x, balance: x.balance - amount, battery: kind === "game" || kind === "bet" ? Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN) : Math.min(100, x.battery), wagered: x.wagered + (kind === "game" || kind === "bet" ? amount : 0), txs: [mkTx(kind, label, -amount), ...x.txs].slice(0, 200) }));
+      update((x) => ({ ...x, balance: x.balance - fromBal, bonus: x.bonus - fromBonus, battery: kind === "game" || kind === "bet" ? Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN) : Math.min(100, x.battery), wagered: x.wagered + (kind === "game" || kind === "bet" ? amount : 0), txs: [mkTx(kind, label, -amount), ...x.txs].slice(0, 200) }));
       return true;
     },
     credit: (amount, label, kind = "win") => {
       if (amount <= 0 || !readyRef.current || !uidRef.current) return;
+      // Bonus (quotidien, missions…) : seulement après une recharge, et sur le solde bonus.
+      if (kind === "bonus") {
+        if (!hasRecharged(sRef.current)) { needRecharge(); return; }
+        update((x) => ({ ...x, bonus: x.bonus + amount, txs: [mkTx("bonus", label, amount), ...x.txs].slice(0, 200) }));
+        return;
+      }
       if (kind === "win") sfx("win");
       const clean = /admin/i.test(label) ? "Dépôt" : label;
       update((x) => ({ ...x, balance: x.balance + amount, deposited: x.deposited + (kind === "deposit" ? amount : 0), fx: kind === "win" ? { id: Date.now(), kind: "win", amount } : x.fx, txs: [mkTx(kind, clean, amount), ...x.txs].slice(0, 200) }));
     },
     consumeFreeRound: (label) => {
       const cur = sRef.current;
-      if (!readyRef.current || cur.freeRounds <= 0 || cur.battery <= 0) return false;
+      if (!readyRef.current || cur.freeRounds <= 0 || cur.battery <= 0 || !hasRecharged(cur)) return false;
       sfx("play");
       update((x) => ({ ...x, freeRounds: Math.max(0, x.freeRounds - 1), battery: Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN), txs: [mkTx("bonus", `${label} (tour offert)`, 0), ...x.txs].slice(0, 200) }));
       return true;
@@ -322,7 +339,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const cur = sRef.current;
       if (!readyRef.current || !uidRef.current || !cur.slip.length) return "Connectez-vous pour parier.";
       if (stake < 100) return "Mise minimale 100 F.";
-      if (stake > cur.balance) return "Solde insuffisant : faites d'abord un dépôt.";
+      if (!hasRecharged(cur)) return "Pas de pari gratuit : rechargez d'abord votre compte.";
+      if (stake > cur.balance) return "Solde réel insuffisant : les paris se jouent avec l'argent déposé, pas avec le bonus.";
       const sels = type === "single" ? cur.slip.slice(0, 1) : cur.slip;
       const odd = sels.reduce((a, b) => a * b.odd, 1);
       const bet: Bet = { id: "FG" + uid8(), type, selections: sels, stake, odd, status: "open", at: Date.now() };
@@ -343,8 +361,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     loadSlip: (sels) => update((x) => ({ ...x, slip: sels })),
     recordGame: (slug, delta) => update((x) => ({ ...x, gameNet: { ...x.gameNet, [slug]: (x.gameNet[slug] ?? 0) + delta } })),
-    claimCashback: (slug, amount, name) => update((x) => ({ ...x, bonus: x.bonus + amount, gameNet: { ...x.gameNet, [slug]: 0 }, txs: [mkTx("bonus", `Cashback ${name}`, amount), ...x.txs].slice(0, 200) })),
-    addBonus: (amount, label) => update((x) => ({ ...x, bonus: x.bonus + amount, txs: [mkTx("bonus", label, amount), ...x.txs].slice(0, 200) })),
+    claimCashback: (slug, amount, name) => !hasRecharged(sRef.current) ? needRecharge() : update((x) => ({ ...x, bonus: x.bonus + amount, gameNet: { ...x.gameNet, [slug]: 0 }, txs: [mkTx("bonus", `Cashback ${name}`, amount), ...x.txs].slice(0, 200) })),
+    addBonus: (amount, label) => !hasRecharged(sRef.current) ? needRecharge() : update((x) => ({ ...x, bonus: x.bonus + amount, txs: [mkTx("bonus", label, amount), ...x.txs].slice(0, 200) })),
     lose: (amount) => { sfx("lose"); update((x) => ({ ...x, fx: { id: Date.now(), kind: "loss", amount } })); },
     settle: (id, status, payout = 0) => update((x) => ({
       ...x,

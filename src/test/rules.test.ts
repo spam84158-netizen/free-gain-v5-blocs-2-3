@@ -3,13 +3,13 @@ import {
   MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS,
   depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, INVEST_MAX, validInvestAmount,
   investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, ADMIN_EMAILS, isAdminEmail, roundOutcome,
-  QUIZ_MIN_STAKE, rechargeFreeRounds, rechargeSpins, BATTERY_RECHARGE_MIN,
+  QUIZ_MIN_STAKE, rechargeFreeRounds, rechargeSpins, BATTERY_RECHARGE_MIN, acceptsBonus,
 } from "@/lib/rules";
 import { ALL_QUESTIONS, quizOdd, shuffleAnswers } from "@/lib/quiz-questions";
 
 describe("Free Gain rules", () => {
-  it("minimum deposit is 1 000 F", () => expect(MIN_DEPOSIT).toBe(1000));
-  it("minimum game withdrawal is 1 000 F", () => expect(MIN_WITHDRAW).toBe(1000));
+  it("minimum deposit is 3 000 F", () => expect(MIN_DEPOSIT).toBe(3000));
+  it("minimum game withdrawal is 2 000 F", () => expect(MIN_WITHDRAW).toBe(2000));
   it("accumulator win multiplies odds", () => expect(potentialWin(1000, [2, 1.5])).toBe(3000));
   it("gross win is stake x odd, with no refund at 1.50", () => {
     expect(grossWin(1000, 1.5)).toBe(1500);
@@ -34,22 +34,20 @@ describe("wallet rules", () => {
   it("first deposit of 2 000 F gives 5 000 F", () => expect(welcomeBonusFor(2000, false)).toBe(5000));
   it("no welcome bonus under 2 000 F or twice", () => { expect(welcomeBonusFor(1500, false)).toBe(0); expect(welcomeBonusFor(5000, true)).toBe(0); });
   it("daily bonus is 500 F", () => expect(DAILY_BONUS).toBe(500));
-  it("withdrawals of 1 000 F and 3 000 F need no approved ID", () => {
-    expect(canWithdraw(1000, 8000, false)).toBe(true);
+  it("withdrawals of 2 000 F and 3 000 F need no approved ID", () => {
+    expect(canWithdraw(2000, 8000, false)).toBe(true);
     expect(canWithdraw(3000, 8000, false)).toBe(true);
   });
   it("a withdrawal of 3 001 F needs approved ID", () => {
     expect(canWithdraw(3001, 8000, false)).toBe(false);
     expect(canWithdraw(3001, 8000, true)).toBe(true);
   });
-  it("after a large attempt, 1 000 F and 2 000 F stay blocked until ID approval", () => {
-    expect(canWithdraw(1000, 8000, false, 0, true)).toBe(false);
+  it("after a large attempt, 2 000 F stays blocked until ID approval", () => {
     expect(canWithdraw(2000, 8000, false, 0, true)).toBe(false);
-    expect(canWithdraw(1000, 8000, true, 0, true)).toBe(true);
     expect(canWithdraw(2000, 8000, true, 0, true)).toBe(true);
   });
-  it("withdrawal still needs 1 000 F, sufficient balance and wagering done", () => {
-    expect(canWithdraw(900, 8000, false)).toBe(false);
+  it("withdrawal still needs 2 000 F, sufficient balance and wagering done", () => {
+    expect(canWithdraw(1999, 8000, false)).toBe(false);
     expect(canWithdraw(9000, 8000, true)).toBe(false);
     expect(canWithdraw(2000, 8000, false, 600)).toBe(false);
   });
@@ -132,4 +130,9 @@ describe("quiz et batterie", () => {
     expect(rechargeSpins(500)).toBe(1);
     expect(rechargeSpins(5000)).toBe(2);
   });
+});
+
+describe("bonus par jeu", () => {
+  it("aucun jeu n'accepte le bonus par défaut", () => expect(acceptsBonus(undefined)).toBe(false));
+  it("seul un jeu coché par l'admin accepte le bonus", () => { expect(acceptsBonus({ bonus: true })).toBe(true); expect(acceptsBonus({ enabled: true })).toBe(false); expect(acceptsBonus({ bonus: false })).toBe(false); });
 });

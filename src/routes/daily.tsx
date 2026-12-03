@@ -20,7 +20,7 @@ export const Route = createFileRoute("/daily")({
 });
 
 function Daily() {
-  const { lastSpin, set, addBonus, spins, battery } = useStore();
+  const { lastSpin, set, addBonus, spins, battery, hasDeposit, deposited } = useStore();
   const [today, setToday] = useState("");
   useEffect(() => setToday(new Date().toDateString()), []);
 
@@ -34,6 +34,7 @@ function Daily() {
   const seg = 360 / DAILY_PRIZES.length;
 
   const spin = () => {
+    if (!hasDeposit && deposited <= 0) { toast.error("Rechargez d'abord", { description: "La roue s'active après votre première recharge validée." }); return; }
     if (!canSpin || spinning || today === "") return;
     const useExtra = spun;
     const i = Math.floor(Math.random() * DAILY_PRIZES.length);

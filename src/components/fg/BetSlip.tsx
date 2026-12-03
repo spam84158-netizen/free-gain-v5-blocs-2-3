@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import { useStore } from "@/lib/store";
+import { useStore, askTopUp } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { MIN_STAKE, potentialWin, totalOdd } from "@/lib/rules";
 import { X, Trash2 } from "lucide-react";
@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { slip, toggleSel, clearSlip, balance, deposited, placeBet } = useStore();
+  const { slip, toggleSel, clearSlip, balance, deposited, hasDeposit, placeBet } = useStore();
   const [mode, setMode] = useState<"single" | "combi">("combi");
   const [stake, setStake] = useState(1000);
   const effMode = slip.length < 2 ? "single" : mode;
@@ -19,12 +19,12 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const submit = async () => {
     if (busy) return;
     if (stake < MIN_STAKE) { toast.error(`Mise minimale ${fmtF(MIN_STAKE)}`); return; }
-    if (deposited <= 0) { toast.error("Pas de pari gratuit", { description: "Faites d'abord un dépôt pour pouvoir parier." }); return; }
-    if (stake > balance) { toast.error("Solde insuffisant", { description: "Déposez pour continuer." }); return; }
+    if (deposited <= 0 && !hasDeposit) { askTopUp("parier"); return; }
+    if (stake > balance) { askTopUp("parier"); return; }
     setBusy(true);
     const bet = await placeBet(stake, effMode);
     setBusy(false);
-    if (typeof bet === "string") { toast.error("Pari refusé", { description: bet }); return; }
+    if (typeof bet === "string") { if (/solde|recharg|dépôt/i.test(bet)) askTopUp("parier"); else toast.error("Pari refusé", { description: bet }); return; }
     { toast.success(`Pari placé — n° ${bet.id}`, { description: `Gain potentiel ${fmtF(bet.stake * bet.odd)}` }); onOpenChange(false); }
   };
 

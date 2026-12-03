@@ -48,15 +48,19 @@ export function BetSync() {
 
       // 1. Coupons payés ou remboursés par l'administrateur
       const { data: coupons } = await db.from("bets").select("id,status,payout").eq("user_id", uid).eq("credited", false);
-      for (const r of (coupons ?? []) as { id: string; status: "won" | "refunded" | "refused"; payout: number }[]) {
+      for (const r of (coupons ?? []) as { id: string; status: "won" | "refunded" | "refused" | "lost"; payout: number }[]) {
         if (stop) return;
         const { error } = await db.rpc("mark_bet_credited", { _id: r.id });
         if (error) continue;
         const local = bets.find((b) => b.id === r.id);
-        if (local && local.status !== "open") continue;
+        if (local && local.status !== "open" && r.status !== "refused") continue;
         settle(r.id, r.status, r.payout);
+        if (r.status === "lost" || r.status === "refused") {
+          toast.error(r.status === "lost" ? "Coupon perdu" : "Coupon refusé", { description: `Coupon ${r.id}` });
+          continue;
+        }
         sfx("win");
-        const title = r.status === "won" ? "Coupon payé !" : r.status === "refused" ? "Coupon refusé (mise rendue)" : "Mise remboursée";
+        const title = r.status === "won" ? "Coupon payé !" : "Mise remboursée";
         toast.success(title, { description: `Coupon ${r.id} réglé : +${fmtF(r.payout)}` });
         void notify(`Free Gain — ${title}`, `Coupon ${r.id} : +${fmtF(r.payout)}`, { tag: `bet-${r.id}`, url: "/bets" });
       }

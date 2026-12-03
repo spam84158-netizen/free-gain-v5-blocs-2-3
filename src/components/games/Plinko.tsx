@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { useContext, useRef, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
@@ -24,7 +25,7 @@ export function Plinko() {
   const dropping = useRef(false);
 
   const drop = () => {
-    if (!take(stake, "Plinko")) { toast.error("Solde insuffisant"); setAutoplay(false); autoRef.current = false; return; }
+    if (!take(stake, "Plinko")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     sfx("play");
     const path = [0];
     for (let r = 0; r < ROWS; r++) path.push(path[r]! + (Math.random() < 0.5 ? 0 : 1));

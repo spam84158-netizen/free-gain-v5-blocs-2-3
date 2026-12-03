@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { useContext, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
@@ -26,7 +27,7 @@ export function Slots() {
   const [spin, setSpin] = useState(false);
   const [wins, setWins] = useState<number[]>([]);
   const go = () => {
-    if (!take(stake, title)) { toast.error("Solde insuffisant"); return; }
+    if (!take(stake, title)) { askTopUp(); return; }
     setSpin(true); setWins([]);
     let k = 0; const t = setInterval(() => {
       setGrid(Array.from({ length: 3 }, () => [draw(), draw(), draw()]));

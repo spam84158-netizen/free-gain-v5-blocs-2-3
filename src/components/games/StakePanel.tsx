@@ -1,11 +1,21 @@
 import { useStore } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
-import { FREE_ROUND_MAX_STAKE, roundOutcome } from "@/lib/rules";
+import { FREE_ROUND_MAX_STAKE, acceptsBonus, roundOutcome } from "@/lib/rules";
+import { useSettings } from "@/lib/settings";
 import { createContext, useContext, type ReactNode } from "react";
 export const GameSlug = createContext("");
 
+/** Solde jouable sur ce jeu : l'argent réel, plus le bonus seulement si l'admin a coché ce jeu. */
+function usePlayable() {
+  const { balance: real, bonus } = useStore();
+  const settings = useSettings();
+  const slug = useContext(GameSlug);
+  const bonusOk = !!slug && acceptsBonus(settings.games[slug]);
+  return { balance: real + (bonusOk ? bonus : 0), bonusOk, bonus };
+}
+
 export function StakeInput({ stake, setStake, disabled }: { stake: number; setStake: (n: number) => void; disabled?: boolean }) {
-  const { balance } = useStore();
+  const { balance, bonusOk, bonus } = usePlayable();
   const q: [string, (n: number) => number][] = [["+100", (n) => n + 100], ["+500", (n) => n + 500], ["+1k", (n) => n + 1000], ["½", (n) => Math.max(100, Math.floor(n / 2))], ["x2", (n) => n * 2], ["Max", () => Math.floor(balance)]];
   return (
     <div className="space-y-2">
@@ -15,6 +25,7 @@ export function StakeInput({ stake, setStake, disabled }: { stake: number; setSt
           className="num h-11 flex-1 rounded-md border bg-background px-3 text-base outline-none focus:border-primary disabled:opacity-50" />
         <span className="num text-sm text-muted-foreground">F</span>
       </div>
+      {!bonusOk && bonus > 0 && <p className="text-[11px] text-muted-foreground">Le bonus n'est pas valable sur ce jeu.</p>}
       <div className="grid grid-cols-6 gap-1">
         {q.map(([l, f]) => <button key={l} disabled={disabled} onClick={() => setStake(f(stake))} className="press num h-9 rounded-md border bg-elevated text-[11px] disabled:opacity-40">{l}</button>)}
       </div>
@@ -37,15 +48,16 @@ export function History({ items }: { items: { v: string; win: boolean }[] }) {
 
 /** Guard stake + debit; returns true when stake was taken. */
 export function useBet() {
-  const { debit, credit, balance, recordGame, lose, consumeFreeRound, freeRounds, battery } = useStore();
+  const { debit, credit, recordGame, lose, consumeFreeRound, freeRounds, battery } = useStore();
   const slug = useContext(GameSlug);
+  const { balance, bonusOk } = usePlayable();
   return {
     balance,
     freeRounds, battery,
     take: (stake: number, label: string) => {
       // Tour offert (recharge de batterie) : mise petite, prise en charge par la maison, sans débit ni condition de mise.
       if (stake > 0 && stake <= FREE_ROUND_MAX_STAKE && consumeFreeRound(label)) return true;
-      const ok = debit(stake, label, "game"); if (ok && slug) recordGame(slug, -stake); return ok;
+      const ok = debit(stake, label, "game", bonusOk); if (ok && slug) recordGame(slug, -stake); return ok;
     },
     pay: (amount: number, label: string) => { credit(amount, label, "win"); if (slug && amount > 0) recordGame(slug, amount); },
     /** Settle a round by net result, including partial payouts that are still losses. */

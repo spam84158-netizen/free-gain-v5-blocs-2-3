@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
 import { useContext, useState } from "react";
 import { GameSlug } from "./StakePanel";
@@ -26,7 +27,7 @@ export function Mines() {
   const m = minesMult(n, open.size);
 
   const start = () => {
-    if (!take(stake, title)) { toast.error("Solde insuffisant"); return; }
+    if (!take(stake, title)) { askTopUp(); return; }
     const b = new Set<number>(); while (b.size < n) b.add(Math.floor(Math.random() * 25));
     setBombs(b); setOpen(new Set()); setOver(false);
   };

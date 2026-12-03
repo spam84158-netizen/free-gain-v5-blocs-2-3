@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
@@ -26,7 +27,7 @@ export function Wheel() {
 
   const go = () => {
     if (spin) return;
-    if (!take(stake, "Lucky Wheel")) { toast.error("Solde insuffisant"); setAutoplay(false); autoRef.current = false; return; }
+    if (!take(stake, "Lucky Wheel")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     sfx("play");
     const i = Math.floor(Math.random() * n);
     setSpin(true);

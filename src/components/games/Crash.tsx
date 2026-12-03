@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { useContext, useEffect, useRef, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
@@ -70,7 +71,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
       if (!s.queued || s.live) return;
       if (s.stake < MIN_STAKE) { upd(i as 0 | 1, { queued: false }); toast.error(`Mise minimum ${fmtF(MIN_STAKE)}`); return; }
       if (take(s.stake, `${name} · mise ${i + 1}`)) { upd(i as 0 | 1, { queued: false, live: { stake: s.stake } }); spent += s.stake; events.current.push({ t: 0, e: `bet${i + 1}`, v: s.stake }); }
-      else { upd(i as 0 | 1, { queued: false }); toast.error("Solde insuffisant"); }
+      else { upd(i as 0 | 1, { queued: false }); askTopUp(); }
     });
     if (autoRef.current.on && spent) setAuto((a) => ({ ...a, spent: a.spent + spent }));
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps

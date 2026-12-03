@@ -24,7 +24,7 @@ export const Route = createFileRoute("/bets")({
 function BetCard({ b }: { b: Bet }) {
   const { settle } = useStore();
   const co = cashoutValue(b.stake, b.odd, 0.5);
-  const status = { open: ["En cours", "text-amber"], won: ["Gagné", "text-gain"], lost: ["Perdu", "text-loss"], cashout: ["Cash-out", "text-sky"], refunded: ["Mise remboursée", "text-sky"], refused: ["Refusé (mise rendue)", "text-loss"] }[b.status];
+  const status = { open: ["En cours", "text-amber"], won: ["Gagné", "text-gain"], lost: ["Perdu", "text-loss"], cashout: ["Cash-out", "text-sky"], refunded: ["Mise remboursée", "text-sky"], refused: ["Refusé", "text-loss"] }[b.status];
   return (
     <div className="mx-3 mb-2 rounded-lg border bg-card px-4 py-3">
       <div className="flex justify-between text-xs"><span className="num text-muted-foreground">{b.id} · {b.type === "combi" ? `Combiné ${b.selections.length}` : "Simple"}</span><span className={status[1]}>{status[0]}</span></div>

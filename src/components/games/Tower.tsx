@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,7 +17,7 @@ export function Tower() {
   const [picks, setPicks] = useState<number[]>([]);
   const [dead, setDead] = useState(false);
   const playing = !!traps && !dead && floor < FLOORS;
-  const start = () => { if (!take(stake, "Fox Tower")) { toast.error("Solde insuffisant"); return; } setTraps(Array.from({ length: FLOORS }, () => Math.floor(Math.random() * 3))); setFloor(0); setPicks([]); setDead(false); };
+  const start = () => { if (!take(stake, "Fox Tower")) { askTopUp(); return; } setTraps(Array.from({ length: FLOORS }, () => Math.floor(Math.random() * 3))); setFloor(0); setPicks([]); setDead(false); };
   const pick = (f: number, d: number) => {
     if (!playing || f !== floor) return;
     setPicks([...picks, d]);

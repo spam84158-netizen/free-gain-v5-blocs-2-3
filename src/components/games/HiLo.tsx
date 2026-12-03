@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -72,7 +73,7 @@ export function HiLo() {
   const guess = (hi: boolean) => {
     if (flipping) return;
     if (!live) {
-      if (!take(stake, "Hi-Lo")) { toast.error("Solde insuffisant"); setAutoplay(false); return; }
+      if (!take(stake, "Hi-Lo")) { askTopUp(); setAutoplay(false); return; }
       setLive(true);
     }
     setFlipping(true);

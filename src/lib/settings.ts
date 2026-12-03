@@ -3,7 +3,7 @@ import { db } from "./db";
 import { DEFAULT_FEES, type FeesConfig } from "./rules";
 
 export type Settings = {
-  games: Record<string, { enabled?: boolean; difficulty?: "easy" | "normal" | "hard"; rtp?: number }>;
+  games: Record<string, { enabled?: boolean; bonus?: boolean; difficulty?: "easy" | "normal" | "hard"; rtp?: number }>;
   limits: { min_deposit: number; min_withdraw: number; wager_multiplier: number; extra_verification_above: number; invest_max: number; invest_withdraw_min: number };
   comments: { enabled: boolean; show_demo: boolean };
   telegram: { enabled: boolean; name: string; url: string; description: string };

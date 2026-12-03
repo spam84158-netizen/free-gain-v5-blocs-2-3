@@ -397,7 +397,7 @@ function GamesSettings() {
   const save = useSaveSetting();
   const set = (slug: string, patch: object) => save.mutate({ key: "games", value: { ...s.games, [slug]: { ...s.games[slug], ...patch } } });
   return <>
-    <p className="px-1 text-[11px] text-muted-foreground">Les résultats sont tirés au hasard selon les probabilités annoncées, indépendamment de l'historique des joueurs.</p>
+    <p className="px-1 text-[11px] text-muted-foreground">Les résultats sont tirés au hasard selon les probabilités annoncées, indépendamment de l'historique des joueurs. Le solde bonus ne se joue que sur les jeux cochés « Bonus ».</p>
     {games.map((g) => {
       const c = s.games[g.slug] ?? {};
       return (
@@ -406,7 +406,10 @@ function GamesSettings() {
           <div className="min-w-0"><div className="truncate text-sm font-semibold">{g.name}</div><div className="text-[11px] text-muted-foreground">RTP annoncé {g.rtp} %</div>
             {g.kind === "penalty" && <div className="mt-1 flex gap-1">{(["easy", "normal", "hard"] as const).map((d) => <button key={d} onClick={() => set(g.slug, { difficulty: d })} className={cn("press rounded-full border px-2 py-0.5 text-[10px]", (c.difficulty ?? "normal") === d && "bg-foreground text-background")}>{{ easy: "Facile", normal: "Normal", hard: "Difficile" }[d]}</button>)}</div>}
           </div>
-          <input type="checkbox" aria-label={`Activer ${g.name}`} checked={c.enabled !== false} onChange={(e) => set(g.slug, { enabled: e.target.checked })} className="size-5 accent-[var(--color-primary)]" />
+          <div className="flex flex-col items-end gap-1.5">
+            <label className="flex items-center gap-1.5 text-[10px]">Actif<input type="checkbox" aria-label={`Activer ${g.name}`} checked={c.enabled !== false} onChange={(e) => set(g.slug, { enabled: e.target.checked })} className="size-4 accent-[var(--color-primary)]" /></label>
+            <label className="flex items-center gap-1.5 text-[10px]">Bonus<input type="checkbox" aria-label={`Bonus valable sur ${g.name}`} checked={c.bonus === true} onChange={(e) => set(g.slug, { bonus: e.target.checked })} className="size-4 accent-[var(--color-primary)]" /></label>
+          </div>
         </Card>
       );
     })}
@@ -1009,8 +1012,8 @@ function BetsAdmin() {
   const [f, setF] = useState("open");
   const [search, setSearch] = useState("");
   const act = useMutation({
-    mutationFn: async (v: { id: string; a: "pay" | "refund" | "refuse" }) => { const { error } = await db.rpc(v.a === "pay" ? "admin_pay_bet" : v.a === "refuse" ? "admin_refuse_bet" : "admin_refund_bet", { _id: v.id }); if (error) throw error; },
-    onSuccess: (_, v) => { toast.success(v.a === "pay" ? "Coupon payé, le joueur est crédité" : v.a === "refuse" ? "Coupon refusé, la mise est rendue au joueur" : "Mise remboursée au joueur"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    mutationFn: async (v: { id: string; a: "pay" | "refund" | "refuse" | "lose" }) => { const { error } = await db.rpc(v.a === "pay" ? "admin_pay_bet" : v.a === "refuse" ? "admin_refuse_bet" : v.a === "lose" ? "admin_lose_bet" : "admin_refund_bet", { _id: v.id }); if (error) throw error; },
+    onSuccess: (_, v) => { toast.success(v.a === "pay" ? "Coupon payé, le joueur est crédité" : v.a === "refuse" ? "Coupon refusé et annulé" : v.a === "lose" ? "Coupon marqué perdu" : "Mise remboursée au joueur"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
     onError: () => toast.error("Action impossible (coupon déjà réglé ?)"),
   });
   const editBet = async (r: BetRow) => {
@@ -1043,11 +1046,12 @@ function BetsAdmin() {
         {r.selections.map((x) => <div key={x.id} className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-xs"><span className="truncate">{x.label} <span className="text-muted-foreground">· {x.matchName}</span></span><span className="num">{Number(x.odd).toFixed(2)}</span></div>)}
         <div className="num mt-2 text-[11px]">Mise <b>{fmtF(r.stake)}</b> · cote {Number(r.odd).toFixed(2)} · gain possible <b className="text-gain">{fmtF(Math.floor(r.stake * Number(r.odd)))}</b>{r.status !== "open" ? ` · versé ${fmtF(r.payout)}` : ""}</div>
         {r.settled_by === "admin" && <div className="mt-0.5 text-[10px] text-muted-foreground">Réglé par l'admin le {r.settled_at ? dt(r.settled_at) : "—"} · {r.credited ? "ajouté au solde du joueur" : "en attente de connexion du joueur"}</div>}
-        {(r.status === "open" || r.status === "lost") && <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+        {r.status !== "refused" && <div className="mt-2 flex flex-wrap justify-end gap-1.5">
           {r.status === "open" && <Btn onClick={() => void editBet(r)}>Modifier le coupon</Btn>}
-          {r.status === "open" && <Btn onClick={() => { if (confirm(`Refuser le coupon ${r.id} ? La mise de ${fmtF(r.stake)} sera rendue au joueur.`)) act.mutate({ id: r.id, a: "refuse" }); }}><X className="size-3.5" />Refuser</Btn>}
-          <Btn onClick={() => { if (confirm(`Rembourser la mise de ${fmtF(r.stake)} ?`)) act.mutate({ id: r.id, a: "refund" }); }}><RotateCcw className="size-3.5" />Rembourser la mise</Btn>
-          {r.status === "open" && <Btn primary onClick={() => { if (confirm(`Payer ${fmtF(Math.floor(r.stake * Number(r.odd)))} maintenant ?`)) act.mutate({ id: r.id, a: "pay" }); }}><Check className="size-3.5" />Payer maintenant</Btn>}
+          <Btn onClick={() => { if (confirm(`Refuser le coupon ${r.id} ? Il est annulé, sans gain ni remboursement.`)) act.mutate({ id: r.id, a: "refuse" }); }}><X className="size-3.5" />Refuser</Btn>
+          {(r.status === "open" || r.status === "lost") && <Btn onClick={() => { if (confirm(`Rembourser la mise de ${fmtF(r.stake)} ?`)) act.mutate({ id: r.id, a: "refund" }); }}><RotateCcw className="size-3.5" />Rembourser la mise</Btn>}
+          {r.status === "open" && <Btn onClick={() => { if (confirm(`Marquer le coupon ${r.id} comme perdu ?`)) act.mutate({ id: r.id, a: "lose" }); }}><Ban className="size-3.5" />Perdu</Btn>}
+          {(r.status === "open" || r.status === "lost") && <Btn primary onClick={() => { if (confirm(`Payer ${fmtF(Math.floor(r.stake * Number(r.odd)))} maintenant ?`)) act.mutate({ id: r.id, a: "pay" }); }}><Check className="size-3.5" />Payer</Btn>}
         </div>}
       </Card>
     ))}

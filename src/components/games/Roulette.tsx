@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
 import { useState, useRef } from "react";
 import { toast } from "sonner";
@@ -72,7 +73,7 @@ export function Roulette() {
 
   const go = () => {
     if (spinning) return;
-    if (!take(stake, "Roulette")) { toast.error("Solde insuffisant"); setAutoplay(false); return; }
+    if (!take(stake, "Roulette")) { askTopUp(); setAutoplay(false); return; }
 
     const finalNum = Math.floor(Math.random() * 37);
     // Trouver l'index du numéro dans WHEEL_ORDER

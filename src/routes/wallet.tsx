@@ -85,7 +85,7 @@ function Wallet() {
     if (m === "wd") {
       if (withdrawalLocked) { toast.error("Confirmez votre identité pour débloquer tous les retraits"); return; }
       if (wagerLeft > 0) { toast.error(`Condition de mise : encore ${fmtF(wagerLeft)} à miser`); return; }
-      if (balance - locked < MIN_WITHDRAW) { toast.error(`Retrait minimum ${fmtF(MIN_WITHDRAW)}`); return; }
+      if (balance + bonus - locked < MIN_WITHDRAW) { toast.error(`Retrait minimum ${fmtF(MIN_WITHDRAW)}`); return; }
     }
     setFlow(m);
   };
@@ -273,7 +273,7 @@ function Wallet() {
         </div>
       )}
 
-      {flow && <PayFlow mode={flow} available={balance - locked} onClose={() => { setFlow(null); void qc.invalidateQueries({ queryKey: ["my-requests"] }); }} />}
+      {flow && <PayFlow mode={flow} available={flow === "wd" ? balance + bonus - locked : balance - locked} onClose={() => { setFlow(null); void qc.invalidateQueries({ queryKey: ["my-requests"] }); }} />}
     </div>
   );
 }

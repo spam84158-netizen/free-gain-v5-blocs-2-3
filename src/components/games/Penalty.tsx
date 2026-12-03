@@ -1,3 +1,4 @@
+import { askTopUp } from "@/lib/store";
 import { useContext, useRef, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
@@ -43,7 +44,7 @@ export function Penalty() {
   const shoot = (aim: number) => {
     if (busy) return;
     if (goals === 0) {
-      if (!take(stake, "Penalty Shoot")) { toast.error("Solde insuffisant"); return; }
+      if (!take(stake, "Penalty Shoot")) { askTopUp(); return; }
       start.current = Date.now(); events.current = [];
     }
     const s = SHOTS[type];
