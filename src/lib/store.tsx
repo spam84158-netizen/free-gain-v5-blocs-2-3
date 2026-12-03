@@ -339,7 +339,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const cur = sRef.current;
       if (!readyRef.current || !uidRef.current || !cur.slip.length) return "Connectez-vous pour parier.";
       if (stake < 100) return "Mise minimale 100 F.";
-      if (!hasRecharged(cur)) return "Pas de pari gratuit : rechargez d'abord votre compte.";
       if (stake > cur.balance) return "Solde réel insuffisant : les paris se jouent avec l'argent déposé, pas avec le bonus.";
       const sels = type === "single" ? cur.slip.slice(0, 1) : cur.slip;
       const odd = sels.reduce((a, b) => a * b.odd, 1);
@@ -351,12 +350,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (error) {
         if (/no deposit/i.test(error.message)) return "Faites d'abord un dépôt pour pouvoir parier.";
         if (/insufficient/i.test(error.message)) return "Solde insuffisant : faites d'abord un dépôt.";
-        if (/conflict/i.test(error.message)) { await resync(); }
-        return "Pari impossible pour le moment, réessayez.";
+        if (/conflict/i.test(error.message)) { await resync(); return "Votre compte vient d'être mis à jour : réessayez le pari."; }
+        if (/not signed in|forbidden/i.test(error.message)) return "Session expirée : reconnectez-vous puis réessayez.";
+        if (/min stake/i.test(error.message)) return "Mise minimale 100 F.";
+        if (/bad coupon/i.test(error.message)) return "Coupon vide ou invalide : choisissez au moins une sélection.";
+        return `Pari refusé : ${error.message}`;
       }
       // Le serveur a déjà débité la mise : on aligne le téléphone sur la même version.
       verRef.current = Number(data);
-      update((x) => ({ ...x, balance: x.balance - stake, wagered: x.wagered + stake, slip: [], bets: [bet, ...x.bets], txs: [mkTx("bet", `Pari ${bet.id}`, -stake), ...x.txs] }));
+      update((x) => ({ ...x, balance: x.balance - stake, wagered: x.wagered + stake, bets: [bet, ...x.bets], txs: [mkTx("bet", `Pari ${bet.id}`, -stake), ...x.txs] }));
       return bet;
     },
     loadSlip: (sels) => update((x) => ({ ...x, slip: sels })),

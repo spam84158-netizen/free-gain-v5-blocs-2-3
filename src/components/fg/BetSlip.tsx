@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { slip, toggleSel, clearSlip, balance, deposited, hasDeposit, placeBet } = useStore();
+  const { slip, toggleSel, clearSlip, balance, placeBet } = useStore();
   const [mode, setMode] = useState<"single" | "combi">("combi");
   const [stake, setStake] = useState(1000);
   const effMode = slip.length < 2 ? "single" : mode;
@@ -19,7 +19,6 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const submit = async () => {
     if (busy) return;
     if (stake < MIN_STAKE) { toast.error(`Mise minimale ${fmtF(MIN_STAKE)}`); return; }
-    if (deposited <= 0 && !hasDeposit) { askTopUp("parier"); return; }
     if (stake > balance) { askTopUp("parier"); return; }
     setBusy(true);
     const bet = await placeBet(stake, effMode);

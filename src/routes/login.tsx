@@ -110,7 +110,7 @@ function Login() {
         ...(provider === "github" ? { scopes: "read:user user:email" } : {}),
       },
     });
-    if (error) { setBusy(null); toast.error("Connexion impossible, réessayez."); }
+    if (error) { setBusy(null); toast.error("Connexion impossible", { description: error.message }); }
   };
 
   const submitAdmin = async (e: React.FormEvent) => {

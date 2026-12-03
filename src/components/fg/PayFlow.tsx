@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Check, ChevronRight, Copy, ImageUp, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,10 +48,23 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const [amt, setAmt] = useState(dep ? 5000 : 5000);
   const [ref, setRef] = useState("");
   const [proof, setProof] = useState<File | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [busy, setBusy] = useState(false);
   const waveCheckout = useServerFn(startWaveCheckout);
   // Numéros non mémorisés : on saisit le numéro à chaque opération.
   useEffect(() => { setBook([]); setMe(""); }, []);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Le fond ne défile plus derrière l'écran de paiement ; Échap ferme.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [onClose]);
+  // Chaque nouvelle étape repart du haut de l'écran.
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step]);
 
   const acc = net ? settings.accounts[net] : null;
   const netName = NETWORKS.find((n) => n.id === net)?.name ?? "";
@@ -61,8 +75,9 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const filtered = useMemo(() => book.filter((c) => (c.name + c.phone).toLowerCase().includes(q.toLowerCase())), [book, q]);
   const back = () => setStep(step === "number" ? "network" : step === "amount" ? "number" : step === "identity" || step === "confirm" || step === "pay" ? "amount" : "network");
 
+  const amtErr = amt < min ? `Minimum ${fmtF(min)}` : !dep && amt > available ? "Solde disponible insuffisant" : "";
   const pick = (c: Contact) => { setWho(c); setStep("amount"); };
-  const useTyped = () => {
+  const submitTyped = () => {
     const p = cleanPhone(typed);
     if (p.length !== 10) { toast.error("Numéro à 10 chiffres requis"); return; }
     const c = { name: typedName.trim() || (!me || p === me ? "Moi" : "Autre numéro"), phone: p };
@@ -104,6 +119,15 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
     setBusy(false);
   };
 
+  // La capture est copiée en mémoire tout de suite : sur Android, le fichier de la galerie devient illisible plus tard (« Failed to fetch »).
+  const pickProof = async (f: File) => {
+    if (!(f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name))) { toast.error("Choisissez une image"); return; }
+    if (f.size > 25 * 1024 * 1024) { toast.error("Image trop lourde (25 Mo maximum)"); return; }
+    try {
+      const buf = await f.arrayBuffer();
+      setProof(new File([buf], f.name || "preuve.png", { type: f.type || "image/jpeg" }));
+    } catch { toast.error("Impossible de lire l'image, choisissez-la à nouveau."); }
+  };
   const sendDeposit = async () => {
     if (!session || !net || !who) return;
     if (!proof) { toast.error("Ajoutez la capture d'écran du paiement"); return; }
@@ -115,12 +139,12 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
     const ctype = img.type.startsWith("image/") ? img.type : "image/jpeg";
     let upErr: { message: string } | null = null;
     for (let i = 0; i < 3; i++) {
-      const up = await supabase.storage.from("proofs").upload(path, img, { contentType: i === 2 ? "image/jpeg" : ctype, upsert: true });
+      const up = await supabase.storage.from("proofs").upload(path, new Blob([await img.arrayBuffer()], { type: i === 2 ? "image/jpeg" : ctype }), { contentType: i === 2 ? "image/jpeg" : ctype, upsert: true });
       upErr = up.error;
       if (!upErr) break;
       await new Promise((r) => setTimeout(r, 700 * (i + 1)));
     }
-    if (upErr) { setBusy(false); toast.error("Envoi de la capture impossible.", { description: upErr.message }); return; }
+    if (upErr) { setBusy(false); toast.error("Envoi de la capture impossible.", { description: /fetch|network/i.test(upErr.message) ? "Connexion instable : vérifiez votre réseau puis réessayez." : upErr.message }); return; }
     // « purpose » et « duration_days » ne sont envoyés que pour batterie / investissement : un dépôt normal marche même avant SQL-V12.
     const extra = purpose === "wallet" ? {} : { purpose, duration_days: purpose === "invest" ? dur : 90 };
     const { error } = await db.from("deposits").insert({ user_id: session.user.id, amount: amt, method: netName, account: who.phone, recipient_number: acc?.number ?? null, proof_path: path, reference: ref.trim().slice(0, 80), status: "pending", ...extra });
@@ -150,8 +174,11 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const total = dep ? 5 : (verification || needsConfirm) ? 5 : 4;
   const stepNo = { network: 1, number: 2, amount: 3, identity: 4, confirm: 4, pay: 4, done: total }[step];
 
-  return (
-    <div role="dialog" aria-modal="true" aria-label={dep ? "Dépôt" : "Retrait"} className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col overflow-y-auto bg-background">
+  if (!mounted) return null;
+  // Rendu dans <body> : sinon l'écran reste coincé sous la barre du bas et la bulle d'assistance (parent animé).
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={dep ? "Dépôt" : "Retrait"} className="fixed inset-0 z-[100] mx-auto max-w-md bg-background shadow-2xl">
+    <div ref={scroller} className="flex h-full flex-col overflow-y-auto overscroll-contain">
       <div className="bg-hero relative shrink-0 px-5 pb-8 pt-5">
         <div className="flex items-center justify-between">
           {step !== "network" && step !== "done" ? <button aria-label="Retour" onClick={back} className="press flex size-11 items-center justify-center rounded-2xl border bg-card/60"><ArrowLeft className="size-5" /></button> : <span />}
@@ -162,7 +189,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
         <h2 className="mt-1 font-display text-[28px] font-bold leading-tight rise" key={step}>{title}</h2>
       </div>
 
-      <div className="-mt-4 flex-1 space-y-3 px-4 pb-8">
+      <div className="-mt-4 flex-1 space-y-3 px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
         {step === "network" && NETWORKS.filter((n) => settings.accounts[n.id]?.enabled !== false).map((n, i) => {
           const on = settings.accounts[n.id]?.enabled !== false;
           return (
@@ -183,10 +210,10 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <div className="flex items-center gap-2 text-sm font-medium"><Plus className="size-4" />{me ? "Utiliser un autre numéro" : "Votre numéro mobile money"}</div>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] overflow-hidden rounded-xl border bg-background">
               <span className="num flex items-center border-r px-3 text-sm">+225</span>
-              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanPhone(e.target.value))} placeholder="07 00 00 00 00" className="num h-12 min-w-0 bg-transparent px-3 outline-hidden" />
+              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanPhone(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder="07 00 00 00 00" className="num h-12 min-w-0 bg-transparent px-3 outline-hidden" />
             </div>
             {!dep && me && <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Nom du bénéficiaire" className="h-11 w-full rounded-xl border bg-background px-3 text-sm outline-hidden" />}
-            <button onClick={useTyped} className="press shine bg-grad-primary h-12 w-full rounded-xl font-bold">Suivant</button>
+            <button onClick={submitTyped} className="press shine bg-grad-primary h-12 w-full rounded-xl font-bold">Suivant</button>
           </div>
         </>}
 
@@ -194,7 +221,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           <div className="rounded-3xl border bg-card p-4">
             <div className="eyebrow">Montant (min {fmtF(min)})</div>
             <div className="mt-1 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 bg-transparent font-display text-4xl font-bold outline-hidden" /><span className="text-xl font-bold text-muted-foreground">F</span></div>
-            <div className="mt-3 grid grid-cols-4 gap-1.5">{(dep ? [1000, 2000, 5000, 10000] : [5000, 7500, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} className={cn("press num h-9 rounded-lg border text-xs", amt === v && "border-primary bg-primary/10")}>{fmtF(v)}</button>)}</div>
+            <div className="mt-3 grid grid-cols-4 gap-1.5">{(dep ? [3000, 5000, 10000, 20000] : [2000, 5000, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} className={cn("press num h-9 rounded-lg border text-xs", amt === v && "border-primary bg-primary/10")}>{fmtF(v)}</button>)}</div>
             {dep && purpose === "invest" && <div className="mt-3 grid grid-cols-3 gap-1">{([30, 90, 180] as const).map((d) => <button key={d} onClick={() => setDur(d)} className={cn("press h-9 rounded-lg border text-xs", dur === d && "border-primary bg-primary/10")}>{d} jours</button>)}</div>}
             {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible : <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
           </div>
@@ -208,7 +235,10 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <Row k={dep ? "Montant crédité" : "Montant net reçu"} v={<span className="num font-bold text-gain">{fmtF(nett)}</span>} />
           </div>
           <p className="px-1 text-[11px] text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${dur} jours), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
-          <button disabled={busy} onClick={() => void toRecap()} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>
+          {amtErr && <p className="px-1 text-xs font-medium text-loss">{amtErr}</p>}
+          <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-background via-background to-transparent px-4 pb-3 pt-4">
+          <button disabled={busy || !!amtErr} onClick={() => void toRecap()} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>
+          </div>
         </>}
 
         {step === "confirm" && <div className="space-y-4 rise">
@@ -245,7 +275,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
         {step === "identity" && <>
           <div className="flex gap-3 rounded-2xl border bg-card p-4">
             <ShieldCheck className="size-6 shrink-0 text-primary" />
-            <div><div className="text-sm font-semibold">Une vérification uniquement pour ce montant</div><p className="mt-1 text-xs text-muted-foreground">Cette tentative dépasse 3 000 F. Tant que votre identité n’est pas validée, tous les autres retraits sont également bloqués, même ceux de 1 000 ou 2 000 F.</p></div>
+            <div><div className="text-sm font-semibold">Une vérification uniquement pour ce montant</div><p className="mt-1 text-xs text-muted-foreground">Cette tentative dépasse le plafond sans vérification. Tant que votre identité n’est pas validée, tous les autres retraits sont également bloqués, même ceux de 1 000 ou 2 000 F.</p></div>
           </div>
           <KycForm onSubmitted={sendWithdrawal} submitLabel="Envoyer la pièce et le retrait" />
           {kyc === "pending" && <button disabled={busy} onClick={() => void sendWithdrawal()} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : "Envoyer le retrait pour vérification"}</button>}
@@ -257,7 +287,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <div className="mt-3 text-sm text-muted-foreground">Envoyez exactement</div>
             <Amount value={amt} className="font-display text-4xl font-bold" />
             <div className="mt-3 text-sm text-muted-foreground">depuis votre compte {netName} au numéro</div>
-            <button onClick={() => { void navigator.clipboard?.writeText(acc.number); toast.success("Numéro copié"); }} className="press num mx-auto mt-1 flex items-center gap-2 rounded-xl border px-4 py-2 text-xl font-bold"><span>{acc.number}</span><Copy className="size-4" /></button>
+            <button onClick={() => { void (navigator.clipboard?.writeText(acc.number) ?? Promise.reject()).then(() => toast.success("Numéro copié"), () => toast.error("Copie impossible : recopiez le numéro à la main")); }} className="press num mx-auto mt-1 flex items-center gap-2 rounded-xl border px-4 py-2 text-xl font-bold"><span>{acc.number}</span><Copy className="size-4" /></button>
             {acc.name && <div className="mt-1 text-sm">{acc.name}</div>}
           </div>
           <ol className="list-decimal space-y-1 rounded-3xl border bg-card p-4 pl-8 text-sm text-muted-foreground">
@@ -269,9 +299,11 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de transaction" className="num h-12 w-full rounded-2xl border bg-card px-4 text-sm outline-hidden focus:border-primary" />
           <label className={cn("press flex h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed text-sm", proof && "border-gain text-gain")}>
             {proof ? <Check className="size-4" /> : <ImageUp className="size-4" />}{proof ? proof.name.slice(0, 28) : "Ajouter la capture d'écran"}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name)) && f.size <= 25 * 1024 * 1024) setProof(f); else if (f) toast.error("Choisissez une image (25 Mo maximum)"); }} />
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const input = e.target; const f = input.files?.[0]; if (!f) return; void pickProof(f).finally(() => { input.value = ""; }); }} />
           </label>
-          <button disabled={busy} onClick={sendDeposit} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : "J'ai payé, envoyer la preuve"}</button>
+          <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-background via-background to-transparent px-4 pb-3 pt-4">
+            <button disabled={busy} onClick={sendDeposit} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : "J'ai payé, envoyer la preuve"}</button>
+          </div>
         </>}
 
         {step === "done" && <div className="rise space-y-5 pt-2">
@@ -329,6 +361,8 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
         </div>}
       </div>
     </div>
+    </div>,
+    document.body,
   );
 }
 
