@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [slipOpen, setSlipOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const { session } = useAuth();
-  const bare = !session || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/reset-password");
+  const bare = !session || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/reset-password") || path.startsWith("/privacy-policy");
   const { profile } = useAuth();
   const handleWalletGate = (e: React.MouseEvent, tab: "dep" | "wd") => {
     const isApp = typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true);

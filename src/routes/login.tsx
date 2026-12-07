@@ -258,7 +258,7 @@ function Login() {
         </button>
 
         <p className="pt-2 text-center text-[11px] text-muted-foreground">
-          En continuant, vous acceptez les <Link to="/terms" className="underline">conditions d'utilisation</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
+          En continuant, vous acceptez les <Link to="/terms" className="underline">conditions d'utilisation</Link> · <Link to="/privacy-policy" className="underline">confidentialité</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
         </p>
 
         {/* Accès discret Administrateur */}
