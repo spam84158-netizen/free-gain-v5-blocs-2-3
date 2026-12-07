@@ -85,6 +85,40 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
       }
     } catch { /* source indisponible : on passe */ }
   }));
+  // Source de secours (TheSportsDB, gratuite) : ajoute les vrais matchs absents d'ESPN.
+  try {
+    const key = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const have = new Set(out.map((m) => key(m.home.name) + "|" + key(m.away.name)));
+    await Promise.all(Array.from({ length: DAYS }, (_, k) => new Date(now.getTime() + k * 86400000)).map(async (d) => {
+      try {
+        const r = await fetch("https://www.thesportsdb.com/api/v1/json/3/eventsday.php?s=Soccer&d=" + d.toISOString().slice(0, 10), { headers });
+        if (!r.ok) return;
+        const j = (await r.json()) as { events?: Record<string, string>[] | null };
+        for (const e of j.events ?? []) {
+          const hn = e.strHomeTeam, an = e.strAwayTeam;
+          if (!hn || !an || have.has(key(hn) + "|" + key(an))) continue;
+          const st = (e.strStatus ?? "").toLowerCase();
+          if (st.includes("finished") || st === "ft" || st.includes("postponed") || st.includes("cancel")) continue;
+          const live = ["1h", "2h", "ht", "et", "live"].includes(st);
+          const t = new Date((e.dateEvent ?? "") + "T" + ((e.strTime ?? "00:00:00").slice(0, 8)) + "Z");
+          if (Number.isNaN(t.getTime())) continue;
+          const lid = "sdb-" + (e.idLeague ?? "0");
+          have.add(key(hn) + "|" + key(an));
+          out.push({
+            id: "s" + e.idEvent, leagueId: lid,
+            league: { id: lid, name: e.strLeague ?? "Football", country: e.strCountry ?? "Football", cc: "eu", logo: e.strLeagueBadge ?? "" },
+            home: { name: hn, logo: e.strHomeTeamBadge ?? "" }, away: { name: an, logo: e.strAwayTeamBadge ?? "" },
+            time: t.toISOString().slice(11, 16), live,
+            minute: live ? 1 : undefined,
+            score: live ? [Number(e.intHomeScore ?? 0), Number(e.intAwayScore ?? 0)] : undefined,
+            odds: [2.4, 3.3, 2.9],
+            markets: 140 + (Number(e.idEvent) % 220),
+            day: ymd(t) <= today ? "today" : "tomorrow",
+          });
+        }
+      } catch { /* source indisponible */ }
+    }));
+  } catch { /* ignore */ }
   const seen = new Set<string>();
   return out.filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true))).sort((x, y) => Number(y.live) - Number(x.live) || x.time.localeCompare(y.time));
 });
