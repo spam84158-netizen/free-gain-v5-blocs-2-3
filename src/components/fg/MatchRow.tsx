@@ -25,12 +25,15 @@ export function MatchRow({ m }: { m: Match }) {
           ))}
         </div>
       </div>
-      <div className="mt-2 flex gap-1.5 pl-[52px]">
-        {(["1", "X", "2"] as const).map((l, k) => (
-          <OddButton key={l} label={l} sel={{ id: `${m.id}-1x2-${l}`, matchId: m.id, market: "1X2", label: l, odd: m.odds[k]!, matchName: name }} />
-        ))}
-        <span className="num flex min-w-11 items-center justify-center rounded-md border text-[11px] text-muted-foreground">+{m.markets}</span>
-      </div>
+      {m.odds ? (
+        <div className="mt-2 flex gap-1.5 pl-[52px]">
+          {(["1", "X", "2"] as const).map((l, k) => (
+            <OddButton key={l} label={l} sel={{ id: `${m.id}-1x2-${l}`, matchId: m.id, market: "1X2", label: l, odd: m.odds![k]!, matchName: name }} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-2 pl-[52px] text-[10px] text-muted-foreground">Cotes non disponibles</div>
+      )}
     </Link>
   );
 }

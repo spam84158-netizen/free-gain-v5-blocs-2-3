@@ -96,6 +96,7 @@ function Home() {
         <SectionHead eyebrow={real ? "Données réelles · mise à jour chaque minute" : "En direct"} title={live.length ? "Live maintenant" : "Prochains matchs"} to="/sports" />
         <div className="mx-3 overflow-hidden rounded-2xl border bg-card">
           {(live.length ? live : upcoming.slice(0, 4)).map((m) => <MatchRow key={m.id} m={m} />)}
+          {!matches.length && <div className="p-5 text-center text-xs text-muted-foreground">Les rencontres réelles seront affichées dès que la source sportive répondra.</div>}
         </div>
       </div>
 

@@ -33,7 +33,6 @@ function MatchView({ m }: { m: Match }) {
   const [g, setG] = useState("Tous");
   const [fav, setFav] = useState(false);
   const name = `${m.home.name} – ${m.away.name}`;
-  const stats = [["Possession", 54, 46], ["Tirs", 11, 7], ["Tirs cadrés", 5, 3], ["Corners", 6, 2], ["Cartons", 1, 3]] as const;
 
   return (
     <div>
@@ -51,22 +50,12 @@ function MatchView({ m }: { m: Match }) {
           </div>
         ))}
       </div>
-      {m.live && (
-        <div className="mx-3 mb-3 space-y-2 rounded-lg border p-3">
-          <div className="eyebrow">Statistiques</div>
-          {stats.map(([k, a, b]) => (
-            <div key={k} className="text-xs">
-              <div className="mb-1 flex justify-between"><span className="num">{a}</span><span className="text-muted-foreground">{k}</span><span className="num">{b}</span></div>
-              <div className="flex h-1 gap-0.5"><div className="rounded-l bg-primary" style={{ flex: a }} /><div className="rounded-r bg-sky" style={{ flex: b }} /></div>
-            </div>
-          ))}
-        </div>
-      )}
       <div className="sticky top-[49px] z-20 flex gap-1.5 overflow-x-auto border-y bg-background px-3 py-2 no-scrollbar">
         {groups.map((x) => (
           <button key={x} onClick={() => setG(x)} className={cn("shrink-0 rounded-full border px-3 py-1.5 text-xs", g === x ? "border-foreground bg-foreground text-background" : "text-muted-foreground")}>{x}</button>
         ))}
       </div>
+      {!markets.length && <div className="p-8 text-center text-sm text-muted-foreground">Les cotes et marchés réels ne sont pas fournis pour cette rencontre. Aucune cote estimée ou inventée n'est affichée.</div>}
       {markets.filter((x) => g === "Tous" || x.group === g).map((mk) => (
         <section key={mk.key} className="border-b px-3 py-3">
           <div className="mb-2 text-sm font-semibold">{mk.name}</div>
