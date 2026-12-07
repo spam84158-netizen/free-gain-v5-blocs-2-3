@@ -35,6 +35,7 @@ use the editor.
 - The AI assistant calls Claude through a server function (`src/lib/assistant.functions.ts`) and falls back to `src/lib/assistant-local.ts` when the server is unreachable.
 - Each casino game is one component in `src/components/games/`, registered in `src/lib/games.ts` and mapped in `src/routes/casino.$slug.tsx`.
 - Football fixtures/scores/1X2 odds come from ESPN's public scoreboard via `src/lib/live.functions.ts` (needs a browser User-Agent); `useMatches()` falls back to demo fixtures in `src/lib/sports.ts` so the app works offline.
+- ESPN scoreboard is called once per day (`dates=YYYYMMDD`); a date range returns 400 and empties the match list.
 - Payment brand marks live in `src/components/fg/PayLogo.tsx` (brand colours allowed there only).
 
 ## Platform overhaul rules (migration 0001)

@@ -26,14 +26,13 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
   const now = new Date();
   const today = ymd(now);
   const tomorrow = ymd(new Date(now.getTime() + 86400000));
-  const range = `${ymd(now)}-${ymd(new Date(now.getTime() + (DAYS - 1) * 86400000))}`;
   const out: Match[] = [];
-  const headers = { "User-Agent": "Mozilla/5.0 (FreeGain)", Accept: "application/json" };
+  const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36", Accept: "application/json" };
   type Src = { url: string; name?: string; country?: string };
-  // One aggregated real-fixture request avoids dozens of parallel ESPN calls.
-  const sources: Src[] = [
-    { url: `https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${range}&limit=400` },
-  ];
+  // ESPN rejects date ranges (400): one request per day (today, tomorrow, day after).
+  const sources: Src[] = Array.from({ length: DAYS }, (_, i) => ({
+    url: `https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${ymd(new Date(now.getTime() + i * 86400000))}&limit=400`,
+  }));
   await Promise.all(sources.map(async (src) => {
     try {
       const r = await fetch(src.url, { headers });
