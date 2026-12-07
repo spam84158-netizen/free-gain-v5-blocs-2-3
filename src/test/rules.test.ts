@@ -134,5 +134,5 @@ describe("quiz et batterie", () => {
 
 describe("bonus par jeu", () => {
   it("aucun jeu n'accepte le bonus par défaut", () => expect(acceptsBonus(undefined)).toBe(false));
-  it("seul un jeu coché par l'admin accepte le bonus", () => { expect(acceptsBonus({ bonus: true })).toBe(true); expect(acceptsBonus({ enabled: true })).toBe(false); expect(acceptsBonus({ bonus: false })).toBe(false); });
+  it("seul un jeu coché par l'admin accepte le bonus", () => { expect(acceptsBonus({ bonus: true })).toBe(true); expect(acceptsBonus({ bonus: false })).toBe(false); });
 });

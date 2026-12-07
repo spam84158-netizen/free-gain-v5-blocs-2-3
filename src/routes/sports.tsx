@@ -16,7 +16,7 @@ export const Route = createFileRoute("/sports")({
   component: Sports,
 });
 
-const tabs = [["today", "Aujourd'hui"], ["live", "Live"], ["tomorrow", "Demain"], ["best", "Meilleures cotes"]] as const;
+const tabs = [["today", "Aujourd'hui"], ["live", "Live"], ["tomorrow", "Demain"], ["after", "Après-demain"], ["best", "Meilleures cotes"]] as const;
 
 function Sports() {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("today");
@@ -24,7 +24,7 @@ function Sports() {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const { list: matches, real } = useMatches();
   const list = matches.filter((m) => {
-    const byTab = tab === "live" ? m.live : tab === "tomorrow" ? m.day === "tomorrow" : tab === "best" ? !!m.odds && Math.max(...m.odds) > 4 : m.day === "today";
+    const byTab = tab === "live" ? m.live : tab === "tomorrow" ? m.day === "tomorrow" : tab === "after" ? m.day === "after" : tab === "best" ? !!m.odds && Math.max(...m.odds) > 4 : m.day === "today";
     const haystack = `${m.home.name} ${m.away.name} ${m.league?.name ?? m.leagueId}`.toLocaleLowerCase();
     return byTab && haystack.includes(query.trim().toLocaleLowerCase());
   });

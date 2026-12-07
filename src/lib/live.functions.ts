@@ -4,7 +4,7 @@ import type { Match } from "./sports";
 // Real fixtures, scores and 1X2 prices from ESPN's free public scoreboard (no key needed).
 // One "all leagues" request per day covers hundreds of competitions (top leagues, cups, Africa, Americas…).
 const KNOWN: Record<string, string> = { "775": "ucl", "700": "pl", "740": "liga", "710": "l1", "730": "sa", "720": "bl" };
-const DAYS = 2;
+const DAYS = 3;
 
 const dec = (us?: string | number) => {
   if (us === undefined || us === null || us === "") return undefined;
@@ -25,6 +25,7 @@ type EspnEvent = {
 export const getLiveMatches = createServerFn({ method: "GET" }).handler(async () => {
   const now = new Date();
   const today = ymd(now);
+  const tomorrow = ymd(new Date(now.getTime() + 86400000));
   const range = `${ymd(now)}-${ymd(new Date(now.getTime() + (DAYS - 1) * 86400000))}`;
   const out: Match[] = [];
   const headers = { "User-Agent": "Mozilla/5.0 (FreeGain)", Accept: "application/json" };
@@ -65,7 +66,7 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
           score: live ? [Number(h.score ?? 0), Number(a.score ?? 0)] : undefined,
           odds: hasOdds ? [oh!, od!, oa!] : undefined,
           markets: hasOdds ? 1 : 0,
-          day: ymd(t) <= today ? "today" : "tomorrow",
+          day: ymd(t) <= today ? "today" : ymd(t) === tomorrow ? "tomorrow" : "after",
         });
       }
     } catch { /* source indisponible : aucun match fictif n’est ajouté */ }

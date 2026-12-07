@@ -28,7 +28,7 @@ export const leagues: League[] = [
 
 export type Match = {
   id: string; leagueId: string; home: Team; away: Team; time: string; live: boolean;
-  minute?: number | undefined; score?: [number, number] | undefined; odds?: [number, number, number] | undefined; markets: number; day: "today" | "tomorrow";
+  minute?: number | undefined; score?: [number, number] | undefined; odds?: [number, number, number] | undefined; markets: number; day: "today" | "tomorrow" | "after";
   /** Set for real fixtures from leagues outside the built-in list. */
   league?: League | undefined;
 };
