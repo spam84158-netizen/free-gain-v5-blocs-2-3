@@ -25,6 +25,8 @@ if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version } }));
         return;
       }
+      // Pas de rechargement automatique pendant une partie (la mise en jeu serait perdue) : on affiche seulement le bandeau.
+      if (window.location.pathname.startsWith("/casino/")) { window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version } })); return; }
       sessionStorage.setItem(KEY, version);
       await wipe();
       window.location.reload();

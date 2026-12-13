@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/terms")({
@@ -25,9 +25,10 @@ const sections = [
 ];
 
 function Terms() {
+  const router = useRouter();
   return (
-    <div className="p-4">
-      <button onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign("/login")} className="press mb-3 inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Retour</button>
+    <div className="fg-content-page p-4">
+      <button onClick={() => window.history.length > 1 ? router.history.back() : void router.navigate({ to: "/login" })} className="press mb-3 inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Retour</button>
       <h1 className="font-display text-2xl font-semibold">Conditions d'utilisation</h1>
       <div className="mt-4 divide-y rounded-lg border bg-card">
         {sections.map(([t, b]) => <section key={t} className="p-4"><h2 className="font-semibold">{t}</h2><p className="mt-1 text-sm text-muted-foreground">{b}</p></section>)}

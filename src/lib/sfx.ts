@@ -2,6 +2,17 @@
 // Extended for Aviator: separate sounds for flight, cashout, crash, win.
 type Kind = "play" | "win" | "lose" | "tick" | "cash" | "fly" | "cashout" | "crash_boom" | "quiz_correct" | "quiz_wrong" | "quiz_tick";
 let ctx: AudioContext | null = null;
+// Toutes les sorties passent par un seul gain principal : on peut tout couper d'un coup en quittant un jeu.
+let master: GainNode | null = null;
+const out = (): AudioNode => { if (!master) { master = ctx!.createGain(); master.connect(ctx!.destination); } return master; };
+const loops = new Set<() => void>();
+/** Coupe tous les sons en cours ou programmés (boucle de vol comprise). */
+export function stopAllSfx() {
+  loops.forEach((stop) => stop());
+  loops.clear();
+  try { master?.disconnect(); } catch { /* déjà coupé */ }
+  master = null;
+}
 const KEY = "fg-sound";
 export const soundOn = () => typeof window !== "undefined" && localStorage.getItem(KEY) !== "off";
 export const setSoundOn = (on: boolean) => localStorage.setItem(KEY, on ? "on" : "off");
@@ -14,7 +25,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = "
   g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
   g.gain.exponentialRampToValueAtTime(gain, ctx.currentTime + start + 0.015);
   g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
-  o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+  o.connect(g).connect(out()); o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
 }
 
 /** Noise burst for crash / explosion effect */
@@ -29,7 +40,7 @@ function noise(start: number, dur: number, gain = 0.08) {
   g.gain.setValueAtTime(gain, ctx.currentTime + start);
   g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
   src.buffer = buffer;
-  src.connect(filter).connect(g).connect(ctx.destination);
+  src.connect(filter).connect(g).connect(out());
   src.start(ctx.currentTime + start); src.stop(ctx.currentTime + start + dur + 0.05);
 }
 
@@ -126,8 +137,10 @@ export function startFlyLoop(): () => void {
     o1.type = "sawtooth"; o1.frequency.value = 78;
     o2.type = "square"; o2.frequency.value = 156;
     g.gain.value = 0.04;
-    o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+    o1.connect(g); o2.connect(g); g.connect(out());
     o1.start(); o2.start();
-    return () => { try { g.gain.exponentialRampToValueAtTime(0.0001, (ctx?.currentTime ?? 0) + 0.3); setTimeout(() => { try { o1.stop(); o2.stop(); } catch {} }, 350); } catch {} };
+    const stop = () => { loops.delete(stop); try { g.gain.exponentialRampToValueAtTime(0.0001, (ctx?.currentTime ?? 0) + 0.3); setTimeout(() => { try { o1.stop(); o2.stop(); } catch {} }, 350); } catch {} };
+    loops.add(stop);
+    return stop;
   } catch { return () => {}; }
 }

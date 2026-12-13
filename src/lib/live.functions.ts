@@ -17,7 +17,7 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
 type EspnTeam = { homeAway: string; score?: string; team: { displayName: string; shortDisplayName?: string; logo?: string } };
 type Line = { close?: { odds?: string }; open?: { odds?: string } };
 type EspnEvent = {
-  id: string; uid?: string; date: string;
+  id: string; uid?: string; date: string; links?: { href?: string; rel?: string[] }[];
   status: { displayClock?: string; type: { state: string } };
   competitions: { altGameNote?: string; competitors: EspnTeam[]; odds?: { moneyline?: Record<string, Line>; drawOdds?: { moneyLine?: number } }[] }[];
 };
@@ -56,7 +56,9 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
         const live = state === "in";
         const t = new Date(e.date);
         out.push({
-          id: `e${e.id}`, leagueId,
+          id: `e${e.id}`, leagueId, espnLeague: lid,
+          url: e.links?.find((l) => l.rel?.includes("summary"))?.href ?? e.links?.[0]?.href,
+          oddsFrom: hasOdds ? "source" : undefined,
           league: KNOWN[lid] ? undefined : { id: leagueId, name: lname, country: src.country ?? "Football", cc: "eu", logo: `https://a.espncdn.com/i/leaguelogos/soccer/500/${lid}.png` },
           home: { name: h.team.shortDisplayName ?? h.team.displayName, logo: h.team.logo ?? "" },
           away: { name: a.team.shortDisplayName ?? a.team.displayName, logo: a.team.logo ?? "" },
@@ -64,7 +66,7 @@ export const getLiveMatches = createServerFn({ method: "GET" }).handler(async ()
           minute: live ? parseInt(e.status.displayClock ?? "0", 10) || 1 : undefined,
           score: live ? [Number(h.score ?? 0), Number(a.score ?? 0)] : undefined,
           odds: hasOdds ? [oh!, od!, oa!] : undefined,
-          markets: hasOdds ? 1 : 0,
+          markets: hasOdds ? 16 : 0,
           day: ymd(t) <= today ? "today" : ymd(t) === tomorrow ? "tomorrow" : "after",
         });
       }

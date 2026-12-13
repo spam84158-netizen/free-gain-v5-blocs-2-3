@@ -1,5 +1,5 @@
 import { askTopUp } from "@/lib/store";
-import { sfx } from "@/lib/sfx";
+import { useTimers } from "@/lib/use-timers";
 import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
@@ -55,6 +55,7 @@ function textPos(i: number, r: number): { x: number; y: number; rot: number } {
 
 export function Roulette() {
   const { take, pay } = useBet();
+  const { later, snd } = useTimers();
   const [stake, setStake] = useState(500);
   const [bet, setBet] = useState<BetKind>("rouge");
   const [result, setResult] = useState<number | null>(null);
@@ -82,7 +83,7 @@ export function Roulette() {
     const targetWheelRot = 360 * 6 + (360 - idx * SEG_DEG - SEG_DEG / 2);
     setSpinning(true);
     setResult(null);
-    sfx("play");
+    snd("play");
 
     // Animation de la roue
     const startRot = rotDeg;
@@ -111,15 +112,15 @@ export function Roulette() {
         setBallR(32);
         setSpinning(false);
         if (m) {
-          sfx("win");
+          snd("win");
           pay(stake * m, "Roulette");
           toast.success(`${finalNum} — gain ${fmtF(stake * m)}`);
         } else {
-          sfx("lose");
+          snd("lose");
           toast.error(`${finalNum} — perdu`);
         }
         if (autoRef.current) {
-          setTimeout(() => { if (autoRef.current) go(); }, 1800);
+          later(() => { if (autoRef.current) go(); }, 1800);
         }
       }
     };

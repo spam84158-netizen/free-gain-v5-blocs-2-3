@@ -1,4 +1,5 @@
 import { askTopUp } from "@/lib/store";
+import { useTimers } from "@/lib/use-timers";
 import { sfx } from "@/lib/sfx";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 export function Dice() {
   const { take, pay } = useBet();
+  const { later } = useTimers();
   const [stake, setStake] = useState(500);
   const [target, setTarget] = useState(50);
   const [roll, setRoll] = useState<number | null>(null);
@@ -25,7 +27,7 @@ export function Dice() {
     setHist((h) => [{ v: r.toFixed(2), win }, ...h].slice(0, 15));
     if (win) { sfx("cash"); pay(Math.floor(stake * mult), "Dice"); toast.success(`${r.toFixed(2)} — Gagné ${fmtF(stake * mult)}`); }
     else { sfx("lose"); toast.error(`${r.toFixed(2)} — Perdu`); }
-    if (autoRef.current) setTimeout(() => { if (autoRef.current) play(); }, 600);
+    if (autoRef.current) later(() => { if (autoRef.current) play(); }, 600);
   };
 
   const toggleAuto = () => {

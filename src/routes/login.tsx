@@ -128,7 +128,7 @@ function Login() {
 
   const Header = (
     <header className="glass grid grid-cols-[auto_1fr_auto] border-b">
-      <Link to="/" className="flex items-center border-r px-4 py-4"><Logo size={22} /></Link>
+      <Link to="/" className="flex items-center border-r px-4 py-4"><Logo size={34} /></Link>
       <span className="flex items-center justify-center gap-1.5 text-sm"><Globe className="size-4" />Français</span>
       <button onClick={() => toast("Assistance : utilisez le bouton assistant dans l'application")} className="border-l px-4 text-sm">Assistance</button>
     </header>
@@ -136,12 +136,12 @@ function Login() {
 
   if (gateStep !== "auth") {
     return (
-      <div className="mx-auto min-h-screen max-w-md border-x">
+      <div className="fg-login">
         {Header}
 
-        <section className="bg-hero relative m-3 overflow-hidden rounded-3xl border shadow-card rise">
-          <img src={fox} alt="Renard Free Gain" className="animate-float absolute -right-3 bottom-0 size-36 object-cover" />
-          <div className="relative p-5 pr-32">
+        <section className="fg-login-banner">
+          <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last" />
+          <div className="min-w-0 flex-1">
             <div className="eyebrow">Bienvenue</div>
             <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">
               {gateStep === "phone" ? <>Entrez votre <span className="text-grad">numéro.</span></> : <>Validation du <span className="text-grad">code.</span></>}
@@ -154,7 +154,7 @@ function Login() {
           </div>
         </section>
 
-        <div className="space-y-4 p-5">
+        <div className="fg-login-form space-y-5 p-5">
           {gateStep === "phone" ? (
             <>
               <div>
@@ -214,38 +214,38 @@ function Login() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-md border-x pb-8">
+    <div className="fg-login pb-8">
       {Header}
 
-      <section className="bg-hero relative m-3 overflow-hidden rounded-3xl border shadow-card rise">
-        <img src={fox} alt="Renard Free Gain" className="animate-float absolute -right-3 bottom-0 size-36 object-cover" />
-        <div className="relative p-5 pr-32">
+      <section className="fg-login-banner">
+        <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last" />
+        <div className="min-w-0 flex-1">
           <div className="eyebrow">Dernière étape</div>
           <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">Choisissez votre <span className="text-grad">compte.</span></h1>
           <p className="mt-2 text-xs text-muted-foreground">Numéro +225 {phoneNumber} · votre solde est enregistré sur votre compte.</p>
         </div>
       </section>
 
-      <div className="space-y-3 p-5">
+      <div className="fg-login-form space-y-4 p-5">
         <button
           onClick={() => void go("google")}
           disabled={!!busy}
-          className="press relative flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#747775] bg-[#131314] text-sm font-medium text-[#E3E3E3] disabled:opacity-60"
+          className="press relative flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-google-border bg-google-background text-sm font-medium text-google-foreground disabled:opacity-60"
         >
           {busy === "google"
             ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
-            : <span aria-hidden="true" className="absolute left-4 size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}
+            : <span aria-hidden="true" className="size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}
           Continuer avec Google
         </button>
 
         <button
           onClick={() => void go("github")}
           disabled={!!busy}
-          className="press relative flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#30363d] bg-[#24292f] text-sm font-medium text-white disabled:opacity-60"
+          className="press relative flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-github-border bg-github-background text-sm font-medium text-github-foreground disabled:opacity-60"
         >
           {busy === "github"
             ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
-            : <span aria-hidden="true" className="absolute left-4 size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}
+            : <span aria-hidden="true" className="size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}
           Continuer avec GitHub
         </button>
 

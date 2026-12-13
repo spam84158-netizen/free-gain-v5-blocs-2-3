@@ -29,7 +29,7 @@ function Sports() {
     return byTab && haystack.includes(query.trim().toLocaleLowerCase());
   });
   return (
-    <div>
+    <div className="fg-content-page">
       <div className="border-b bg-background px-3 py-2">
         <label className="flex h-10 items-center gap-2 rounded-xl border bg-card px-3">
           <Search className="size-4 shrink-0 text-muted-foreground" />

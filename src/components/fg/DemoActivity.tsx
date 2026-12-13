@@ -59,7 +59,7 @@ export function DemoActivity() {
   return (
     <section className="mx-3 mt-3 overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-        <span className="eyebrow">Activité récente</span>
+        <span className="eyebrow">Activité récente</span><span className="rounded-full border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Simulation · données fictives</span>
       </div>
       <div className="grid grid-cols-2 gap-1 p-2 text-xs">
         {([["wd", "Retraits"], ["dep", "Dépôts"]] as const).map(([k, l]) => (
@@ -76,6 +76,7 @@ export function DemoActivity() {
           <div className="text-right"><div className={cn("num font-semibold", r.amount >= 100000 && "text-amber")}>{kind === "wd" ? "−" : "+"}{fmtF(r.amount)}</div><span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-semibold text-gain">{kind === "wd" ? "Payé" : "Crédité"}</span></div>
         </div>
       ))}
+      <p className="border-t px-3 py-2 text-[10px] text-muted-foreground">Exemples simulés, générés automatiquement : ce ne sont pas les opérations de vrais joueurs.</p>
       {rows.length > 10 && <button onClick={() => setAll(!all)} className="press w-full border-t py-2 text-xs text-primary">{all ? "Réduire" : `Voir les ${rows.length} de la dernière heure`}</button>}
     </section>
   );

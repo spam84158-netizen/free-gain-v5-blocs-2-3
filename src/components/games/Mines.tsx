@@ -1,4 +1,5 @@
 import { askTopUp } from "@/lib/store";
+import { useOnLeave } from "@/lib/use-timers";
 import { sfx } from "@/lib/sfx";
 import { useContext, useState } from "react";
 import { GameSlug } from "./StakePanel";
@@ -13,8 +14,6 @@ import { cn } from "@/lib/utils";
 const comb = (n: number, k: number) => { let r = 1; for (let i = 0; i < k; i++) r = (r * (n - i)) / (i + 1); return r; };
 export const minesMult = (mines: number, picks: number) => picks === 0 ? 1 : Math.floor((0.97 * comb(25, picks)) / comb(25 - mines, picks) * 100) / 100;
 
-export const TRAP_FROM_ROUND2 = 0.4;
-
 export function Mines() {
   const { take, pay } = useBet();
   const slug = useContext(GameSlug);
@@ -27,6 +26,8 @@ export function Mines() {
   const [over, setOver] = useState(false);
   const playing = !!bombs && !over;
   const m = minesMult(n, open.size);
+  // Quitter en pleine partie : on encaisse le multiplicateur atteint (ou la mise est rendue si aucune case n'est ouverte).
+  useOnLeave(() => { if (playing) pay(Math.floor(stake * m), title); });
 
   const start = () => {
     if (!take(stake, title)) { askTopUp(); return; }
@@ -35,8 +36,6 @@ export function Mines() {
   };
   const click = (i: number) => {
     if (!playing || open.has(i)) return;
-    // Fixed house rule (same for every player): from the 2nd pick on, a safe cell can turn into a bomb.
-    if (!bombs!.has(i) && open.size >= 1 && Math.random() < TRAP_FROM_ROUND2) { const nb = new Set(bombs!); const safe = [...nb].find((x) => !open.has(x)); if (safe !== undefined) nb.delete(safe); nb.add(i); setBombs(nb); setOver(true); setOpen(new Set([...open, i])); sfx("lose"); toast.error("Bombe ! Mise perdue"); return; }
     if (bombs!.has(i)) { setOver(true); setOpen(new Set([...open, i])); sfx("lose"); toast.error("Bombe ! Mise perdue"); return; }
     const o = new Set([...open, i]); setOpen(o);
     if (o.size === 25 - n) cash(o.size);

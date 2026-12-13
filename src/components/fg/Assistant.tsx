@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { askAssistant } from "@/lib/assistant.functions";
 import { localAnswer } from "@/lib/assistant-local";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 import fox from "@/assets/hero-fox.webp";
 
 type M = { role: "user" | "assistant"; content: string };
@@ -44,6 +44,7 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
             <div className="truncate text-sm font-semibold">Foxy · Assistant</div>
             <div className="truncate text-[11px] text-muted-foreground">{offline ? "Réponses automatiques (IA indisponible)" : "Assistant IA"}</div>
           </div>
+          <button type="button" aria-label="Fermer l’assistant" onClick={() => onOpenChange(false)} className="press flex size-11 shrink-0 items-center justify-center rounded-xl border"><X className="size-4" /></button>
           <span className="shrink-0 rounded-full border border-gain/40 bg-gain/10 px-2 py-0.5 text-[10px] text-gain">En ligne</span>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4">
@@ -63,7 +64,7 @@ export function Assistant({ open, onOpenChange }: { open: boolean; onOpenChange:
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex shrink-0 items-end gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <textarea ref={ta} rows={1} value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder="Écrivez votre question…" className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border bg-background px-3 py-2.5 text-base outline-none focus:border-primary sm:text-sm" />
+            aria-label="Votre question à Foxy" placeholder="Écrivez votre question…" className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border bg-background px-3 py-2.5 text-base outline-none focus:border-primary sm:text-sm" />
           <button type="submit" disabled={busy || !input.trim()} aria-label="Envoyer" className="press flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40"><ArrowUp className="size-5" /></button>
         </form>
       </DrawerContent>

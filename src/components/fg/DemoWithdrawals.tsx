@@ -36,7 +36,7 @@ export function DemoWithdrawals({ count = 6 }: { count?: number }) {
     <section className="mx-3 mt-3 overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <span className="eyebrow">Retraits récents</span>
-        <span className="rounded-full bg-gain/15 px-2 py-0.5 text-[10px] font-semibold text-gain">En direct</span>
+        <span className="rounded-full border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Simulation · données fictives</span>
       </div>
       {rows.map((r) => (
         <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b px-3 py-2 text-xs last:border-0">
@@ -48,6 +48,7 @@ export function DemoWithdrawals({ count = 6 }: { count?: number }) {
         </div>
       ))}
       
+      <p className="px-3 py-2 text-[10px] text-muted-foreground">Exemples simulés, générés automatiquement : ce ne sont pas les opérations de vrais joueurs.</p>
     </section>
   );
 }

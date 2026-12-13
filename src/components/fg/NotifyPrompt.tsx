@@ -26,10 +26,10 @@ export function NotifyPrompt() {
   };
   const later = () => { try { localStorage.setItem(LATER, String(Date.now())); } catch { /* ignore */ } setShow(false); };
   return (
-    <div className="mx-3 mt-3 flex items-center gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-3">
+    <div className="mx-4 mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-3">
       <Bell className="size-5 shrink-0 text-primary" />
       <p className="min-w-0 flex-1 text-xs">Activez les notifications pour savoir quand un dépôt ou un retrait est traité.</p>
-      <button onClick={() => void enable()} className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">Activer</button>
+      <button onClick={() => void enable()} className="press col-span-2 min-h-11 shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">Activer</button>
       <button onClick={later} aria-label="Plus tard" className="press shrink-0 px-1 text-lg leading-none text-muted-foreground">×</button>
     </div>
   );

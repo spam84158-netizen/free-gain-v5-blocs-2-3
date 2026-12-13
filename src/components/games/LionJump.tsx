@@ -1,10 +1,10 @@
 import { askTopUp } from "@/lib/store";
+import { useTimers, useOnLeave } from "@/lib/use-timers";
 /**
  * Lion Jump — Le lion tente de sauter par-dessus des flaques d'eau.
- * RTP ~88 %. Probabilité de chute : 85 % par saut.
- * Multiplicateurs : x1.5 / x2 / x3 / x5 selon la difficulté de la flaque.
+ * Retour joueur 96 % quel que soit le moment où l'on encaisse : la 1re flaque réussit avec 0,96 / son multiplicateur,
+ * les suivantes avec 1 / leur multiplicateur (petite x1.4 → 71 %, moyenne x2 → 50 %, grande x3 → 33 %).
  */
-import { sfx } from "@/lib/sfx";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, useBet } from "./StakePanel";
@@ -15,7 +15,9 @@ type Puddle = { id: number; x: number; size: "small" | "medium" | "large"; mult:
 type Phase = "idle" | "running" | "jumping" | "landed" | "fell" | "won";
 
 const PUDDLE_MULT = { small: 1.4, medium: 2, large: 3 };
-const FALL_PROB = 0.85; // 85 % de chance de tomber
+const RTP = 0.96;
+/** Chance de réussir une flaque : la marge de 4 % est prise une seule fois, sur le 1er saut. */
+const winProb = (mult: number, first: boolean) => (first ? RTP : 1) / mult;
 
 function genPuddles(): Puddle[] {
   const sizes: (keyof typeof PUDDLE_MULT)[] = ["small", "medium", "large"];
@@ -105,7 +107,7 @@ function Puddle({ p, active, cleared }: { p: Puddle; active: boolean; cleared: b
       </text>
       {/* Taille label */}
       <text y="8" textAnchor="middle" fontSize="3" fill={cleared ? "#3ddc84" : "#6aadff"} fillOpacity="0.8">
-        {p.size === "small" ? "petite" : p.size === "medium" ? "moyenne" : "grande"}
+        {p.size === "small" ? "petite" : p.size === "medium" ? "moyenne" : "grande"} · {Math.round(winProb(p.mult, p.id === 0) * 100)}%
       </text>
     </g>
   );
@@ -113,6 +115,7 @@ function Puddle({ p, active, cleared }: { p: Puddle; active: boolean; cleared: b
 
 export function LionJump() {
   const { take, pay } = useBet();
+  const { later, snd } = useTimers();
   const [stake, setStake] = useState(500);
   const [phase, setPhase] = useState<Phase>("idle");
   const [lionX, setLionX] = useState(5);
@@ -124,10 +127,12 @@ export function LionJump() {
   const [autoplay, setAutoplay] = useState(false);
   const autoRef = useRef(false);
   autoRef.current = autoplay;
+  // Quitter en cours de partie : on encaisse ce qui est acquis (mise rendue si le lion n'a pas encore sauté).
+  useOnLeave(() => { if (phase === "running") pay(stake, "Lion Jump"); else if (phase === "landed") pay(Math.floor(stake * mult), "Lion Jump"); });
 
   const start = () => {
     if (!take(stake, "Lion Jump")) { askTopUp(); setAutoplay(false); return; }
-    sfx("play");
+    snd("play");
     const ps = genPuddles();
     setPuddles(ps);
     setCurrentPuddle(0);
@@ -142,12 +147,12 @@ export function LionJump() {
     const p = puddles[currentPuddle];
     if (!p) return;
     setPhase("jumping");
-    const fell = Math.random() < FALL_PROB;
+    const fell = Math.random() >= winProb(p.mult, currentPuddle === 0);
 
     setTimeout(() => {
       if (fell) {
         // Lion tombe dans la flaque
-        sfx("lose");
+        snd("lose");
         setPhase("fell");
         setLionX(p.x - 4);
         const finalMult = mult;
@@ -155,7 +160,7 @@ export function LionJump() {
         toast.error(`Lion tombé ! Mise perdue.`);
         setTimeout(() => {
           setPhase("idle");
-          if (autoRef.current) setTimeout(start, 1200);
+          if (autoRef.current) later(start, 1200);
         }, 1200);
       } else {
         // Lion passe !
@@ -163,19 +168,19 @@ export function LionJump() {
         setMult(newMult);
         setCleared((c) => [...c, p.id]);
         setLionX(p.x + 10);
-        sfx("cash");
+        snd("cash");
         const next = currentPuddle + 1;
         if (next >= puddles.length) {
           // Toutes les flaques passées
           setPhase("won");
-          sfx("win");
+          snd("win");
           const win = Math.floor(stake * newMult);
           pay(win, "Lion Jump");
           setHist((h) => [{ won: true, v: `x${newMult.toFixed(1)} 🏆` }, ...h].slice(0, 12));
           toast.success(`Lion vainqueur ! +${fmtF(win)}`);
           setTimeout(() => {
             setPhase("idle");
-            if (autoRef.current) setTimeout(start, 1200);
+            if (autoRef.current) later(start, 1200);
           }, 1500);
         } else {
           setCurrentPuddle(next);
@@ -189,7 +194,7 @@ export function LionJump() {
   const cashout = () => {
     if (phase !== "landed" || mult <= 1) return;
     const win = Math.floor(stake * mult);
-    sfx("cashout");
+    snd("cashout");
     pay(win, "Lion Jump");
     setHist((h) => [{ won: true, v: `x${mult.toFixed(1)} 💰` }, ...h].slice(0, 12));
     toast.success(`Encaissé ${fmtF(win)} !`);
@@ -288,7 +293,7 @@ export function LionJump() {
       {/* Info probabilité */}
       <div className="flex gap-2 rounded-lg border bg-card/50 p-2.5 text-xs text-muted-foreground">
         <span>🦁</span>
-        <span>Chaque flaque : <span className="font-semibold text-loss">85% chance de tomber</span>. Encaissez tôt ou tentez toutes les flaques !</span>
+        <span>Chaque flaque a sa chance de réussite (indiquée dessous) : plus elle est grande, plus le gain est élevé et plus c'est risqué. Encaissez tôt ou tentez-les toutes !</span>
       </div>
 
       {/* Prochaine flaque info */}

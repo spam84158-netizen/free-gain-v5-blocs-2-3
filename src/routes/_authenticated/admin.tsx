@@ -10,6 +10,8 @@ import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ADMIN_EMAIL, isAdminEmail, investAvailable, DEFAULT_FEES, type FeesConfig } from "@/lib/rules";
 import { games } from "@/lib/games";
+import { capOdd, MAX_ODD, MIN_ODD } from "@/lib/sports";
+import { useMatches } from "@/lib/use-matches";
 import { DEFAULT_SETTINGS, NETWORKS, settingsQuery, type NetworkId, type Settings } from "@/lib/settings";
 import { PayLogo } from "@/components/fg/PayLogo";
 
@@ -20,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 const tabs = [
   ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
-  ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
+  ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["odds", "Cotes", Tag], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
   ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
 ] as const;
 type Tab = (typeof tabs)[number][0];
@@ -63,16 +65,18 @@ function Admin() {
         <span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><Crown className="size-5" /></span>
         <div className="min-w-0"><div className="eyebrow">Administration privée</div><div className="truncate font-display text-lg font-semibold">{session?.user.email}</div></div>
       </div>
-      <div className="mx-3 flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 no-scrollbar">
-        {tabs.map(([k, l, I]) => <button key={k} onClick={() => setTab(k)} className={cn("press flex min-w-[4.6rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[10px]", tab === k ? "bg-grad-primary font-bold" : "text-muted-foreground")}><I className="size-4" />{l}</button>)}
-      </div>
-      <div className="mt-3 space-y-2 px-3"><TabBoundary key={tab} name={tab}>
+      <div className="fg-admin-layout">
+      <nav aria-label="Sections administrateur" className="fg-admin-nav">
+        {tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("press flex min-w-[4.6rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[10px]", tab === k ? "bg-grad-primary font-bold" : "text-muted-foreground")}><I className="size-4" />{l}</button>)}
+      </nav>
+      <div className="fg-admin-content space-y-3"><TabBoundary key={tab} name={tab}>
         {tab === "dash" && <Dashboard go={setTab} />}
         {tab === "users" && <UsersList />}
         {tab === "games" && <GamesSettings />}
         {tab === "rounds" && <Rounds />}
         {tab === "credit" && <CreditAdmin />}
         {tab === "bets" && <BetsAdmin />}
+        {tab === "odds" && <OddsAdmin />}
         {tab === "dep" && <Deposits />}
         {tab === "wd" && <Withdrawals />}
         {tab === "inv" && <Investments />}
@@ -84,6 +88,7 @@ function Admin() {
         {tab === "log" && <ActivityLog />}
         {tab === "sec" && <><SecurityInfo /><KycList /></>}
       </TabBoundary></div>
+      </div>
     </div>
   );
 }
@@ -104,7 +109,7 @@ const Badge = ({ s }: { s: string }) => <span className={cn("shrink-0 rounded-fu
 const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t}</div>;
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("rounded-xl border bg-card p-3", className)}>{children}</div>;
 const Btn = ({ onClick, children, primary, danger, disabled }: { onClick: () => void; children: ReactNode; primary?: boolean; danger?: boolean; disabled?: boolean }) =>
-  <button onClick={onClick} disabled={disabled} className={cn("press flex h-9 items-center justify-center gap-1 rounded-lg px-3 text-xs disabled:opacity-40", primary ? "bg-grad-primary font-bold" : danger ? "border border-loss/40 text-loss" : "border")}>{children}</button>;
+  <button onClick={onClick} disabled={disabled} className={cn("press flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs disabled:opacity-40", primary ? "bg-grad-primary font-bold" : danger ? "border border-loss/40 text-loss" : "border")}>{children}</button>;
 
 function Dashboard({ go }: { go: (t: Tab) => void }) {
   const ps = useProfiles();
@@ -1055,5 +1060,54 @@ function BetsAdmin() {
         </div>}
       </Card>
     ))}
+  </>;
+}
+
+/** Cotes 1X2 modifiables à la main (de 1,02 à 9). Une cote saisie ici remplace celle de la source pour ce match. */
+function OddsAdmin() {
+  const s = useQuery(settingsQuery).data ?? DEFAULT_SETTINGS;
+  const save = useSaveSetting();
+  const { list } = useMatches();
+  const [q, setQ] = useState("");
+  const [draft, setDraft] = useState<Record<string, [string, string, string]>>({});
+  const manual = s.match_odds ?? {};
+  const dflt = s.default_odds ?? DEFAULT_SETTINGS.default_odds;
+  const [dd, setDd] = useState<[string, string, string]>(dflt.odds.map(String) as [string, string, string]);
+  const parse = (v: string) => Number(String(v).replace(",", "."));
+  const valid = (a: [string, string, string]) => a.every((v) => parse(v) >= MIN_ODD && parse(v) <= MAX_ODD);
+  const shown = list.filter((m) => `${m.home.name} ${m.away.name}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 40);
+  const setManual = (next: typeof manual) => save.mutate({ key: "match_odds", value: next });
+  return <>
+    <Card className="space-y-2">
+      <div className="text-sm font-semibold">Cotes par défaut (matchs sans cotes)</div>
+      <p className="text-[11px] text-muted-foreground">Appliquées seulement aux matchs que la source ne cote pas. Attention : des cotes fixes identiques pour tous les matchs peuvent être exploitées par les joueurs (ex. toujours parier sur le favori). Laissez désactivé si vous n'êtes pas sûr.</p>
+      <div className="grid grid-cols-3 gap-1.5">{(["1", "X", "2"] as const).map((l, k) => (
+        <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={dd[k]} onChange={(e) => setDd(dd.map((v, i) => (i === k ? e.target.value : v)) as [string, string, string])} className="num mt-0.5 h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground" /></label>
+      ))}</div>
+      <label className="flex items-center justify-between text-sm"><span>Activer les cotes par défaut</span>
+        <input type="checkbox" checked={!!dflt.enabled} onChange={(e) => {
+          if (e.target.checked && !valid(dd)) { toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`); return; }
+          save.mutate({ key: "default_odds", value: { enabled: e.target.checked, odds: dd.map((v) => capOdd(parse(v))) } });
+        }} className="size-5 accent-[var(--color-primary)]" /></label>
+      {dflt.enabled && <button onClick={() => valid(dd) ? save.mutate({ key: "default_odds", value: { enabled: true, odds: dd.map((v) => capOdd(parse(v))) } }) : toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`)} className="press h-9 w-full rounded-md border text-xs">Enregistrer ces cotes</button>}
+    </Card>
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un match" className="h-9 w-full rounded-lg border bg-background px-3 text-xs outline-hidden" />
+    {!shown.length && <Empty t="Aucun match chargé." />}
+    {shown.map((m) => {
+      const cur = draft[m.id] ?? (m.odds ?? ["", "", ""]).map(String) as [string, string, string];
+      const set = (k: number, v: string) => setDraft({ ...draft, [m.id]: cur.map((x, i) => (i === k ? v : x)) as [string, string, string] });
+      return (
+        <Card key={m.id} className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate font-medium">{m.home.name} – {m.away.name}</span><span className="shrink-0 text-[10px] text-muted-foreground">{manual[m.id] ? "cotes admin" : m.oddsFrom === "source" ? "source" : m.odds ? "défaut" : "sans cote"}</span></div>
+          <div className="grid grid-cols-3 gap-1.5">{(["1", "X", "2"] as const).map((l, k) => (
+            <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={cur[k]} onChange={(e) => set(k, e.target.value)} className="num mt-0.5 h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground" /></label>
+          ))}</div>
+          <div className="flex gap-1.5">
+            <button onClick={() => { if (!valid(cur)) { toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`); return; } setManual({ ...manual, [m.id]: cur.map((v) => capOdd(parse(v))) as [number, number, number] }); }} className="press h-9 flex-1 rounded-md bg-primary text-xs font-semibold text-primary-foreground">Enregistrer</button>
+            {manual[m.id] && <button onClick={() => { const { [m.id]: _drop, ...rest } = manual; setManual(rest); setDraft({ ...draft, [m.id]: undefined as never }); }} className="press h-9 rounded-md border px-3 text-xs">Rétablir</button>}
+          </div>
+        </Card>
+      );
+    })}
   </>;
 }

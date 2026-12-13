@@ -1,5 +1,5 @@
 import { askTopUp } from "@/lib/store";
-import { sfx } from "@/lib/sfx";
+import { useTimers, useOnLeave } from "@/lib/use-timers";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 export function Coin() {
   const { take, pay } = useBet();
+  const { later, snd } = useTimers();
   const [stake, setStake] = useState(500);
   const [side, setSide] = useState<"pile" | "face">("pile");
   const [streak, setStreak] = useState(0);
@@ -19,12 +20,13 @@ export function Coin() {
   const autoRef = useRef(false);
   autoRef.current = autoplay;
   const mult = Math.pow(1.94, streak);
+  useOnLeave(() => { if (streak > 0) pay(Math.floor(stake * mult), "Free Coin"); });
 
   const flip = () => {
     if (flipping) return;
     if (streak === 0 && !take(stake, "Free Coin")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     setFlipping(true);
-    sfx("play");
+    snd("play");
     const res: "pile" | "face" = Math.random() < 0.5 ? "pile" : "face";
     setRot((r) => r + 1800 + (res === "face" ? 180 : 0) - (r % 360));
     setTimeout(() => {
@@ -32,12 +34,12 @@ export function Coin() {
       const win = res === side;
       setHist((h) => [{ v: res === "pile" ? "P" : "F", win }, ...h].slice(0, 15));
       if (win) {
-        sfx("cash");
+        snd("cash");
         setStreak((s) => s + 1);
         toast.success(`${res === "pile" ? "Pile" : "Face"} — Correct ! x${Math.pow(1.94, streak + 1).toFixed(2)}`);
-        if (autoRef.current) setTimeout(() => { if (autoRef.current) flip(); }, 1000);
+        if (autoRef.current) later(() => { if (autoRef.current) flip(); }, 1000);
       } else {
-        sfx("lose");
+        snd("lose");
         setStreak(0);
         setAutoplay(false);
         autoRef.current = false;
@@ -48,7 +50,7 @@ export function Coin() {
 
   const cash = () => {
     const w = Math.floor(stake * mult);
-    sfx("cashout");
+    snd("cashout");
     pay(w, "Free Coin");
     setStreak(0);
     setAutoplay(false);

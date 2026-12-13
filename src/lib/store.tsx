@@ -53,7 +53,7 @@ const C = createContext<Ctx | null>(null);
 /** Tant qu'aucune recharge n'est validée : aucun bonus, aucun tour gratuit, aucun pari. */
 export const hasRecharged = (x: Pick<State, "hasDeposit" | "deposited">) => x.hasDeposit || x.deposited > 0;
 /** Comme sur 1xBet : solde vide = on recharge avant de jouer. */
-export const askTopUp = (what = "jouer") => { void import("sonner").then(({ toast }) => toast.error("Solde insuffisant", { description: `Rechargez votre compte pour ${what}.`, action: { label: "Recharger", onClick: () => { window.location.href = "/wallet"; } } })); };
+export const askTopUp = (what = "jouer") => { void import("sonner").then(({ toast }) => toast.error("Solde insuffisant", { description: `Rechargez votre compte pour ${what}.`, action: { label: "Recharger", onClick: () => { window.dispatchEvent(new CustomEvent("fg:navigate", { detail: "/wallet" })); } } })); };
 const needRecharge = () => { void import("sonner").then(({ toast }) => toast.error("Rechargez d'abord", { description: "Les bonus et les jeux gratuits s'activent après votre première recharge validée." })); };
 const uid8 = () => Math.random().toString(36).slice(2, 10).toUpperCase();
 const mkTx = (kind: Tx["kind"], label: string, amount: number): Tx => ({ id: uid8(), kind, label, amount, at: Date.now() });
@@ -352,6 +352,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (/insufficient/i.test(error.message)) return "Solde insuffisant : faites d'abord un dépôt.";
         if (/conflict/i.test(error.message)) { await resync(); return "Votre compte vient d'être mis à jour : réessayez le pari."; }
         if (/not signed in|forbidden/i.test(error.message)) return "Session expirée : reconnectez-vous puis réessayez.";
+        if (/bad odd/i.test(error.message)) return "Une cote a changé ou n'est plus valable (1,02 à 9). Videz le ticket puis réessayez.";
         if (/min stake/i.test(error.message)) return "Mise minimale 100 F.";
         if (/bad coupon/i.test(error.message)) return "Coupon vide ou invalide : choisissez au moins une sélection.";
         return `Pari refusé : ${error.message}`;

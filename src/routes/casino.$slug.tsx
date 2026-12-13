@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSoundSetting } from "@/lib/use-sound";
+import { stopAllSfx } from "@/lib/sfx";
 import { ArrowLeft, Info, Volume2, VolumeX } from "lucide-react";
 import { gameBySlug } from "@/lib/games";
 import { useStore } from "@/lib/store";
@@ -59,9 +60,11 @@ function GamePage() {
   const { games: gameCfg } = useSettings();
   const enabled = gameCfg[g.slug]?.enabled !== false;
   const [rules, setRules] = useState(false);
+  // Quitter un jeu (ou passer à un autre) coupe immédiatement tous les sons.
+  useEffect(() => () => stopAllSfx(), [slug]);
   const body = { crash: <Crash variant={g.variant} />, mines: <Mines />, plinko: <Plinko />, coin: <Coin />, dice: <Dice />, wheel: <Wheel />, roulette: <Roulette />, slots: <Slots />, penalty: <Penalty />, tower: <Tower />, hilo: <HiLo />, lion: <LionJump /> }[g.kind];
   return (
-    <div>
+    <div className="fg-content-page">
       <div className="grid grid-cols-[auto_1fr_auto_auto] border-b">
         <Link to="/casino" aria-label="Retour" className="flex items-center border-r px-3"><ArrowLeft className="size-4" /></Link>
         <div className="flex items-center gap-2 px-3 py-2.5"><img src={g.img} alt="" className="size-7 rounded object-cover" /><div><div className="text-sm font-semibold leading-tight">{g.name}</div><div className="num text-[10px] text-muted-foreground">RTP {g.rtp}% · {fmtF(balance)}</div></div></div>
@@ -75,7 +78,7 @@ function GamePage() {
         <button disabled={cb <= 0} onClick={() => { claimCashback(g.slug, cb, g.name); toast.success(`Cashback ${fmtF(cb)} ajouté au bonus`); }} className="press num rounded-md border border-primary/40 px-2.5 py-1 font-semibold text-primary disabled:opacity-40">{cb > 0 ? `Récupérer ${fmtF(cb)}` : "0 F"}</button>
       </div>
       <BatteryCard compact />
-      <GameSlug.Provider value={g.slug}><div className="relative isolate overflow-hidden p-3">
+      <GameSlug.Provider key={g.slug} value={g.slug}><div className="relative isolate overflow-hidden p-3">
         <div aria-hidden="true" className="absolute inset-0 -z-20 bg-cover bg-center opacity-30" style={{ backgroundImage: `url(${g.img})` }} />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/80" />
         <div className="rounded-xl" style={{ background: themeFor(g.slug)?.scene ?? SCENES[g.kind] }}>{enabled ? body : <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">Ce jeu est temporairement désactivé.</div>}</div>

@@ -22,12 +22,12 @@ export function StakeInput({ stake, setStake, disabled }: { stake: number; setSt
       <div className="flex items-center gap-2">
         <span className="eyebrow w-12">Mise</span>
         <input disabled={disabled} inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
-          className="num h-11 flex-1 rounded-md border bg-background px-3 text-base outline-none focus:border-primary disabled:opacity-50" />
+          aria-label="Mise en F CFA" className="num h-12 min-w-0 flex-1 rounded-md border bg-background px-3 text-base outline-none focus:border-primary disabled:opacity-50" />
         <span className="num text-sm text-muted-foreground">F</span>
       </div>
       {!bonusOk && bonus > 0 && <p className="text-[11px] text-muted-foreground">Le bonus n'est pas valable sur ce jeu.</p>}
       <div className="grid grid-cols-6 gap-1">
-        {q.map(([l, f]) => <button key={l} disabled={disabled} onClick={() => setStake(f(stake))} className="press num h-9 rounded-md border bg-elevated text-[11px] disabled:opacity-40">{l}</button>)}
+        {q.map(([l, f]) => <button key={l} disabled={disabled} onClick={() => setStake(f(stake))} className="press num min-h-11 rounded-lg border bg-elevated text-[11px] disabled:opacity-40">{l}</button>)}
       </div>
     </div>
   );

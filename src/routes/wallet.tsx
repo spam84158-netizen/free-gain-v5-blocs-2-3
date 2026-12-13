@@ -103,7 +103,7 @@ function Wallet() {
   useEffect(() => { if (search.tab) open(search.tab); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [search.tab]);
 
   return (
-    <div className="pb-8">
+    <div className="fg-content-page pb-8">
       {/* Sélecteur d'onglets principal */}
       <div className="m-3 grid grid-cols-2 gap-1 rounded-2xl border bg-card p-1 text-xs font-semibold">
         <button

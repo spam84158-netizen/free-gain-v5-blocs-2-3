@@ -1,116 +1,42 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowLeft, ShieldCheck, Lock, Eye, FileText,
-  PhoneCall, CheckCircle2
-} from "lucide-react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/privacy-policy")({
-  head: () => ({
-    meta: [
-      { title: "Politique de confidentialité — Free Gain" },
-      {
-        name: "description",
-        content: "Politique de confidentialité et protection des données personnelles sur Free Gain."
-      },
-      { property: "og:title", content: "Politique de confidentialité — Free Gain" },
-      {
-        property: "og:description",
-        content: "Protection et traitement de vos données personnelles sur Free Gain."
-      },
-      { property: "og:type", content: "article" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: PrivacyPolicy,
+  head: () => ({ meta: [
+    { title: "Politique de confidentialité — Free Gain" },
+    { name: "description", content: "Comment Free Gain collecte, utilise et protège vos données personnelles." },
+    { property: "og:title", content: "Politique de confidentialité — Free Gain" },
+    { property: "og:description", content: "Données collectées, finalités, sécurité et vos droits sur Free Gain." },
+    { property: "og:type", content: "article" },
+  ] }),
+  component: Privacy,
 });
 
-const sections = [
-  {
-    icon: ShieldCheck,
-    title: "1. Responsable du traitement",
-    body: "Free Gain traite les données personnelles nécessaires au fonctionnement de la plateforme et à la gestion des comptes.",
-  },
-  {
-    icon: FileText,
-    title: "2. Données collectées",
-    body: "Les informations peuvent inclure le numéro de téléphone, l'adresse email, l'historique des transactions, les coupons de paris et l'activité sur la plateforme.",
-  },
-  {
-    icon: Lock,
-    title: "3. Paiements Mobile Money",
-    body: "Les paiements sont traités par les services Mobile Money proposés sur la plateforme. Free Gain ne doit jamais demander vos codes PIN ou mots de passe bancaires.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "4. Vérification d'identité",
-    body: "Une vérification d'identité peut être demandée lorsque cela est nécessaire pour sécuriser un compte, traiter un retrait ou respecter les obligations applicables.",
-  },
-  {
-    icon: Eye,
-    title: "5. Utilisation des données",
-    body: "Les données servent à gérer les comptes, suivre les transactions, prévenir les abus et assurer le support client. Elles ne sont pas destinées à être vendues à des tiers publicitaires.",
-  },
-  {
-    icon: Lock,
-    title: "6. Sécurité et conservation",
-    body: "Les connexions doivent être protégées par HTTPS. Les données sont conservées pendant la durée nécessaire au fonctionnement du service et aux obligations légales applicables.",
-  },
-  {
-    icon: PhoneCall,
-    title: "7. Vos droits et contact",
-    body: "Vous pouvez demander l'accès, la rectification ou la suppression de vos données, sous réserve des obligations légales de conservation. Contactez l'assistance pour toute demande.",
-  },
+const sections: [string, string][] = [
+  ["1. Qui sommes-nous", "Free Gain est une plateforme de paris sportifs et de jeux de casino en ligne, réservée aux personnes de 18 ans et plus. Cette politique explique quelles données nous collectons et pourquoi."],
+  ["2. Données de compte", "Lors de l'inscription : adresse e-mail, mot de passe (stocké chiffré), nom affiché, et le cas échéant les informations transmises par Google ou Apple si vous vous connectez avec eux."],
+  ["3. Paiements Mobile Money", "Pour les dépôts et retraits (Wave, MTN, Orange, Moov) : numéro de téléphone, réseau, montant, référence de transaction et capture de preuve de paiement. Nous ne conservons jamais votre code secret Mobile Money."],
+  ["4. Vérification d'identité (KYC)", "Pour un retrait supérieur à 3 000 F, une pièce d'identité peut être demandée. Elle sert uniquement à vérifier que le compte vous appartient et à prévenir la fraude ; seul l'administrateur y a accès."],
+  ["5. Activité de jeu", "Nous enregistrons vos coupons, mises, gains, parties de casino, bonus et historique du portefeuille afin de calculer votre solde, régler les paris et respecter le jeu responsable."],
+  ["6. Assistant et parrainage", "Les questions posées à l'assistant peuvent être traitées par un service d'intelligence artificielle pour vous répondre. Le code de parrainage relie votre compte à celui qui vous a invité."],
+  ["7. Finalités", "Gérer votre compte, traiter les paiements, régler les paris, lutter contre la fraude et le blanchiment, améliorer le service et respecter nos obligations légales. Pas de publicité ciblée et aucune revente de vos données."],
+  ["8. Partage", "Vos données sont partagées seulement avec les prestataires nécessaires au service (hébergement, base de données, opérateurs de paiement) ou avec les autorités lorsque la loi l'exige."],
+  ["9. Sécurité et conservation", "Connexions chiffrées, accès restreint par compte, preuves de paiement et pièces d'identité accessibles uniquement à l'administrateur. Les données sont conservées tant que le compte est actif, puis le temps exigé par la loi."],
+  ["10. Stockage sur l'appareil", "Le site garde sur votre téléphone votre session de connexion et vos préférences (thème, ticket en cours). Vous pouvez les effacer en vous déconnectant ou en vidant les données du navigateur."],
+  ["11. Vos droits", "Vous pouvez demander l'accès, la correction ou la suppression de vos données, ou la fermeture de votre compte, via l'assistance dans l'application."],
+  ["12. Modifications", "Cette politique peut évoluer ; la version en vigueur est toujours publiée sur cette page. Dernière mise à jour : décembre 2026."],
 ];
 
-function PrivacyPolicy() {
+function Privacy() {
+  const router = useRouter();
   return (
-    <div className="mx-auto max-w-2xl p-4 pb-12">
-      <button
-        onClick={() =>
-          window.history.length > 1
-            ? window.history.back()
-            : window.location.assign("/login")
-        }
-        className="press mb-3 inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-3.5" />
-        Retour
-      </button>
-
-      <div className="mb-4">
-        <h1 className="font-display text-2xl font-bold tracking-tight">
-          Politique de confidentialité
-        </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Dernière mise à jour : décembre 2026 · Free Gain
-        </p>
+    <div className="fg-content-page p-4">
+      <button onClick={() => window.history.length > 1 ? router.history.back() : void router.navigate({ to: "/login" })} className="press mb-3 inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Retour</button>
+      <h1 className="font-display text-2xl font-semibold">Politique de confidentialité</h1>
+      <div className="mt-4 divide-y rounded-lg border bg-card">
+        {sections.map(([t, b]) => <section key={t} className="p-4"><h2 className="font-semibold">{t}</h2><p className="mt-1 text-sm text-muted-foreground">{b}</p></section>)}
       </div>
-
-      <div className="space-y-3">
-        {sections.map(({ icon: Icon, title, body }) => (
-          <section key={title} className="rounded-lg border bg-card p-4">
-            <div className="flex items-center gap-2 font-semibold text-foreground">
-              <Icon className="size-4 text-primary" strokeWidth={1.75} />
-              <h2 className="text-sm font-semibold">{title}</h2>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              {body}
-            </p>
-          </section>
-        ))}
-      </div>
-
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
-        <Link to="/terms" className="text-primary hover:underline">
-          Conditions d'utilisation
-        </Link>
-        <span>·</span>
-        <Link to="/faq" className="text-primary hover:underline">
-          FAQ
-        </Link>
-        <span>·</span>
-        <span>18+ Réservé aux personnes majeures</span>
-      </div>
+      <Link to="/terms" className="mt-4 block text-center text-sm text-primary">Conditions d'utilisation</Link>
     </div>
   );
 }

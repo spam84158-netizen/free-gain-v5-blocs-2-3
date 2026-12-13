@@ -43,7 +43,7 @@ function Reset() {
     toast.success("Mot de passe mis à jour"); nav({ to: "/" });
   };
   if (state !== "ok") return (
-    <div className="mx-auto max-w-md p-5 text-center">
+    <div className="fg-content-page mx-auto max-w-md p-5 text-center">
       <h1 className="font-display text-2xl font-bold">Nouveau mot de passe</h1>
       {state === "checking"
         ? <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Vérification du lien…</p>

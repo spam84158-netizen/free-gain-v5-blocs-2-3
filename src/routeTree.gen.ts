@@ -16,6 +16,7 @@ import { Route as DailyRouteImport } from './routes/daily'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as InvestRouteImport } from './routes/invest'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PromosRouteImport } from './routes/promos'
 import { Route as ReferralRouteImport } from './routes/referral'
@@ -63,6 +64,11 @@ const InvestRoute = InvestRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
   '/login': typeof LoginRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/profile': typeof ProfileRoute
   '/promos': typeof PromosRoute
   '/referral': typeof ReferralRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
   '/login': typeof LoginRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/profile': typeof ProfileRoute
   '/promos': typeof PromosRoute
   '/referral': typeof ReferralRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
   '/login': typeof LoginRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/profile': typeof ProfileRoute
   '/promos': typeof PromosRoute
   '/referral': typeof ReferralRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/invest'
     | '/login'
+    | '/privacy-policy'
     | '/profile'
     | '/promos'
     | '/referral'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/invest'
     | '/login'
+    | '/privacy-policy'
     | '/profile'
     | '/promos'
     | '/referral'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/invest'
     | '/login'
+    | '/privacy-policy'
     | '/profile'
     | '/promos'
     | '/referral'
@@ -282,6 +294,7 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   InvestRoute: typeof InvestRoute
   LoginRoute: typeof LoginRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ProfileRoute: typeof ProfileRoute
   PromosRoute: typeof PromosRoute
   ReferralRoute: typeof ReferralRoute
@@ -346,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -468,6 +488,7 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   InvestRoute: InvestRoute,
   LoginRoute: LoginRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   ProfileRoute: ProfileRoute,
   PromosRoute: PromosRoute,
   ReferralRoute: ReferralRoute,

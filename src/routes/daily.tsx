@@ -50,7 +50,7 @@ function Daily() {
   };
 
   return (
-    <div className="space-y-3 p-3">
+    <div className="fg-content-page space-y-3 p-3">
       <h1 className="font-display px-1 pt-1 text-2xl font-semibold">Gains du jour</h1>
       <p className="px-1 text-sm text-muted-foreground">Revenez chaque jour pour la roue gratuite, et tentez le quiz foot : chaque bonne réponse multiplie votre mise par la côte.</p>
 

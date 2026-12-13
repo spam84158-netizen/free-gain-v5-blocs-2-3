@@ -1,4 +1,5 @@
 import { askTopUp } from "@/lib/store";
+import { useOnLeave } from "@/lib/use-timers";
 import { sfx } from "@/lib/sfx";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +9,8 @@ import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const FLOORS = 8;
-const mult = (f: number) => Math.floor(Math.pow(1.455, f) * 100) / 100;
+/** 1 piège sur 3 portes par étage : 2 chances sur 3 de passer. Multiplicateur = 0,96 / (2/3)^étage, soit un retour de 96 % à chaque étage. */
+const mult = (f: number) => (f === 0 ? 1 : Math.floor(0.96 * Math.pow(1.5, f) * 100) / 100);
 export function Tower() {
   const { take, pay } = useBet();
   const [stake, setStake] = useState(500);
@@ -17,6 +19,7 @@ export function Tower() {
   const [picks, setPicks] = useState<number[]>([]);
   const [dead, setDead] = useState(false);
   const playing = !!traps && !dead && floor < FLOORS;
+  useOnLeave(() => { if (playing) pay(Math.floor(stake * mult(floor)), "Fox Tower"); });
   const start = () => { if (!take(stake, "Fox Tower")) { askTopUp(); return; } setTraps(Array.from({ length: FLOORS }, () => Math.floor(Math.random() * 3))); setFloor(0); setPicks([]); setDead(false); };
   const pick = (f: number, d: number) => {
     if (!playing || f !== floor) return;

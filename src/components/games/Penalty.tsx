@@ -1,4 +1,5 @@
 import { askTopUp } from "@/lib/store";
+import { useTimers, useOnLeave } from "@/lib/use-timers";
 import { useContext, useRef, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
@@ -9,7 +10,6 @@ import { cn } from "@/lib/utils";
 import { PENALTY_RTP, PENALTY_SAVE, grossWin } from "@/lib/rules";
 import { useSettings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
-import { sfx } from "@/lib/sfx";
 import { recordRound, type RoundEvent } from "@/lib/rounds";
 
 // Goal zones (percent of the goal box). Keeper stands at the centre line.
@@ -27,6 +27,7 @@ export const shotMult = (type: ShotType, base: number) => { const s = SHOTS[type
 type Shot = { aim: number; type: ShotType; outcome: "goal" | "save" | "miss"; dive: number };
 export function Penalty() {
   const { take, pay } = useBet();
+  const { snd } = useTimers();
   const [shirt, gk] = themeFor(useContext(GameSlug))?.kit ?? ["#f77f00", "#f5d000"];
   const { lose } = useStore();
   const { games } = useSettings();
@@ -40,6 +41,7 @@ export function Penalty() {
   const [hist, setHist] = useState<{ v: string; win: boolean }[]>([]);
   const start = useRef(0);
   const events = useRef<RoundEvent[]>([]);
+  useOnLeave(() => { if (goals > 0) pay(grossWin(stake, mult), "Penalty Shoot"); });
 
   const shoot = (aim: number) => {
     if (busy) return;
@@ -57,7 +59,7 @@ export function Penalty() {
     events.current.push({ t: Date.now() - start.current, e: `${type}:${aim}:${outcome}` });
     setTimeout(() => {
       setHist((h) => [{ v: outcome === "goal" ? "But" : outcome === "save" ? "Arrêt" : "À côté", win: outcome === "goal" }, ...h].slice(0, 12));
-      if (outcome === "goal") { sfx("win"); setGoals((g) => g + 1); setMult((m) => Math.floor(m * shotMult(type, base) * 100) / 100); }
+      if (outcome === "goal") { snd("win"); setGoals((g) => g + 1); setMult((m) => Math.floor(m * shotMult(type, base) * 100) / 100); }
       else {
         toast.error(outcome === "save" ? "Arrêté par le gardien !" : "Le tir passe à côté !");
         lose(stake);

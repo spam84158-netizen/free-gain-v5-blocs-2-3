@@ -11,6 +11,10 @@ export type Settings = {
   animations: { win: boolean; loss: boolean };
   accounts: Record<NetworkId, { enabled: boolean; number: string; name: string }>;
   fees: FeesConfig;
+  /** Cotes 1X2 fixées à la main par l'admin, par identifiant de match : [1, X, 2]. Elles priment sur la source. */
+  match_odds: Record<string, [number, number, number]>;
+  /** Cotes 1X2 appliquées aux matchs sans aucune cote (désactivé tant que non renseigné). */
+  default_odds: { enabled: boolean; odds: [number, number, number] };
 };
 export type NetworkId = "wave" | "orange" | "mtn" | "moov" | "celpaid";
 export const NETWORKS: { id: NetworkId; name: string }[] = [
@@ -25,6 +29,8 @@ export const DEFAULT_SETTINGS: Settings = {
   animations: { win: true, loss: true },
   accounts: { wave: { enabled: true, number: "0565313998", name: "" }, orange: { enabled: false, number: "", name: "" }, mtn: { enabled: true, number: "0565313998", name: "" }, moov: { enabled: false, number: "", name: "" }, celpaid: { enabled: false, number: "", name: "" } },
   fees: DEFAULT_FEES,
+  match_odds: {},
+  default_odds: { enabled: false, odds: [2.4, 3.1, 2.9] },
 };
 export const settingsQuery = {
   queryKey: ["settings"],

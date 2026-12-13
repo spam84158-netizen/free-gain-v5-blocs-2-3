@@ -12,7 +12,8 @@ import { distinctPlayers } from "@/lib/sim-names";
 import { recordRound, type RoundEvent } from "@/lib/rounds";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { sfx, startFlyLoop } from "@/lib/sfx";
+import { startFlyLoop } from "@/lib/sfx";
+import { useTimers } from "@/lib/use-timers";
 
 type Phase = "wait" | "fly" | "crash";
 /** Crash point with a 96 % RTP: P(crash >= m) = 0.96 / m. Independent of the player's history. */
@@ -41,6 +42,18 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   const events = useRef<RoundEvent[]>([]);
   const stopFly = useRef<(() => void) | null>(null);
   const [players, setPlayers] = useState<{ n: string; s: number; out?: number }[]>([]);
+  const { later, snd } = useTimers();
+  const phaseRef = useRef(phase); phaseRef.current = phase;
+  const multRef = useRef(mult); multRef.current = mult;
+  const payRef = useRef(pay); payRef.current = pay;
+  // En quittant la page : le son de vol est coupé, et une mise encore en vol est encaissée au multiplicateur du moment
+  // (jamais de mise prélevée sans résultat).
+  useEffect(() => () => {
+    stopFly.current?.(); stopFly.current = null;
+    if (phaseRef.current !== "fly") return;
+    const m = multRef.current;
+    slotsRef.current.forEach((s, i) => { if (s.live && !s.live.out) payRef.current(grossWin(s.live.stake, m), `${name} · mise ${i + 1}`); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const upd = (i: 0 | 1, p: Partial<Slot>) => setSlots((s) => { const n = [...s] as [Slot, Slot]; n[i] = { ...n[i], ...p }; slotsRef.current = n; return n; });
 
@@ -84,7 +97,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
       const m = Math.floor(Math.pow(Math.E, 0.00012 * (now - start)) * 100) / 100;
       if (m >= crashAt.current) {
         const c = crashAt.current;
-        stopFly.current?.(); stopFly.current = null; sfx("crash_boom"); setMult(c); setPhase("crash");
+        stopFly.current?.(); stopFly.current = null; snd("crash_boom"); setMult(c); setPhase("crash");
         setHist((h) => [c, ...h].slice(0, 15));
         events.current.push({ t: Date.now() - roundStart.current, e: "crash", v: c });
         const ss = slotsRef.current.map((s) => s.live).filter(Boolean) as { stake: number; out?: number }[];
@@ -96,7 +109,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
           if (autoRef.current.on) setAuto((a) => ({ ...a, played: a.played + 1, net: a.net + payout - staked }));
           void recordRound({ game: name, startedAt: roundStart.current, stakes: ss.map((s) => s.stake), multiplier: c, result: payout > 0 ? "win" : "loss", payout, events: events.current });
         }
-        setTimeout(() => { setSlots((s) => { const n: [Slot, Slot] = [{ ...s[0], live: undefined }, { ...s[1], live: undefined }]; slotsRef.current = n; return n; }); setPhase("wait"); }, 2500);
+        later(() => { setSlots((s) => { const n: [Slot, Slot] = [{ ...s[0], live: undefined }, { ...s[1], live: undefined }]; slotsRef.current = n; return n; }); setPhase("wait"); }, 2500);
         return;
       }
       setMult(m);
@@ -113,7 +126,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
     if (!s.live || s.live.out || phase === "crash") return;
     const win = grossWin(s.live.stake, m);
     upd(i, { live: { ...s.live, out: m } });
-    sfx("cashout"); pay(win, `${name} · mise ${i + 1}`);
+    snd("cashout"); pay(win, `${name} · mise ${i + 1}`);
     events.current.push({ t: Date.now() - roundStart.current, e: `cashout${i + 1}`, v: m });
   };
 
@@ -209,7 +222,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
       </div>
 
       <div className="rounded-lg border">
-        <div className="flex justify-between border-b px-3 py-2"><span className="eyebrow">Mises en cours</span><span className="num text-xs text-muted-foreground">{players.length} joueurs</span></div>
+        <div className="flex justify-between border-b px-3 py-2"><span className="eyebrow">Mises en cours · simulation</span><span className="num text-xs text-muted-foreground">{players.length} joueurs simulés</span></div>
         {players.map((p, i) => (
           <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 border-b px-3 py-1.5 text-xs last:border-0">
             <span className="truncate">{p.n}</span><span className="num text-muted-foreground">{fmtF(p.s)}</span>

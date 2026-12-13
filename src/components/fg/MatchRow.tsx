@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { Match } from "@/lib/sports";
+import { marketsFor, type Match } from "@/lib/sports";
 import { Crest } from "./Crest";
 import { OddButton } from "./OddButton";
 
@@ -26,10 +26,11 @@ export function MatchRow({ m }: { m: Match }) {
         </div>
       </div>
       {m.odds ? (
-        <div className="mt-2 flex gap-1.5 pl-[52px]">
+        <div className="mt-2 flex items-center gap-1.5 pl-[52px]">
           {(["1", "X", "2"] as const).map((l, k) => (
             <OddButton key={l} label={l} sel={{ id: `${m.id}-1x2-${l}`, matchId: m.id, market: "1X2", label: l, odd: m.odds![k]!, matchName: name }} />
           ))}
+          <span className="num shrink-0 pl-1 text-[10px] text-primary">+{marketsFor(m).length}</span>
         </div>
       ) : (
         <div className="mt-2 pl-[52px] text-[10px] text-muted-foreground">Cotes non disponibles</div>

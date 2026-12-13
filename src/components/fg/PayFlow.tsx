@@ -177,7 +177,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   if (!mounted) return null;
   // Rendu dans <body> : sinon l'écran reste coincé sous la barre du bas et la bulle d'assistance (parent animé).
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={dep ? "Dépôt" : "Retrait"} className="fixed inset-0 z-[100] mx-auto max-w-md bg-background shadow-2xl">
+    <div role="dialog" aria-modal="true" aria-label={dep ? "Dépôt" : "Retrait"} className="fg-payflow fixed inset-0 z-[100] mx-auto bg-background">
     <div ref={scroller} className="flex h-full flex-col overflow-y-auto overscroll-contain">
       <div className="bg-hero relative shrink-0 px-5 pb-8 pt-5">
         <div className="flex items-center justify-between">

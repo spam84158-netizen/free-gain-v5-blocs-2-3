@@ -1,5 +1,5 @@
 import { askTopUp } from "@/lib/store";
-import { sfx } from "@/lib/sfx";
+import { useTimers, useOnLeave } from "@/lib/use-timers";
 import { useState } from "react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, useBet } from "./StakePanel";
@@ -57,6 +57,7 @@ function PlayingCard({ c, flipping = false, size = "lg" }: { c: Card; flipping?:
 
 export function HiLo() {
   const { take, pay } = useBet();
+  const { snd } = useTimers();
   const [stake, setStake] = useState(500);
   const [cur, setCur] = useState<Card>(card());
   const [prev, setPrev] = useState<Card | null>(null);
@@ -69,6 +70,7 @@ export function HiLo() {
   const pHi = (12 - cur.r) / 13, pLo = cur.r / 13;
   const mHi = pHi > 0 ? Math.floor((0.97 / pHi) * 100) / 100 : 0;
   const mLo = pLo > 0 ? Math.floor((0.97 / pLo) * 100) / 100 : 0;
+  useOnLeave(() => { if (live) pay(Math.floor(stake * m), "Hi-Lo"); });
 
   const guess = (hi: boolean) => {
     if (flipping) return;
@@ -86,11 +88,11 @@ export function HiLo() {
       const rank = RANKS[n.r]! + SUITS[n.s]![0];
       setHist((h) => [{ correct: ok, rank }, ...h].slice(0, 8));
       if (ok) {
-        sfx("quiz_correct");
+        snd("quiz_correct");
         setM((x) => Math.floor(x * (hi ? mHi : mLo) * 100) / 100);
         toast.success(`${rank} — Correct ! x${(m * (hi ? mHi : mLo)).toFixed(2)}`);
       } else {
-        sfx("lose");
+        snd("lose");
         setM(1); setLive(false); setAutoplay(false);
         toast.error(`${rank} — Perdu !`);
       }
@@ -99,7 +101,7 @@ export function HiLo() {
 
   const cash = () => {
     const win = Math.floor(stake * m);
-    sfx("cashout");
+    snd("cashout");
     pay(win, "Hi-Lo");
     toast.success(`Encaissé ${fmtF(win)} !`);
     setM(1); setLive(false); setAutoplay(false);

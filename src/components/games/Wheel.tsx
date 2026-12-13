@@ -1,21 +1,23 @@
 import { askTopUp } from "@/lib/store";
+import { useTimers } from "@/lib/use-timers";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
 import { fmtF } from "@/lib/format";
-import { sfx } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
-const SEG = [0, 1.5, 0, 2, 0, 1.5, 0, 3, 0, 1.5, 0, 2, 0, 1.5, 0, 10];
-const LABELS: Record<number, string> = { 0: "PERDU", 1.5: "x1.5", 2: "x2", 3: "x3", 10: "x10" };
+/** 20 cases : 13 perdantes, gains de x1.2 à x10. Total des multiplicateurs = 19,2 sur 20 cases, soit un retour de 96 %. */
+const SEG = [0, 1.5, 0, 0, 2, 0, 1.5, 0, 0, 10, 0, 1.5, 0, 0, 1.2, 0, 1.5, 0, 0, 0];
+const LABELS: Record<number, string> = { 0: "PERDU", 1.2: "x1.2", 1.5: "x1.5", 2: "x2", 3: "x3", 10: "x10" };
 const col = (m: number) =>
   m === 0 ? "var(--color-elevated)" :
-  m === 1.5 ? "var(--color-sky)" :
+  m === 1.2 || m === 1.5 ? "var(--color-sky)" :
   m === 2 ? "var(--color-primary)" :
   m === 3 ? "var(--color-amber)" : "var(--color-flame)";
 
 export function Wheel() {
   const { take, settle } = useBet();
+  const { later, snd } = useTimers();
   const [stake, setStake] = useState(500);
   const [rot, setRot] = useState(0);
   const [spin, setSpin] = useState(false);
@@ -28,7 +30,7 @@ export function Wheel() {
   const go = () => {
     if (spin) return;
     if (!take(stake, "Lucky Wheel")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
-    sfx("play");
+    snd("play");
     const i = Math.floor(Math.random() * n);
     setSpin(true);
     setRot((r) => r - (r % 360) + 360 * 6 + (360 - i * a - a / 2));
@@ -37,10 +39,10 @@ export function Wheel() {
       const m = SEG[i]!;
       setHist((h) => [{ v: LABELS[m] ?? `x${m}`, win: m > 0 }, ...h].slice(0, 15));
       settle(Math.floor(stake * m), "Lucky Wheel", stake);
-      if (m >= 2) sfx("win"); else if (m === 0) sfx("lose"); else sfx("cash");
+      if (m >= 2) snd("win"); else if (m === 0) snd("lose"); else snd("cash");
       if (m >= 1) toast.success(`${LABELS[m]} — ${fmtF(stake * m)}`);
       else toast.error(m ? `Retour ${fmtF(stake * m)}` : "Perdu");
-      if (autoRef.current) setTimeout(() => { if (autoRef.current) go(); }, 1500);
+      if (autoRef.current) later(() => { if (autoRef.current) go(); }, 1500);
     }, 4200);
   };
 

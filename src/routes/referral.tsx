@@ -36,7 +36,7 @@ function Referral() {
   ];
   const copy = (v: string) => { navigator.clipboard?.writeText(v); toast.success("Copié"); };
   return (
-    <div>
+    <div className="fg-content-page">
       <section className="border-b p-4">
         <div className="eyebrow">Parrainage</div>
         <h1 className="font-display mt-1 text-2xl font-semibold leading-tight">Gagnez {fmtF(REFERRAL_REWARD)} par ami vérifié.</h1>

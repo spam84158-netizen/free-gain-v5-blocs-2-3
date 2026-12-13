@@ -3,7 +3,10 @@ import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useStore, askTopUp } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { MIN_STAKE, potentialWin, totalOdd } from "@/lib/rules";
-import { X, Trash2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { X, Trash2, BarChart3, Radio } from "lucide-react";
+import { useMatches } from "@/lib/use-matches";
+import { MAX_ODD, MIN_ODD } from "@/lib/sports";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +18,8 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const odds = (effMode === "single" ? slip.slice(0, 1) : slip).map((s) => s.odd);
   const win = potentialWin(stake, odds);
 
+  const { list: matches } = useMatches();
+  const info = (id: string) => matches.find((m) => m.id === id);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     if (busy) return;
@@ -36,6 +41,7 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
             <div className="eyebrow">Ticket</div>
             <div className="font-display text-base font-semibold">{slip.length} sélection{slip.length > 1 ? "s" : ""}</div>
           </div>
+          <button type="button" aria-label="Fermer le ticket" onClick={() => onOpenChange(false)} className="press flex size-11 items-center justify-center rounded-xl border"><X className="size-4" /></button>
           {slip.length > 0 && <button onClick={clearSlip} className="press flex items-center gap-1 text-xs text-loss"><Trash2 className="size-3.5" /> Tout effacer</button>}
         </div>
         {slip.length === 0 ? (
@@ -50,18 +56,27 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 </button>
               ))}
             </div>
-            {slip.map((s) => (
-              <div key={s.id} className="flex items-start gap-3 border-t px-4 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{s.label}</div>
-                  <div className="truncate text-xs text-muted-foreground">{s.market} · {s.matchName}</div>
+            {slip.map((s) => {
+              const m = info(s.matchId);
+              return (
+                <div key={s.id} className="border-t px-4 py-3">
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                        {m?.live && <span className="num inline-flex items-center gap-1 rounded bg-loss/15 px-1 text-[10px] font-semibold text-loss"><Radio className="size-3" />{m.minute}' · {m.score?.[0]}-{m.score?.[1]}</span>}
+                        <span className="truncate">{s.matchName}</span>
+                      </div>
+                      <div className="mt-0.5 flex items-baseline gap-2"><span className="text-sm font-semibold">{s.label}</span><span className="truncate text-xs text-muted-foreground">{s.market}</span></div>
+                    </div>
+                    <span className="num rounded-md bg-primary/10 px-2 py-1 text-sm font-bold text-primary">{s.odd.toFixed(2)}</span>
+                    <button aria-label="Retirer" onClick={() => toggleSel(s)} className="p-1 text-muted-foreground"><X className="size-4" /></button>
+                  </div>
+                  <Link to="/match/$id" params={{ id: s.matchId }} onClick={() => onOpenChange(false)} className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-primary"><BarChart3 className="size-3" />Direct, stats et confrontations</Link>
                 </div>
-                <span className="num text-sm font-semibold">{s.odd.toFixed(2)}</span>
-                <button aria-label="Retirer" onClick={() => toggleSel(s)} className="text-muted-foreground"><X className="size-4" /></button>
-              </div>
-            ))}
-            <div className="space-y-3 border-t p-4">
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Cote totale</span><span className="num font-semibold">{totalOdd(odds).toFixed(2)}</span></div>
+              );
+            })}
+            <div className="sticky bottom-0 space-y-3 border-t bg-popover p-4">
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Cote totale <span className="text-[10px]">(chaque cote : {MIN_ODD.toFixed(2)} à {MAX_ODD})</span></span><span className="num font-semibold">{totalOdd(odds).toFixed(2)}</span></div>
               <label className="block text-xs text-muted-foreground">Mise
                 <input inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
                   className="num mt-1 h-11 w-full rounded-md border bg-background px-3 text-base text-foreground outline-none focus:border-primary" />

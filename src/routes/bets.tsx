@@ -82,7 +82,7 @@ function Bets() {
   const [tab, setTab] = useState<"open" | "done">("open");
   const shown = bets.filter((b) => (tab === "open" ? b.status === "open" : b.status !== "open"));
   return (
-    <div>
+    <div className="fg-content-page">
       <div className="flex items-center justify-between border-b px-4 py-3"><div className="flex items-center gap-2"><Ticket className="size-4" /><h1 className="font-display font-semibold">Mes paris</h1></div>
         <div className="flex rounded-md border p-0.5 text-xs">{(["open", "done"] as const).map((k) => <button key={k} onClick={() => setTab(k)} className={cn("rounded px-3 py-1", tab === k && "bg-foreground text-background")}>{k === "open" ? "En cours" : "Réglés"}</button>)}</div></div>
       <div className="pt-3"><CouponCode />{shown.length ? shown.map((b) => <BetCard key={b.id} b={b} />) : <div className="p-8 text-center text-sm text-muted-foreground">Aucun coupon ici. <Link to="/sports" className="text-primary">Parier maintenant</Link></div>}</div>

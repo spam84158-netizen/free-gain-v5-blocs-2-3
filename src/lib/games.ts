@@ -59,7 +59,7 @@ export const games: Game[] = [
   { slug: "galaxy-gain",       name: "Galaxy Gain",          kind: "crash",   variant: "rocket",  img: galaxyImg,          cat: "Crash",     rtp: 96, badge: "Nouveau",  tagline: "Fusée express, cash-out automatique.",           cashback: 70 },
 
   // ── Lion Jump (image lion → jeu avec lion) ──────────────────────────────────
-  { slug: "lion-jump",         name: "Lion Jump",            kind: "lion",                        img: lionImg,            cat: "Originals", rtp: 88, badge: "Exclusif", tagline: "Le lion saute les flaques — 85% chute !",        cashback: 80 },
+  { slug: "lion-jump",         name: "Lion Jump",            kind: "lion",                        img: lionImg,            cat: "Originals", rtp: 96, badge: "Exclusif", tagline: "Le lion saute les flaques — chaque flaque a sa chance.",        cashback: 80 },
 
   // ── Mines (images mines) ────────────────────────────────────────────────────
   { slug: "mines",             name: "Mines",                kind: "mines",                       img: mines,              cat: "Originals", rtp: 97, badge: "Top",      tagline: "Trouvez les gemmes, évitez les bombes.",        cashback: 50 },
@@ -67,9 +67,9 @@ export const games: Game[] = [
   { slug: "mines-or",          name: "Mines d'Or",           kind: "mines",                       img: minesOrImg,         cat: "Originals", rtp: 97,                    tagline: "Creusez pour l'or, évitez la dynamite.",        cashback: 70 },
 
   // ── Plinko (images plinko distinctes) ──────────────────────────────────────
-  { slug: "plinko",            name: "Plinko",               kind: "plinko",                      img: plinko,             cat: "Originals", rtp: 97,                    tagline: "La bille choisit votre multiplicateur.",        cashback: 50 },
-  { slug: "plinko-neon",       name: "Plinko Neon",          kind: "plinko",                      img: plinkoNeonImg,      cat: "Originals", rtp: 97,                    tagline: "Plinko lumineux, risque élevé.",                cashback: 60 },
-  { slug: "plinko-kente",      name: "Plinko Kente",         kind: "plinko",                      img: plinkoKenteImg,     cat: "Originals", rtp: 97,                    tagline: "Motifs kente, billes dorées.",                  cashback: 70 },
+  { slug: "plinko",            name: "Plinko",               kind: "plinko",                      img: plinko,             cat: "Originals", rtp: 96.4,                    tagline: "La bille choisit votre multiplicateur.",        cashback: 50 },
+  { slug: "plinko-neon",       name: "Plinko Neon",          kind: "plinko",                      img: plinkoNeonImg,      cat: "Originals", rtp: 96.4,                    tagline: "Plinko lumineux, risque élevé.",                cashback: 60 },
+  { slug: "plinko-kente",      name: "Plinko Kente",         kind: "plinko",                      img: plinkoKenteImg,     cat: "Originals", rtp: 96.4,                    tagline: "Motifs kente, billes dorées.",                  cashback: 70 },
 
   // ── Coin ───────────────────────────────────────────────────────────────────
   { slug: "coin",              name: "Free Coin",            kind: "coin",                        img: coin,               cat: "Originals", rtp: 97, badge: "Exclusif", tagline: "Pile ou face, série jusqu'à x1000.",            cashback: 50 },

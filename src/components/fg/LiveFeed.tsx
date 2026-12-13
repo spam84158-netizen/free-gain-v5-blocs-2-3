@@ -27,20 +27,23 @@ function makeEvent(id: number, recent: string[]): Ev {
 /** Live activity feed. */
 export function LiveFeed({ rows = 5 }: { rows?: number }) {
   const [evs, setEvs] = useState<Ev[]>([]);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => { setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   useEffect(() => {
     let n = 0;
     const seen: string[] = [];
     const next = () => { const e = makeEvent(n++, seen.slice(-25)); seen.push(e.who); return e; };
     setEvs(Array.from({ length: rows }, next));
+    if (!playing) return;
     let t: ReturnType<typeof setTimeout>;
     const loop = () => { setEvs((e) => [next(), ...e].slice(0, rows)); t = setTimeout(loop, r(1800, 5200)); };
     t = setTimeout(loop, 2000);
     return () => clearTimeout(t);
-  }, [rows]);
+  }, [rows, playing]);
   return (
     <div className="rounded-xl border bg-card">
-      <div className="flex items-center justify-between border-b px-3 py-2">
-        <span className="eyebrow">Activité en direct</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+        <span className="eyebrow">Activité simulée</span><button type="button" onClick={() => setPlaying((v) => !v)} className="min-h-11 rounded-lg border px-3 text-xs">{playing ? "Mettre l’activité en pause" : "Reprendre l’activité"}</button><span className="rounded-full border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Exemples fictifs</span>
       </div>
       {evs.map((e) => (
         <div key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-b px-3 py-1.5 text-xs last:border-0 animate-[feedin_.4s_ease-out]">

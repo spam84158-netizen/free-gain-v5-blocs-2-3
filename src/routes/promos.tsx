@@ -29,7 +29,7 @@ function Promos() {
   const [done, setDone] = useState<number[]>([]);
   const [daily, setDaily] = useState(false);
   return (
-    <div>
+    <div className="fg-content-page">
       <section className="flex items-center gap-3 border-b p-4">
         <CalendarCheck className="size-8 text-primary" strokeWidth={1.5} />
         <div className="flex-1"><div className="font-semibold">Bonus quotidien</div><div className="text-xs text-muted-foreground">Revenez chaque jour, la récompense augmente.</div></div>

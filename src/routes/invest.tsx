@@ -79,7 +79,7 @@ function Invest() {
   const active = items.filter((i) => daysSince(i.ends_at) < 0);
   const done = items.filter((i) => daysSince(i.ends_at) >= 0);
   return (
-    <div className="space-y-3 p-3 pb-8">
+    <div className="fg-content-page space-y-3 p-3 pb-8">
       <section className="bg-hero rounded-2xl border p-4 shadow-card">
         <div className="flex items-center gap-3"><span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><TrendingUp className="size-5" /></span>
           <div className="min-w-0"><div className="eyebrow">Section indépendante</div><h1 className="font-display text-xl font-bold">Investissement</h1></div></div>

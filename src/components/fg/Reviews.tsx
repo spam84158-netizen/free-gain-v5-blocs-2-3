@@ -40,9 +40,10 @@ export function Reviews() {
       {list.length === 0 && <div className="rounded-xl border bg-card px-3 py-3 text-center text-xs text-muted-foreground">Pas encore d'avis.</div>}
       {list.length > 0 && <div className="no-scrollbar flex items-start gap-1.5 overflow-x-auto pb-0.5">
         {list.slice(0, 24).map((r) => (
-          <article key={r.id} className="w-40 shrink-0 rounded-lg border bg-card px-2 py-1.5">
+          <article key={r.id} className="w-60 shrink-0 rounded-2xl border-2 bg-card p-4">
             <div className="flex items-center justify-between gap-1"><span className="truncate text-[11px] font-semibold">{r.author}</span><Stars n={r.rating} /></div>
-            <p className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-muted-foreground">{r.body}</p>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{r.body}</p>
+            {r.is_demo && <div className="mt-3 rounded-md border px-2 py-1 text-[11px] text-muted-foreground">Avis d'exemple (fictif)</div>}
           </article>
         ))}
       </div>}
@@ -54,11 +55,11 @@ export function Reviews() {
       {session && open && (
         <div className="rounded-xl border bg-card p-2.5">
           <div className="mb-1.5 flex items-center justify-between">
-            <div className="flex items-center gap-0.5">{[1, 2, 3, 4, 5].map((i) => <button key={i} aria-label={`${i} étoiles`} onClick={() => setRating(i)} className="p-0.5"><Star className={cn("size-4", i <= rating ? "fill-amber text-amber" : "text-muted-foreground/40")} /></button>)}</div>
+            <div className="flex items-center gap-0.5">{[1, 2, 3, 4, 5].map((i) => <button key={i} aria-label={`${i} étoiles`} onClick={() => setRating(i)} aria-pressed={rating === i} className="flex size-11 items-center justify-center rounded-lg border"><Star className={cn("size-4", i <= rating ? "fill-amber text-amber" : "text-muted-foreground/40")} /></button>)}</div>
             <button onClick={() => setOpen(false)} className="text-[11px] text-muted-foreground">Annuler</button>
           </div>
           <div className="flex items-end gap-2">
-            <textarea autoFocus rows={2} value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} placeholder="Votre avis…" className="min-h-0 flex-1 resize-none rounded-md border bg-background px-2 py-1.5 text-xs outline-hidden focus:border-primary" />
+            <textarea autoFocus rows={2} value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} placeholder="Votre avis…" aria-label="Votre avis" className="min-h-0 min-w-0 flex-1 resize-none rounded-md border bg-background px-2 py-1.5 text-xs outline-hidden focus:border-primary" />
             <button aria-label="Publier mon avis" disabled={body.trim().length < 3 || send.isPending} onClick={() => send.mutate()} className="press bg-grad-primary flex size-9 shrink-0 items-center justify-center rounded-lg disabled:opacity-40"><Send className="size-4" /></button>
           </div>
         </div>

@@ -1,19 +1,20 @@
 import { askTopUp } from "@/lib/store";
+import { useTimers } from "@/lib/use-timers";
 import { useContext, useRef, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
 import { fmtF } from "@/lib/format";
-import { sfx } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
 const ROWS = 10;
-const MULTS = [22, 5, 2, 1.4, 0.6, 0.4, 0.6, 1.4, 2, 5, 22];
+const MULTS = [22, 5, 2, 1.4, 0.6, 0.3, 0.6, 1.4, 2, 5, 22]; // chemin 50/50 à chaque rangée : retour de 96,4 %
 type Ball = { id: number; path: number[]; step: number };
 
 export function Plinko() {
   const { take, settle } = useBet();
+  const { later, snd } = useTimers();
   const th = themeFor(useContext(GameSlug));
   const [stake, setStake] = useState(200);
   const [balls, setBalls] = useState<Ball[]>([]);
@@ -26,7 +27,7 @@ export function Plinko() {
 
   const drop = () => {
     if (!take(stake, "Plinko")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
-    sfx("play");
+    snd("play");
     const path = [0];
     for (let r = 0; r < ROWS; r++) path.push(path[r]! + (Math.random() < 0.5 ? 0 : 1));
     const id = Date.now() + Math.random();
@@ -44,14 +45,14 @@ export function Plinko() {
         settle(w, "Plinko", stake);
         setHist((h) => [{ v: `x${m}`, win: m >= 1 }, ...h].slice(0, 12));
         setHit(slot);
-        if (m >= 2) sfx("win"); else if (m < 1) sfx("lose");
+        if (m >= 2) snd("win"); else if (m < 1) snd("lose");
         if (m >= 1) toast.success(`x${m} — ${fmtF(w)}`);
         else toast.error(`x${m} — Perdu`);
         setTimeout(() => {
           setBalls((b) => b.filter((x) => x.id !== id));
           setHit(null);
           dropping.current = false;
-          if (autoRef.current) setTimeout(() => { if (autoRef.current) drop(); }, 400);
+          if (autoRef.current) later(() => { if (autoRef.current) drop(); }, 400);
         }, 500);
       }
     }, 140);
