@@ -5,7 +5,8 @@ import { useState } from "react";
 import { ExternalLink, Star } from "lucide-react";
 import { matchById, marketsFor, leagueOf, type Match } from "@/lib/sports";
 import { useMatches } from "@/lib/use-matches";
-import { getMatchDetails } from "@/lib/match-details.functions";
+import { getMatchDetails, getMatchInfo } from "@/lib/match-details.functions";
+import { useStore } from "@/lib/store";
 import { Crest } from "@/components/fg/Crest";
 import { OddButton } from "@/components/fg/OddButton";
 import { cn } from "@/lib/utils";
@@ -43,20 +44,77 @@ function MatchPage() {
   const { list } = useMatches();
   const m = list.find((x) => x.id === id) ?? matchById(id);
 
-  if (!m) {
+  if (!m) return <ArchivedMatch id={id} loadingList={!list.length} />;
+
+  return <MatchView m={m} />;
+}
+
+/** Sélections du joueur sur cette rencontre, avec la cote enregistrée dans chaque coupon. */
+function MyPicks({ id }: { id: string }) {
+  const { bets } = useStore();
+  const picks = bets.flatMap((b) => b.selections.filter((s) => s.matchId === id).map((s) => ({ s, b })));
+  if (!picks.length) return null;
+  return (
+    <section className="ink-card overflow-hidden" aria-label="Vos paris sur ce match">
+      <h2 className="border-b-2 border-edge bg-cream px-4 py-3 font-display text-lg font-extrabold text-ink">Vos paris sur ce match</h2>
+      <ul className="divide-y-2 divide-edge/10">
+        {picks.map(({ s, b }) => (
+          <li key={`${b.id}-${s.id}`} className="flex items-center gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <div className="break-words text-xs text-muted-foreground">{s.market}</div>
+              <div className="break-words text-sm font-bold">{s.label}</div>
+              <div className="num mt-1 text-[11px] text-muted-foreground">Coupon {b.id}</div>
+            </div>
+            <span className="num shrink-0 rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-sm font-bold text-ink">{s.odd.toFixed(2)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Rencontre qui n'est plus dans la liste (terminée ou ancienne) : fiche réelle relue chez le fournisseur sportif. */
+function ArchivedMatch({ id, loadingList }: { id: string; loadingList: boolean }) {
+  const fetchInfo = useServerFn(getMatchInfo);
+  const ok = /^e\d{1,12}$/.test(id);
+  const q = useQuery({ queryKey: ["match-info", id], enabled: ok, queryFn: () => fetchInfo({ data: { id } }), staleTime: 60_000 });
+  const d = q.data;
+  if (!d) {
     return (
-      <div className="fg-content-page p-4">
+      <div className="fg-content-page space-y-5 p-4">
         <div className="fg-empty">
-          <strong>Chargement du match…</strong>
-          <Link to="/sports" className="mt-4 inline-flex underline">
-            Retour aux matchs
-          </Link>
+          <strong>{q.isLoading || loadingList ? "Chargement du match…" : "Match introuvable"}</strong>
+          {!q.isLoading && !loadingList && "Les informations de cette rencontre ne sont plus disponibles."}
+          <Link to="/sports" className="mt-4 inline-flex underline">Retour aux matchs</Link>
         </div>
+        <MyPicks id={id} />
       </div>
     );
   }
-
-  return <MatchView m={m} />;
+  const when = d.start ? new Date(d.start) : null;
+  return (
+    <div className="fg-content-page fg-stagger space-y-6 px-3 pb-10 pt-3 sm:px-5">
+      <header className="overflow-hidden rounded-[1.5rem] border-2 border-edge bg-ink text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
+        <div className="border-b-2 border-cream/20 p-3 text-center text-xs font-bold sm:text-sm">{d.league}</div>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-8 sm:gap-6 sm:px-6">
+          <MatchTeam team={d.home} />
+          <div className="text-center">
+            <div className="num whitespace-nowrap text-4xl font-black tracking-tighter sm:text-6xl">{d.score ? `${d.score[0]} : ${d.score[1]}` : when ? when.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "—"}</div>
+            <div className="mt-3 text-[10px] font-bold uppercase tracking-wide sm:text-xs">{d.status}</div>
+            {when && <div className="num mt-1 text-[11px] opacity-80">{when.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}</div>}
+          </div>
+          <MatchTeam team={d.away} />
+        </div>
+      </header>
+      <MyPicks id={id} />
+      {d.state === "post" && <p className="px-1 text-xs text-muted-foreground">Les marchés de cette rencontre sont fermés.</p>}
+      {d.url && (
+        <a href={d.url} target="_blank" rel="noopener noreferrer" className="ink-btn flex items-center justify-center gap-2 bg-cream px-4 text-sm text-ink">
+          <ExternalLink className="size-4" />Voir la rencontre sur ESPN
+        </a>
+      )}
+    </div>
+  );
 }
 
 function MatchHeader({
@@ -234,12 +292,17 @@ function MatchView({ m }: { m: Match }) {
 
       {tab === "odds" && (
         <>
-          {m.oddsFrom === "maison" && (
+          <MyPicks id={m.id} />
+          {(m.oddsFrom === "maison" || m.gen) && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span className="ink-chip bg-cream px-3 py-1 font-bold text-ink">
                 Cotes Free Gain
               </span>
-              <span className="num">Comprises entre 1,02 et 9</span>
+              <span className="num">
+                {m.gen
+                  ? `Comprises entre ${m.gen.min.toFixed(2)} et ${m.gen.max.toFixed(2)}`
+                  : "Comprises entre 1,02 et 9"}
+              </span>
             </div>
           )}
 

@@ -21,6 +21,7 @@ import { AccountScope } from "../components/fg/AccountScope";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
 import { InstallGate } from "../components/fg/InstallGate";
 import { UpdateNotifier } from "../components/fg/UpdateNotifier";
+import { RefClaim } from "../components/fg/RefClaim";
 import { Toaster } from "../components/ui/sonner";
 import { Festive } from "../components/fg/Festive";
 import { THEME_BOOT_SCRIPT } from "../lib/theme";
@@ -158,6 +159,7 @@ function RootComponent() {
           <LaunchScreen />
           <InstallGate />
           <UpdateNotifier />
+          <RefClaim />
         </AuthProvider>
         <Toaster position="top-center" />
       </StoreProvider>

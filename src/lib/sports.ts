@@ -1,4 +1,5 @@
 // Football display types and league metadata.
+import { marketDefs } from "./odds-engine";
 const crest = (id: number) => `https://media.api-sports.io/football/teams/${id}.png`;
 const league = (id: number) => `https://media.api-sports.io/football/leagues/${id}.png`;
 export const flag = (cc: string) => `https://flagcdn.com/w40/${cc}.png`;
@@ -29,18 +30,24 @@ export const leagues: League[] = [
 export type Match = {
   id: string; leagueId: string; home: Team; away: Team; time: string; live: boolean;
   minute?: number | undefined; score?: [number, number] | undefined; odds?: [number, number, number] | undefined; markets: number; day: "today" | "tomorrow" | "after";
+  /** Coup d'envoi (date ISO). */
+  start?: string | undefined;
   /** Set for real fixtures from leagues outside the built-in list. */
   league?: League | undefined;
   /** Identifiant ESPN de la compétition (sert à charger les stats du match). */
   espnLeague?: string | undefined;
   /** Lien public de la rencontre (suivi en direct sur ESPN). */
   url?: string | undefined;
-  /** "source" = cotes du fournisseur ; "maison" = cotes fixées par l'administrateur Free Gain. */
-  oddsFrom?: "source" | "maison" | undefined;
+  /** "source" = cotes du fournisseur ; "maison" = cotes fixées par l'administrateur ; "freegain" = cotes produites par le générateur Free Gain. */
+  oddsFrom?: "source" | "maison" | "freegain" | undefined;
+  /** Cotes générées côté serveur, marché par marché (null = option suspendue), avec la version des réglages et les limites appliquées. */
+  gen?: { v: number; min: number; max: number; mk: Record<string, (number | null)[]> } | undefined;
 };
 
 // Live fixtures are loaded exclusively from the server-side data provider.
-export type Selection = { id: string; matchId: string; label: string; market: string; odd: number; matchName: string };
+/** Fiche de la rencontre gardée dans le coupon au moment du pari (données du fournisseur sportif). */
+export type SelectionEvent = { home: string; away: string; homeLogo: string; awayLogo: string; league: string; start: string };
+export type Selection = { id: string; matchId: string; label: string; market: string; odd: number; matchName: string; ev?: SelectionEvent | undefined };
 /** odd = null : sélection suspendue (événement trop probable, la cote minimale donnerait un avantage au joueur). */
 export type Market = { key: string; name: string; group: string; cols: number; options: { label: string; odd: number | null }[] };
 
@@ -57,6 +64,11 @@ const pmf = (l: number, n = 10) => { const out = [Math.exp(-l)]; for (let k = 1;
 
 /** 1X2 vient du fournisseur ou de l'admin ; tous les autres marchés en sont dérivés. */
 export function marketsFor(m: Match): Market[] {
+  if (m.gen) {
+    const mk = m.gen.mk;
+    return marketDefs(m.home.name, m.away.name).filter((d) => mk[d.key])
+      .map((d) => ({ key: d.key, name: d.name, group: d.group, cols: d.cols, options: d.labels.map((label, i) => ({ label, odd: mk[d.key]?.[i] ?? null })) }));
+  }
   if (!validOdds(m.odds)) return [];
   const inv = m.odds.map((o) => 1 / o); const sum = inv[0]! + inv[1]! + inv[2]!;
   const [p1, px, p2] = inv.map((v) => v / sum) as [number, number, number];

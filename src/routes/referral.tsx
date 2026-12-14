@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, MessageSquare, Users, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
-import { useStore } from "@/lib/store";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { referralLink } from "@/lib/site";
 import { fmtF } from "@/lib/format";
 import { REFERRAL_REWARD } from "@/lib/rules";
 import { SectionHead } from "@/components/fg/SectionHead";
@@ -18,11 +20,15 @@ export const Route = createFileRoute("/referral")({
 });
 
 const icon = (slug: string, color: string) => `https://cdn.simpleicons.org/${slug}/${color}`;
-const friends = [
-  { n: "Aya K.", s: "Déposé", c: "text-gain" },
-  { n: "Yao B.", s: "Vérifié", c: "text-sky" },
-  { n: "Moussa T.", s: "Inscrit", c: "text-muted-foreground" },
-];
+type Friend = { name: string; at: string; status: string; reward: number; deposited: boolean; verified: boolean };
+type Dash = { code: string; friends: Friend[] };
+/** Étape réelle du filleul, lue en base : inscrit → déposé / vérifié → éligible (vérifié + dépôt) → récompensé. */
+const stepOf = (f: Friend) =>
+  f.status === "paid" ? { s: "Récompensé", c: "text-gain" }
+  : f.verified && f.deposited ? { s: "Éligible", c: "text-gain" }
+  : f.deposited ? { s: "A déposé", c: "text-sky" }
+  : f.verified ? { s: "Vérifié", c: "text-sky" }
+  : { s: "Inscrit", c: "text-muted-foreground" };
 
 function ReferralField({ label, value, onCopy }: { label: string; value: string; onCopy: () => void }) {
   return (
@@ -47,11 +53,17 @@ function ReferralField({ label, value, onCopy }: { label: string; value: string;
 }
 
 function Referral() {
-  const { user } = useStore();
-  const code = user?.code ?? "FOX-7A21";
-  const [origin, setOrigin] = useState("https://freegain.ci");
-  useEffect(() => setOrigin(window.location.origin), []);
-  const link = `${origin}/login?ref=${code}`;
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  const q = useQuery({
+    queryKey: ["referrals", uid],
+    enabled: !!uid,
+    queryFn: async (): Promise<Dash | null> => { const { data, error } = await db.rpc("my_referrals"); return error || !data ? null : (data as Dash); },
+    staleTime: 30_000,
+  });
+  const code = q.data?.code ?? "";
+  const friends = q.data?.friends ?? [];
+  const link = code ? referralLink(code) : "";
   const text = encodeURIComponent(`Rejoins-moi sur Free Gain avec mon code ${code} : ${link}`);
   const shares = [
     { name: "WhatsApp", href: `https://wa.me/?text=${text}`, img: icon("whatsapp", "25D366") },
@@ -93,12 +105,20 @@ function Referral() {
 
       <section aria-label="Votre invitation">
         <SectionHead eyebrow="À copier, à partager" title="Votre invitation" />
-        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-          <ReferralField label="Code" value={code} onCopy={() => copy(code)} />
-          <ReferralField label="Lien" value={link} onCopy={() => copy(link)} />
-        </div>
+        {code ? (
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+            <ReferralField label="Code" value={code} onCopy={() => copy(code)} />
+            <ReferralField label="Lien" value={link} onCopy={() => copy(link)} />
+          </div>
+        ) : (
+          <div className="fg-empty mt-2">
+            <strong>{q.isLoading ? "Chargement de votre code…" : "Code indisponible pour le moment"}</strong>
+            {!q.isLoading && "Votre code personnel s'affichera ici dès que le parrainage sera activé."}
+          </div>
+        )}
       </section>
 
+      {code && (
       <section aria-label="Partager votre invitation">
         <SectionHead eyebrow="Faites passer le message" title="Invitez votre équipe" />
         <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-6">
@@ -127,6 +147,7 @@ function Referral() {
           <MessageSquare className="size-5" />Envoyer par SMS<ArrowUpRight className="ml-auto size-5" />
         </a>
       </section>
+      )}
 
       <section
         className="overflow-hidden rounded-[24px] border-2 border-edge bg-ink text-cream"
@@ -134,11 +155,11 @@ function Referral() {
         aria-label="Statistiques de parrainage"
       >
         <div className="eyebrow px-5 pb-3 pt-5">Votre cercle grandit</div>
-        <div className="grid grid-cols-3">
-          {[["Filleuls", "3"], ["Validés", "1"], ["Gagné", fmtF(REFERRAL_REWARD)]].map(([label, value], i) => (
+        <div className="grid grid-cols-2 gap-y-2 sm:grid-cols-4">
+          {[["Inscrits", String(friends.length)], ["Ont déposé", String(friends.filter((f) => f.deposited).length)], ["Éligibles", String(friends.filter((f) => f.verified && f.deposited).length)], ["Reçu", fmtF(friends.filter((f) => f.status === "paid").reduce((a, f) => a + (f.reward || 0), 0))]].map(([label, value], i) => (
             <div key={label} className={`min-w-0 px-2 pb-5 pt-1 text-center ${i ? "border-l border-cream/25" : ""}`}>
               <div className="text-[10px] font-bold uppercase tracking-wider opacity-70">{label}</div>
-              <div className={`num mt-2 text-lg font-bold sm:text-2xl ${i === 2 ? "text-fg-yellow" : ""}`}>{value}</div>
+              <div className={`num mt-2 text-lg font-bold sm:text-2xl ${i === 3 ? "text-fg-yellow" : ""}`}>{value}</div>
             </div>
           ))}
         </div>
@@ -147,17 +168,18 @@ function Referral() {
       <section aria-label="Vos filleuls">
         <SectionHead eyebrow="Les amis ont répondu présent" title="Votre équipe" />
         <div className="ink-card mt-2 overflow-hidden">
-          {friends.map((friend, i) => (
-            <div key={friend.n} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-edge" : ""}`}>
+          {!friends.length && <div className="p-5 text-sm text-muted-foreground">Aucun filleul pour l'instant. Partagez votre lien : chaque ami inscrit apparaîtra ici.</div>}
+          {friends.map((friend, i) => { const st = stepOf(friend); return (
+            <div key={`${friend.at}-${i}`} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-edge" : ""}`}>
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream font-display font-extrabold text-ink">
-                {friend.n[0]}
+                {friend.name[0]}
               </span>
-              <span className="flex-1 text-sm font-bold">{friend.n}</span>
-              <span className={`rounded-full border-2 border-current px-2.5 py-1 text-[11px] font-bold ${friend.c}`}>
-                {friend.s}
+              <span className="min-w-0 flex-1 text-sm font-bold"><span className="block truncate">{friend.name}</span><span className="num block text-[11px] font-normal text-muted-foreground">{new Date(friend.at).toLocaleDateString("fr-FR")}</span></span>
+              <span className={`shrink-0 rounded-full border-2 border-current px-2.5 py-1 text-[11px] font-bold ${st.c}`}>
+                {st.s}
               </span>
             </div>
-          ))}
+          ); })}
         </div>
       </section>
     </div>

@@ -64,3 +64,34 @@ export const getMatchDetails = createServerFn({ method: "POST" })
     }));
     return { stats, form: { home: formOf("home"), away: formOf("away") }, h2h, events };
   });
+
+export type MatchInfo = {
+  home: { name: string; logo: string }; away: { name: string; logo: string };
+  league: string; start: string; state: "pre" | "in" | "post"; status: string; score: [string, string] | null; url: string;
+};
+/** Fiche d'une rencontre par son identifiant, même terminée (pour ouvrir un match depuis un ancien coupon). null si la source ne la connaît pas. */
+export const getMatchInfo = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ id: z.string().regex(/^e\d{1,12}$/) }).parse(d))
+  .handler(async ({ data }): Promise<MatchInfo | null> => {
+    try {
+      const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${data.id.slice(1)}`, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" } });
+      if (!r.ok) return null;
+      const j: any = await r.json();
+      const c = j?.header?.competitions?.[0];
+      const team = (side: string) => {
+        const t = (c?.competitors ?? []).find((x: any) => x.homeAway === side);
+        return t ? { name: String(t.team?.shortDisplayName ?? t.team?.displayName ?? ""), logo: String(t.team?.logos?.[0]?.href ?? t.team?.logo ?? ""), score: t.score } : null;
+      };
+      const h = team("home"), a = team("away");
+      if (!c || !h || !a || !h.name || !a.name) return null;
+      const st = c.status?.type ?? {};
+      const state = st.state === "in" || st.state === "post" ? st.state : "pre";
+      return {
+        home: { name: h.name, logo: h.logo }, away: { name: a.name, logo: a.logo },
+        league: String(j.header?.league?.name ?? "Football"), start: String(c.date ?? ""), state,
+        status: state === "post" ? "Terminé" : state === "in" ? `En direct · ${String(st.shortDetail ?? st.detail ?? "")}` : "À venir",
+        score: state === "pre" || h.score === undefined || a.score === undefined ? null : [String(h.score), String(a.score)],
+        url: String((j.header?.links ?? []).find((l: any) => (l.rel ?? []).includes("summary"))?.href ?? ""),
+      };
+    } catch { return null; }
+  });

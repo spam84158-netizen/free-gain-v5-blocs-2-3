@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Ticket, Search } from "lucide-react";
+import { Ticket, Search, ChevronRight } from "lucide-react";
+import { Crest } from "@/components/fg/Crest";
 import type { Selection } from "@/lib/sports";
 import { useStore, type Bet } from "@/lib/store";
 import { fmtF } from "@/lib/format";
@@ -54,19 +55,33 @@ function BetCard({ b }: { b: Bet }) {
 
         <ul className="my-4 divide-y-2 divide-edge/10 border-y-2 border-edge/10">
           {b.selections.map((s, i) => (
-            <li key={s.id} className="flex items-start gap-3 py-3">
-              <span className="num flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream text-[11px] font-bold">
-                {i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="break-words text-sm font-bold">{s.label}</div>
-                <div className="mt-0.5 break-words text-xs text-muted-foreground">
-                  {s.matchName}
+            <li key={s.id}>
+              <Link to="/match/$id" params={{ id: s.matchId }} className="press flex items-start gap-3 py-3" aria-label={`Ouvrir le match ${s.matchName}`}>
+                <span className="num flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream text-[11px] font-bold text-ink">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  {s.ev ? (
+                    <>
+                      <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {s.ev.league}{s.ev.start ? ` · ${new Date(s.ev.start).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}
+                      </div>
+                      {([[s.ev.home, s.ev.homeLogo], [s.ev.away, s.ev.awayLogo]] as const).map(([n, logo]) => (
+                        <div key={n} className="mt-1 flex items-center gap-2"><Crest src={logo} alt={n} size={18} /><span className="min-w-0 truncate text-sm font-bold">{n}</span></div>
+                      ))}
+                    </>
+                  ) : (
+                    <div className="break-words text-sm font-bold">{s.matchName}</div>
+                  )}
+                  <div className="mt-1 break-words text-xs text-muted-foreground">
+                    {s.market} : <span className="font-bold text-foreground">{s.label}</span>
+                  </div>
                 </div>
-              </div>
-              <span className="num rounded-full bg-muted px-2.5 py-1 text-xs font-bold">
-                {s.odd.toFixed(2)}
-              </span>
+                <span className="num shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold">
+                  {s.odd.toFixed(2)}
+                </span>
+                <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
+              </Link>
             </li>
           ))}
         </ul>

@@ -1,3 +1,4 @@
+import { shouldInviteInstall } from "@/lib/install";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { KycForm } from "@/components/fg/KycForm";
@@ -198,8 +199,8 @@ function Wallet() {
   });
 
   const open = (m: "dep" | "wd") => {
-    const isApp = typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true);
-    if (!isApp) {
+    // Installation proposée une fois ; après « Continuer sur le site », l'opération se fait normalement.
+    if (shouldInviteInstall()) {
       window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: m } }));
       return;
     }

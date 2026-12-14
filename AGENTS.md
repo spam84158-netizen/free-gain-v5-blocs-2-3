@@ -41,3 +41,13 @@ use the editor.
 - Seasonal decor comes from src/components/fg/Festive.tsx and is date-gated by `isFestiveSeason`. Why: it must disappear by itself after the holidays.
 - Game sounds go through src/lib/sfx.ts (`sfx`, `startFlyLoop`); never create an AudioContext elsewhere. Why: it owns the mobile unlock-on-first-touch and resume logic.
 - This project imports an app whose backend is the owner's existing Supabase; do not enable Lovable Cloud, add migrations or change business/financial rules unless the user asks. Why: explicit owner constraint.
+
+## Football odds
+- Sports data and odds are separate: `src/lib/fixtures.server.ts` only reads real fixtures (provider prices stay in `provider`, server-only); `src/lib/odds-engine.ts` (pure, tested) is the only place odds are computed. Why: provider odds must never reach the client while the generator is on.
+- Odds settings live in the `odds_engine` row of `app_settings`, written only through the `admin_set_odds_engine` RPC. Why: it versions every save for traceability.
+- Coupons are placed through `placeBetFn` (src/lib/bets.functions.ts), which recomputes each odd server-side before calling `place_bet`; never call the `place_bet` RPC from the client. Why: the displayed odd must equal the stored one.
+- Schema changes ship as a numbered file in `sql/pending/` (already-run scripts live in `sql/executed/`, never re-run; order in `sql/README.md`) that the owner runs in their Supabase, plus a `CHANGES-v<n>.md`; bump `APP_VERSION`, `public/version.json` and `public/sw.js` together. Why: the owner deploys from a ZIP.
+
+## Referral and install
+- Referral links always use `SITE_URL` from `src/lib/site.ts`; the code comes from the `my_referrals` RPC and attribution from `claim_referral`. Why: codes must be unique per account and recorded server-side, never a client fallback.
+- Gate deposit/withdraw entry with `shouldInviteInstall()` from `src/lib/install.ts`, never a raw standalone check. Why: installing the app is optional.

@@ -27,6 +27,8 @@ export function useMatches() {
   return useMemo(() => ({
     real: base.real,
     list: base.list.map((m): Match => {
+      // Cotes du générateur Free Gain : déjà calculées par le serveur, rien ne les remplace ici.
+      if (m.gen) return m;
       const mo = manual[m.id];
       if (validOdds(mo)) return { ...m, odds: mo.map(capOdd) as [number, number, number], oddsFrom: "maison", markets: 16 };
       if (m.odds) return { ...m, odds: m.odds.map(capOdd) as [number, number, number] };

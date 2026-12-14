@@ -3,7 +3,7 @@ import { Download, Share, MoreVertical, PlusSquare, Smartphone, CheckCircle2, Ar
 import fox from "@/assets/hero-fox.webp";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
-const SKIP = "freegain:install-skip";
+import { INSTALL_SKIP as SKIP, installSkipped, skipInstall } from "@/lib/install";
 const LATER = "freegain:install-later";
 
 // Chrome peut envoyer l'événement avant que l'écran soit monté : on le garde dès le chargement du fichier.
@@ -40,7 +40,7 @@ export function InstallGate() {
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
     const framed = window.self !== window.top;
-    if (standalone || framed || sessionStorage.getItem(SKIP)) return;
+    if (standalone || framed || installSkipped()) return;
     const ua = navigator.userAgent;
     const k: Kind = /iphone|ipad|ipod/i.test(ua) ? "ios" : /android/i.test(ua) ? "android" : "desktop";
     setKind(k);
@@ -54,7 +54,8 @@ export function InstallGate() {
     const onRequire = () => setShow(true);
     window.addEventListener("fg:require-install", onRequire);
     const t1 = setTimeout(() => setWaited(true), 3500);
-    const t2 = setTimeout(() => setCanSkip(true), k === "desktop" ? 0 : 25000);
+    // Installation facultative : « Continuer sur le site » est proposé tout de suite.
+    const t2 = setTimeout(() => setCanSkip(true), 0);
     // Proposition d'installation visible dès l'arrivée (Android et iPhone), sans attendre un clic sur Déposer.
     let later = 0;
     try { later = Number(localStorage.getItem(LATER) ?? 0); } catch { /* ignore */ }
@@ -166,7 +167,7 @@ export function InstallGate() {
         </div>
 
         {!done && <button onClick={() => { later(); setShow(false); }} className="ink-btn mt-5 w-full bg-cream px-4 text-xs text-ink">Plus tard</button>}
-        {canSkip && !done && <button onClick={() => { sessionStorage.setItem(SKIP, "1"); setShow(false); }} className="ink-btn mt-4 h-auto min-h-12 w-full whitespace-normal bg-cream px-4 py-3 text-center text-xs text-ink">Mon téléphone ne propose pas l'installation</button>}
+        {canSkip && !done && <button onClick={() => { skipInstall(); setShow(false); }} className="ink-btn mt-4 h-auto min-h-12 w-full whitespace-normal bg-cream px-4 py-3 text-center text-xs text-ink">Continuer sur le site sans installer</button>}
       </div>
 
       {kind === "ios" && !inApp && !done && (

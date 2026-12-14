@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { db } from "./db";
 import { DEFAULT_FEES, type FeesConfig } from "./rules";
+import { DEFAULT_ODDS_CONFIG, normalizeConfig, type OddsConfig } from "./odds-engine";
 
 export type Settings = {
   games: Record<string, { enabled?: boolean; bonus?: boolean; difficulty?: "easy" | "normal" | "hard"; rtp?: number }>;
@@ -15,6 +16,8 @@ export type Settings = {
   match_odds: Record<string, [number, number, number]>;
   /** Cotes 1X2 appliquées aux matchs sans aucune cote (désactivé tant que non renseigné). */
   default_odds: { enabled: boolean; odds: [number, number, number] };
+  /** Générateur de cotes Free Gain (football) : réglages centralisés, appliqués par le serveur à tous les matchs. */
+  odds_engine: OddsConfig;
 };
 export type NetworkId = "wave" | "orange" | "mtn" | "moov" | "celpaid";
 export const NETWORKS: { id: NetworkId; name: string }[] = [
@@ -31,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fees: DEFAULT_FEES,
   match_odds: {},
   default_odds: { enabled: false, odds: [2.4, 3.1, 2.9] },
+  odds_engine: DEFAULT_ODDS_CONFIG,
 };
 export const settingsQuery = {
   queryKey: ["settings"],
@@ -40,6 +44,7 @@ export const settingsQuery = {
     const out = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
     for (const r of data as { key: string; value: unknown }[]) out[r.key] = { ...(out[r.key] as object), ...(r.value as object) };
     const f = out["fees"] as FeesConfig; out["fees"] = { deposit: { ...DEFAULT_FEES.deposit, ...f.deposit }, withdraw: { ...DEFAULT_FEES.withdraw, ...f.withdraw } };
+    out["odds_engine"] = normalizeConfig(out["odds_engine"]);
     return out as Settings;
   },
   staleTime: 60_000,

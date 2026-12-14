@@ -1,3 +1,4 @@
+import { shouldInviteInstall } from "@/lib/install";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -120,8 +121,7 @@ function Invest() {
         </div>
       ) : <>
         <button onClick={() => {
-          const isApp = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
-          if (!isApp) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
+          if (shouldInviteInstall()) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
           setFlow(true);
         }} className="ink-btn !h-auto min-h-14 w-full gap-2 bg-fg-yellow px-5 py-3 text-ink">
           <ArrowDownLeft className="size-5" />Déposer directement en investissement

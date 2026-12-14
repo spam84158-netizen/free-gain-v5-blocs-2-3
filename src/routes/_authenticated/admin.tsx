@@ -14,6 +14,7 @@ import { capOdd, MAX_ODD, MIN_ODD } from "@/lib/sports";
 import { useMatches } from "@/lib/use-matches";
 import { DEFAULT_SETTINGS, NETWORKS, settingsQuery, type NetworkId, type Settings } from "@/lib/settings";
 import { PayLogo } from "@/components/fg/PayLogo";
+import { OddsEngineAdmin } from "@/components/fg/OddsEngineAdmin";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administration — Free Gain" }, { name: "robots", content: "noindex" }] }),
@@ -1077,7 +1078,13 @@ function OddsAdmin() {
   const valid = (a: [string, string, string]) => a.every((v) => parse(v) >= MIN_ODD && parse(v) <= MAX_ODD);
   const shown = list.filter((m) => `${m.home.name} ${m.away.name}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 40);
   const setManual = (next: typeof manual) => save.mutate({ key: "match_odds", value: next });
+  // Générateur actif : les cotes saisies à la main et les cotes par défaut ne sont plus utilisées.
+  if (s.odds_engine.enabled) return <>
+    <OddsEngineAdmin />
+    <p className="px-1 text-[11px] text-muted-foreground">Les cotes saisies match par match et les cotes par défaut sont en pause tant que la génération personnalisée est active.</p>
+  </>;
   return <>
+    <OddsEngineAdmin />
     <Card className="space-y-2">
       <div className="text-sm font-semibold">Cotes par défaut (matchs sans cotes)</div>
       <p className="text-[11px] text-muted-foreground">Appliquées seulement aux matchs que la source ne cote pas. Attention : des cotes fixes identiques pour tous les matchs peuvent être exploitées par les joueurs (ex. toujours parier sur le favori). Laissez désactivé si vous n'êtes pas sûr.</p>

@@ -1,3 +1,4 @@
+import { shouldInviteInstall } from "@/lib/install";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, MessageCircle, ArrowUpRight, ArrowLeft, Wallet, ScrollText, Gift, Percent, Users, TrendingUp, HelpCircle, Crown } from "lucide-react";
@@ -46,8 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { session, profile, isAdmin } = useAuth();
   const bare = !session || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/privacy-policy") || path.startsWith("/reset-password");
   const handleWalletGate = (e: React.MouseEvent, tab: "dep" | "wd") => {
-    const isApp = typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true);
-    if (!isApp) {
+    if (shouldInviteInstall()) {
       e.preventDefault();
       window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: tab } }));
     }

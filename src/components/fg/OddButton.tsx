@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 
 export function OddButton({ sel, label, compact }: { sel: Selection; label?: string; compact?: boolean }) {
   const { slip, toggleSel } = useStore();
-  const locked = !(sel.odd >= 1.02);
+  const locked = !(sel.odd > 1);
   const active = slip.some((s) => s.id === sel.id);
   return (
     <button

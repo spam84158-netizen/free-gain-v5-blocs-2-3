@@ -3,6 +3,7 @@ import { applyTheme, normalizeTheme, DEFAULT_THEME, THEME_KEY, type ThemeId } fr
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Selection } from "./sports";
+import { placeBetFn, type PlaceBetResult } from "./bets.functions";
 import { db } from "./db";
 import { BATTERY_DRAIN, BATTERY_RECHARGE_MIN, rechargeFreeRounds, rechargeSpins } from "./rules";
 import { cleanCreditLabel } from "./labels";
@@ -348,17 +349,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Le serveur doit avoir le solde à jour avant de vérifier.
       if (timerRef.current) clearTimeout(timerRef.current);
       await flush();
-      const { data, error } = await db.rpc("place_bet", { _id: bet.id, _kind: type, _selections: sels, _stake: stake, _odd: Math.round(odd * 100) / 100 });
-      if (error) {
+      // Le serveur recalcule chaque cote avant d'enregistrer le coupon (générateur Free Gain).
+      let res: PlaceBetResult;
+      try { res = await placeBetFn({ data: { id: bet.id, kind: type, stake, selections: sels } }); }
+      catch (e) { return /unauthorized/i.test(String(e)) ? "Session expirée : reconnectez-vous puis réessayez." : "Pari non enregistré : vérifiez votre connexion puis réessayez."; }
+      if (!res.ok && res.code === "changed") {
+        const ups = res.updates;
+        const closed = ups.filter((u) => u.odd === null).map((u) => u.id);
+        update((x) => ({ ...x, slip: x.slip.filter((y) => !closed.includes(y.id)).map((y) => { const u = ups.find((z) => z.id === y.id); return u && u.odd !== null ? { ...y, odd: u.odd } : y; }) }));
+        return closed.length ? "Une sélection n'est plus disponible : elle a été retirée du coupon. Vérifiez puis validez de nouveau." : "Les cotes ont changé : le coupon a été mis à jour. Vérifiez puis validez de nouveau.";
+      }
+      if (!res.ok && res.code === "unavailable") return res.message;
+      if (!res.ok) {
+        const error = { message: res.message };
         if (/no deposit/i.test(error.message)) return "Faites d'abord un dépôt pour pouvoir parier.";
         if (/insufficient/i.test(error.message)) return "Solde insuffisant : faites d'abord un dépôt.";
         if (/conflict/i.test(error.message)) { await resync(); return "Votre compte vient d'être mis à jour : réessayez le pari."; }
         if (/not signed in|forbidden/i.test(error.message)) return "Session expirée : reconnectez-vous puis réessayez.";
-        if (/bad odd/i.test(error.message)) return "Une cote a changé ou n'est plus valable (1,02 à 9). Videz le ticket puis réessayez.";
+        if (/bad odd/i.test(error.message)) return "Une cote a changé ou n'est plus valable. Videz le ticket puis réessayez.";
         if (/min stake/i.test(error.message)) return "Mise minimale 100 F.";
         if (/bad coupon/i.test(error.message)) return "Coupon vide ou invalide : choisissez au moins une sélection.";
         return `Pari refusé : ${error.message}`;
       }
+      const data = res.version;
+      bet.selections = res.selections; bet.odd = res.selections.reduce((a, b) => a * b.odd, 1);
       // Le serveur a déjà débité la mise : on aligne le téléphone sur la même version.
       verRef.current = Number(data);
       update((x) => ({ ...x, balance: x.balance - stake, wagered: x.wagered + stake, bets: [bet, ...x.bets], txs: [mkTx("bet", `Pari ${bet.id}`, -stake), ...x.txs] }));
