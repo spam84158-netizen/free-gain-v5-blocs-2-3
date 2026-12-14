@@ -1,13 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { User, Wallet, Gift, Users, Shield, Moon, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown } from "lucide-react";
+import { User, Wallet, Gift, Users, Shield, Moon, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown, TrendingUp } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { fmtF } from "@/lib/format";
 import { TelegramCard } from "@/components/fg/TelegramCard";
-import { TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/profile")({
@@ -20,48 +19,152 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 
+type AccountLink = "/admin" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/terms" | "/privacy-policy";
+
+function AccountRow({
+  icon: Icon,
+  label,
+  right,
+  to,
+  onClick,
+  danger,
+  tone = "bg-fg-yellow",
+  numeric,
+}: {
+  icon: typeof User;
+  label: string;
+  right?: string;
+  to?: AccountLink;
+  onClick?: () => void;
+  danger?: boolean;
+  tone?: string;
+  numeric?: boolean;
+}) {
+  const content = (
+    <>
+      <span className={cn(
+        "flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink text-ink",
+        danger ? "bg-cream" : tone,
+      )}>
+        <Icon className="size-5" strokeWidth={2} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-sm font-bold leading-snug">{label}</span>
+        {right && (
+          <span className={cn("mt-0.5 block text-xs text-muted-foreground", numeric && "num")}>
+            {right}
+          </span>
+        )}
+      </span>
+      <ChevronRight className="size-5 shrink-0" />
+    </>
+  );
+  const className = cn(
+    "ink-card press flex min-h-20 w-full items-center gap-3 p-3.5 text-left",
+    danger && "!bg-fg-red !text-cream",
+  );
+  return to
+    ? <Link to={to} className={className}>{content}</Link>
+    : <button type="button" onClick={onClick} className={className}>{content}</button>;
+}
+
 function Profile() {
   const { bets, theme, set, balance } = useStore();
   const { session, profile, isAdmin, kyc } = useAuth();
   const qc = useQueryClient();
-  const signOut = async () => { await qc.cancelQueries(); qc.clear(); try { ["fg-user-phone", "fg-phone-confirmed", "fg-pending-phone"].forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } await supabase.auth.signOut(); nav({ to: "/login", replace: true }); };
-  const kycLabel = { none: "À faire", pending: "En cours d'examen", approved: "Vérifiée", rejected: "Refusée, à refaire" }[kyc];
-  const name = profile?.display_name ?? "Joueur";
   const nav = useNavigate();
-  const Row = ({ icon: I, label, right, to, onClick, danger }: { icon: typeof User; label: string; right?: string; to?: "/admin" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/terms" | "/privacy-policy"; onClick?: () => void; danger?: boolean }) => {
-    const inner = <><I className="size-4" strokeWidth={1.5} /><span className="flex-1">{label}</span>{right && <span className="text-xs text-muted-foreground">{right}</span>}{!danger && <ChevronRight className="size-4 text-muted-foreground" />}</>;
-    const cls = cn("flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm hover:bg-accent/40", danger && "text-loss");
-    return to ? <Link to={to} className={cls}>{inner}</Link> : <button onClick={onClick} className={cls}>{inner}</button>;
+  const signOut = async () => {
+    await qc.cancelQueries();
+    qc.clear();
+    try {
+      ["fg-user-phone", "fg-phone-confirmed", "fg-pending-phone"].forEach((k) => localStorage.removeItem(k));
+    } catch { /* ignore */ }
+    await supabase.auth.signOut();
+    nav({ to: "/login", replace: true });
   };
+  const kycLabel = {
+    none: "À faire",
+    pending: "En cours d'examen",
+    approved: "Vérifiée",
+    rejected: "Refusée, à refaire",
+  }[kyc];
+  const name = profile?.display_name ?? "Joueur";
+
   return (
-    <div className="fg-content-page">
-      <section className="flex items-center gap-3 border-b p-4">
-        <span className="flex size-12 items-center justify-center rounded-full bg-flame font-display text-lg font-bold text-primary-foreground">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-12 rounded-full object-cover" /> : name[0]}</span>
-        <div className="min-w-0 flex-1"><div className="truncate font-semibold">{session ? name : "Non connecté"}</div><div className="truncate text-xs text-muted-foreground">{session ? profile?.email : <Link to="/login" className="text-primary underline">Se connecter avec Google ou GitHub</Link>}</div></div>
-        <span className="rounded-full border border-amber/40 bg-amber/10 px-2 py-0.5 text-[10px] font-semibold text-amber">Niveau Bronze</span>
+    <div className="fg-content-page fg-stagger space-y-7 px-4 pb-10 pt-4">
+      <section
+        className="rounded-[28px] border-2 border-ink bg-ink p-5 text-cream"
+        style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
+        aria-labelledby="account-title"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="eyebrow">Votre espace personnel</span>
+          <span className="flex items-center gap-1.5 rounded-full border-2 border-ink bg-fg-yellow px-3 py-1 text-[10px] font-bold text-ink">
+            <Crown className="size-3.5" />Niveau Bronze
+          </span>
+        </div>
+        <div className="mt-5 flex items-center gap-4">
+          <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-ink bg-fg-yellow font-display text-3xl font-extrabold text-ink">
+            {profile?.avatar_url
+              ? <img src={profile.avatar_url} alt="" className="size-full object-cover" />
+              : name[0]}
+          </span>
+          <div className="min-w-0">
+            <h1 id="account-title" className="truncate font-display font-extrabold">
+              {session ? name : "Non connecté"}
+            </h1>
+            <div className="mt-1 break-words text-sm">
+              {session
+                ? <span className="opacity-75">{profile?.email}</span>
+                : <Link to="/login" className="underline underline-offset-4">Se connecter avec Google ou GitHub</Link>}
+            </div>
+          </div>
+        </div>
       </section>
 
-      <div className="m-3 overflow-hidden rounded-lg border bg-card">
-        <div className="eyebrow px-4 pb-1 pt-3">Compte</div>
-        <Row icon={Ticket} label="Mes paris" right={`${bets.filter((b) => b.status === "open").length} en cours`} to="/bets" />
-        <Row icon={Wallet} label="Portefeuille" right={fmtF(balance)} to="/wallet" />
-        <Row icon={TrendingUp} label="Investissement" right="500 F – 500 000 F" to="/invest" />
-        <Row icon={Gift} label="Gains du jour : roue & quiz" to="/daily" />
-        <Row icon={ShieldCheck} label="Vérification d'identité" right={kycLabel} to="/wallet" />
-        {isAdmin && <Row icon={Crown} label="Panneau administrateur" right="Privé" to="/admin" />}
-        <Row icon={Gift} label="Promotions & missions" to="/promos" />
-        <Row icon={Users} label="Parrainage" to="/referral" />
-        <div className="eyebrow border-t px-4 pb-1 pt-3">Préférences</div>
-        <Row icon={Moon} label="Thème" right={theme === "dark" ? "Sombre" : "Clair"} onClick={() => set({ theme: theme === "dark" ? "light" : "dark" })} />
-        <Row icon={Shield} label="Jeu responsable" right="Limites, pause" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
-        <Row icon={LifeBuoy} label="FAQ" to="/faq" />
-        <Row icon={Shield} label="Conditions d'utilisation" to="/terms" />
-        <Row icon={Shield} label="Politique de confidentialité" to="/privacy-policy" />
-        <Row icon={LifeBuoy} label="Assistance" onClick={() => toast("Utilisez le bouton assistant en bas à droite")} />
-        <div className="border-t">{session ? <Row icon={LogOut} label="Se déconnecter" danger onClick={signOut} /> : <Row icon={LogIn} label="Se connecter" onClick={() => nav({ to: "/login" })} />}</div>
-      </div>
-      <div className="mx-3 mb-3"><div className="eyebrow mb-1.5 px-1">Communauté</div><TelegramCard /></div>
-      <p className="px-4 pb-6 text-center text-[11px] text-muted-foreground">18+ · Jouer comporte des risques.</p>
+      <section aria-labelledby="account-menu">
+        <div className="mb-3">
+          <div className="eyebrow">Tout à portée de main</div>
+          <h2 id="account-menu" className="font-display text-xl font-extrabold">Mon compte</h2>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AccountRow icon={Ticket} label="Mes paris" right={`${bets.filter((b) => b.status === "open").length} en cours`} to="/bets" />
+          <AccountRow icon={Wallet} label="Portefeuille" right={fmtF(balance)} numeric to="/wallet" />
+          <AccountRow icon={TrendingUp} label="Investissement" right="500 F – 500 000 F" numeric tone="bg-fg-green" to="/invest" />
+          <AccountRow icon={Gift} label="Gains du jour : roue & quiz" tone="bg-fg-green" to="/daily" />
+          <AccountRow icon={ShieldCheck} label="Vérification d'identité" right={kycLabel} tone="bg-cream" to="/wallet" />
+          {isAdmin && <AccountRow icon={Crown} label="Panneau administrateur" right="Privé" to="/admin" />}
+          <AccountRow icon={Gift} label="Promotions & missions" to="/promos" />
+          <AccountRow icon={Users} label="Parrainage" to="/referral" />
+        </div>
+      </section>
+
+      <section aria-labelledby="preferences-menu">
+        <div className="mb-3">
+          <div className="eyebrow">À votre façon</div>
+          <h2 id="preferences-menu" className="font-display text-xl font-extrabold">Préférences & aide</h2>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AccountRow icon={Moon} label="Thème" right={theme === "dark" ? "Sombre" : "Clair"} tone="bg-fg-pink" onClick={() => set({ theme: theme === "dark" ? "light" : "dark" })} />
+          <AccountRow icon={Shield} label="Jeu responsable" right="Limites, pause" tone="bg-cream" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
+          <AccountRow icon={LifeBuoy} label="FAQ" tone="bg-cream" to="/faq" />
+          <AccountRow icon={Shield} label="Conditions d'utilisation" tone="bg-cream" to="/terms" />
+          <AccountRow icon={Shield} label="Politique de confidentialité" tone="bg-cream" to="/privacy-policy" />
+          <AccountRow icon={LifeBuoy} label="Assistance" tone="bg-fg-pink" onClick={() => toast("Utilisez le bouton assistant en bas à droite")} />
+        </div>
+      </section>
+
+      <section aria-label="Session">
+        {session
+          ? <AccountRow icon={LogOut} label="Se déconnecter" danger onClick={signOut} />
+          : <AccountRow icon={LogIn} label="Se connecter" onClick={() => nav({ to: "/login" })} />}
+      </section>
+
+      <section aria-label="Communauté">
+        <div className="eyebrow mb-3">On reste ensemble · Communauté</div>
+        <TelegramCard />
+      </section>
+      <p className="text-center text-xs text-muted-foreground">18+ · Jouer comporte des risques.</p>
     </div>
   );
 }

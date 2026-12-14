@@ -127,46 +127,46 @@ function Login() {
   };
 
   const Header = (
-    <header className="glass grid grid-cols-[auto_1fr_auto] border-b">
-      <Link to="/" className="flex items-center border-r px-4 py-4"><Logo size={34} /></Link>
+    <header className="grid grid-cols-[auto_1fr_auto] border-b-2 border-ink bg-cream text-ink">
+      <Link to="/" className="flex min-h-14 items-center border-r-2 border-ink px-4 py-4"><Logo size={34} /></Link>
       <span className="flex items-center justify-center gap-1.5 text-sm"><Globe className="size-4" />Français</span>
-      <button onClick={() => toast("Assistance : utilisez le bouton assistant dans l'application")} className="border-l px-4 text-sm">Assistance</button>
+      <button onClick={() => toast("Assistance : utilisez le bouton assistant dans l'application")} className="min-h-14 border-l-2 border-ink px-4 text-sm font-bold">Assistance</button>
     </header>
   );
 
   if (gateStep !== "auth") {
     return (
-      <div className="fg-login">
+      <div className="fg-login bg-cream pb-10 text-ink">
         {Header}
 
-        <section className="fg-login-banner">
-          <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last" />
+        <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
+          <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last !h-20 !w-20 sm:!h-28 sm:!w-28" />
           <div className="min-w-0 flex-1">
             <div className="eyebrow">Bienvenue</div>
             <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">
-              {gateStep === "phone" ? <>Entrez votre <span className="text-grad">numéro.</span></> : <>Validation du <span className="text-grad">code.</span></>}
+              {gateStep === "phone" ? <>Entrez votre <span className="text-ink underline decoration-2 underline-offset-4">numéro.</span></> : <>Validation du <span className="text-ink underline decoration-2 underline-offset-4">code.</span></>}
             </h1>
             <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
               {["Accès direct", "Paiements mobiles", "Free Gain"].map((t) => (
-                <span key={t} className="rounded-full border bg-card px-2 py-1">{t}</span>
+                <span key={t} className="ink-chip bg-cream px-2.5 py-1">{t}</span>
               ))}
             </div>
           </div>
         </section>
 
-        <div className="fg-login-form space-y-5 p-5">
+        <div className="fg-login-form ink-card !mx-4 space-y-6 p-5 sm:!mx-auto sm:p-8">
           {gateStep === "phone" ? (
             <>
               <div>
-                <h2 className="text-lg font-semibold">Numéro de téléphone</h2>
+                <h2 className="font-display text-xl font-extrabold tracking-tight">Numéro de téléphone</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Saisissez votre numéro pour accéder à votre solde et à vos paris.</p>
               </div>
-              <form onSubmit={continueFromPhone} className="space-y-3">
+              <form onSubmit={continueFromPhone} className="space-y-5">
                 <label className="block">
                   <span className="mb-1.5 block text-xs text-muted-foreground">Numéro mobile (Wave / MTN / Moov / Orange)</span>
-                  <div className="flex h-12 items-center gap-2 rounded-xl border bg-card px-3 focus-within:border-primary">
+                  <div className="ink-card flex min-h-14 items-center gap-3 px-4 focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-4">
                     <Phone className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="border-r pr-2 text-sm font-semibold">+225</span>
+                    <span className="num border-r-2 border-ink pr-3 text-sm font-bold">+225</span>
                     <input
                       type="tel"
                       inputMode="numeric"
@@ -176,34 +176,34 @@ function Login() {
                       placeholder="0700000000"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                      className="min-w-0 flex-1 bg-transparent text-sm outline-hidden"
+                      className="num !min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-base !shadow-none outline-none"
                     />
                   </div>
                 </label>
-                <button type="submit" className="press flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground">
+                <button type="submit" className="ink-btn w-full bg-fg-yellow text-ink">
                   Continuer
                 </button>
               </form>
             </>
           ) : (
             <div className="space-y-4 text-center">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <div className="mx-auto flex size-14 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink">
                 <Phone className="size-6" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">Code de confirmation</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Numéro +225 {phoneNumber}</p>
+                <h2 className="font-display text-xl font-extrabold tracking-tight">Code de confirmation</h2>
+                <p className="num mt-1 text-sm text-muted-foreground">Numéro +225 {phoneNumber}</p>
               </div>
-              <div className="flex justify-center gap-2" aria-label="Code de confirmation">
+              <div className="flex justify-center gap-1.5 sm:gap-2" aria-label="Code de confirmation">
                 {autoCode.split("").map((digit, index) => (
-                  <span key={index} className="flex size-11 items-center justify-center rounded-xl border bg-card text-xl font-bold">{digit}</span>
+                  <span key={index} className="ink-card num flex h-12 min-w-0 flex-1 items-center justify-center bg-cream text-xl font-bold">{digit}</span>
                 ))}
               </div>
-              <div className="flex items-center justify-center gap-2 text-sm text-primary" role="status">
+              <div className="flex items-center justify-center gap-2 text-sm font-bold text-ink" role="status">
                 <CheckCircle2 className="size-4" /> Code saisi automatiquement
               </div>
               <button type="button" onClick={() => { setGateStep("phone"); setAutoCode(""); }}
-                className="mx-auto flex items-center gap-2 py-2 text-sm text-muted-foreground underline">
+                className="mx-auto flex min-h-11 items-center gap-2 py-2 text-sm text-muted-foreground underline underline-offset-4">
                 <ArrowLeft className="size-4" /> Modifier le numéro
               </button>
             </div>
@@ -214,23 +214,28 @@ function Login() {
   }
 
   return (
-    <div className="fg-login pb-8">
+    <div className="fg-login bg-cream pb-10 text-ink">
       {Header}
 
-      <section className="fg-login-banner">
-        <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last" />
+      <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
+        <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last !h-20 !w-20 sm:!h-28 sm:!w-28" />
         <div className="min-w-0 flex-1">
           <div className="eyebrow">Dernière étape</div>
-          <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">Choisissez votre <span className="text-grad">compte.</span></h1>
+          <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">Choisissez votre <span className="text-ink underline decoration-2 underline-offset-4">compte.</span></h1>
           <p className="mt-2 text-xs text-muted-foreground">Numéro +225 {phoneNumber} · votre solde est enregistré sur votre compte.</p>
         </div>
       </section>
 
-      <div className="fg-login-form space-y-4 p-5">
+      <div className="fg-login-form ink-card !mx-4 space-y-5 p-5 sm:!mx-auto sm:p-8">
+        <div>
+          <div className="eyebrow mb-2">Connexion / inscription</div>
+          <h2 className="font-display text-2xl font-extrabold tracking-tight">Votre compte, votre solde.</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Déjà inscrit ? Retrouvez votre compte. Première visite ? Continuez avec un fournisseur pour créer votre compte.</p>
+        </div>
         <button
           onClick={() => void go("google")}
           disabled={!!busy}
-          className="press relative flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-google-border bg-google-background text-sm font-medium text-google-foreground disabled:opacity-60"
+          className="ink-btn relative w-full bg-cream text-ink disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy === "google"
             ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
@@ -241,7 +246,7 @@ function Login() {
         <button
           onClick={() => void go("github")}
           disabled={!!busy}
-          className="press relative flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-github-border bg-github-background text-sm font-medium text-github-foreground disabled:opacity-60"
+          className="ink-btn relative w-full bg-ink text-cream disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy === "github"
             ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
@@ -252,45 +257,45 @@ function Login() {
         <button
           type="button"
           onClick={() => { setGateStep("phone"); setAutoCode(""); }}
-          className="mx-auto mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground underline"
+          className="mx-auto mt-2 flex min-h-11 items-center justify-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4"
         >
           <ArrowLeft className="size-3.5" /> Changer de numéro
         </button>
 
-        <p className="pt-2 text-center text-[11px] text-muted-foreground">
+        <p className="border-t-2 border-ink pt-5 text-center text-xs leading-relaxed text-muted-foreground">
           En continuant, vous acceptez les <Link to="/terms" className="underline">conditions d'utilisation</Link> · <Link to="/privacy-policy" className="underline">confidentialité</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
         </p>
 
         {/* Accès discret Administrateur */}
-        <div className="mt-6 border-t pt-4">
+        <div className="mt-6 border-t-2 border-ink pt-4">
           <button
             type="button"
             onClick={() => setShowAdminLogin(!showAdminLogin)}
-            className="flex w-full items-center justify-between text-xs text-muted-foreground"
+            className="flex min-h-11 w-full items-center justify-between text-sm font-bold text-ink"
           >
             <span className="flex items-center gap-1.5"><Lock className="size-3.5" /> Espace Administrateur</span>
             <ChevronDown className={cn("size-4 transition-transform", showAdminLogin && "rotate-180")} />
           </button>
 
           {showAdminLogin && (
-            <form onSubmit={submitAdmin} className="mt-3 space-y-3 rounded-xl border bg-card p-4">
+            <form onSubmit={submitAdmin} className="mt-4 space-y-5 rounded-2xl border-2 border-ink bg-cream p-4">
               <label className="block text-xs">
                 <span className="mb-1 block text-muted-foreground">Email administrateur</span>
-                <div className="flex h-10 items-center gap-2 rounded-lg border bg-background px-3">
+                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-ink">
                   <Mail className="size-4 text-muted-foreground" />
-                  <input type="email" required value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="admin@gmail.com" className="w-full bg-transparent text-sm outline-hidden" />
+                  <input type="email" required value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="admin@gmail.com" className="!min-h-0 min-w-0 w-full !border-0 bg-transparent !p-0 text-sm !shadow-none outline-none" />
                 </div>
               </label>
               <label className="block text-xs">
                 <span className="mb-1 block text-muted-foreground">Mot de passe</span>
-                <div className="flex h-10 items-center gap-2 rounded-lg border bg-background px-3">
-                  <input type={showPwd ? "text" : "password"} required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} placeholder="••••••••" className="w-full bg-transparent text-sm outline-hidden" />
-                  <button type="button" onClick={() => setShowPwd(!showPwd)} className="text-muted-foreground">
+                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-ink">
+                  <input type={showPwd ? "text" : "password"} required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} placeholder="••••••••" className="!min-h-0 min-w-0 w-full !border-0 bg-transparent !p-0 text-sm !shadow-none outline-none" />
+                  <button type="button" onClick={() => setShowPwd(!showPwd)} aria-label={showPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground">
                     {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
               </label>
-              <button type="submit" disabled={busy === "admin"} className="press flex h-10 w-full items-center justify-center rounded-lg bg-foreground text-xs font-bold text-background">
+              <button type="submit" disabled={busy === "admin"} className="ink-btn w-full bg-ink text-cream disabled:opacity-60">
                 {busy === "admin" ? <Loader2 className="size-4 animate-spin" /> : "Connexion Admin"}
               </button>
             </form>

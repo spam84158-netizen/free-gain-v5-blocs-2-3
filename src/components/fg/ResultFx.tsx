@@ -22,17 +22,17 @@ export function ResultFx() {
         <>
           <div className="absolute inset-0 animate-[fxflash_1.8s_ease-out_forwards] bg-[radial-gradient(circle,color-mix(in_oklab,var(--color-gain)_35%,transparent),transparent_65%)]" />
           {Array.from({ length: 18 }, (_, i) => (
-            <span key={i} className="absolute size-2 rounded-full bg-amber" style={{ animation: `fxburst 1.4s ease-out forwards`, ["--a" as string]: `${i * 20}deg` }} />
+            <span key={i} className="absolute size-3 rounded-full border-2 border-ink bg-fg-yellow" style={{ animation: `fxburst 1.4s ease-out forwards`, ["--a" as string]: `${i * 20}deg` }} />
           ))}
-          <div className="relative animate-[fxpop_1.8s_cubic-bezier(.2,1.4,.4,1)_forwards] rounded-2xl border border-gain/40 bg-card/90 px-6 py-4 text-center shadow-card backdrop-blur-md">
-            <div className="eyebrow text-gain">Gagné</div>
-            <div className="num font-display text-4xl font-bold text-gain">+{fmtF(cur.amount)}</div>
+          <div className="relative animate-[fxpop_1.8s_cubic-bezier(.2,1.4,.4,1)_forwards] ink-card mx-4 max-w-[calc(100%-2rem)] bg-fg-yellow px-6 py-5 text-center text-ink">
+            <div className="eyebrow text-ink">Gagné</div>
+            <div className="num mt-2 break-words text-4xl font-bold text-ink">+{fmtF(cur.amount)}</div>
           </div>
         </>
       ) : (
-        <div className="relative animate-[fxshake_1.2s_ease-out_forwards] rounded-2xl border border-loss/40 bg-card/90 px-6 py-3 text-center shadow-card backdrop-blur-md">
+        <div className="relative animate-[fxshake_1.2s_ease-out_forwards] ink-card mx-4 max-w-[calc(100%-2rem)] bg-cream px-6 py-4 text-center text-ink">
           <div className="eyebrow text-loss">Perdu</div>
-          <div className="num font-display text-2xl font-bold text-loss">−{fmtF(cur.amount)}</div>
+          <div className="num mt-2 break-words text-2xl font-bold text-loss">−{fmtF(cur.amount)}</div>
         </div>
       )}
     </div>

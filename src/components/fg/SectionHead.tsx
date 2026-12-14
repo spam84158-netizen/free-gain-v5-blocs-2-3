@@ -10,7 +10,7 @@ export function SectionHead({ eyebrow, title, to, right }: { eyebrow?: string; t
       </div>
       {right}
       {to && (
-        <Link to={to} aria-label={`Voir ${title}`} className="press flex size-8 items-center justify-center rounded-md bg-secondary"><ChevronRight className="size-4" /></Link>
+        <Link to={to} aria-label={`Voir ${title}`} className="fg-iconbtn"><ChevronRight className="size-4" /></Link>
       )}
     </div>
   );

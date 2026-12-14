@@ -27,17 +27,17 @@ import { BatteryCard } from "@/components/fg/BatteryCard";
 
 /** Each game has its own environment behind the table. */
 const SCENES: Record<string, string> = {
-  crash: "linear-gradient(180deg,#0b2a5b22,transparent 60%)",
-  mines: "radial-gradient(circle at 20% 0%,#3a2a1066,transparent 55%),repeating-linear-gradient(45deg,#ffffff05 0 8px,transparent 8px 16px)",
-  plinko: "radial-gradient(circle at 50% -10%,#ff3dbe55,transparent 60%)",
-  coin: "radial-gradient(circle at 50% 0%,#f5b70055,transparent 60%)",
-  dice: "radial-gradient(circle at 80% 0%,#00c2ff44,transparent 55%)",
-  wheel: "conic-gradient(from 0deg at 50% -20%,#ff5a3c33,#f5b70033,#3ddc8433,#7c5cff33,#ff5a3c33)",
-  roulette: "radial-gradient(ellipse at 50% 0%,#0f6b3a77,transparent 65%)",
-  slots: "radial-gradient(circle at 50% 0%,#a020f055,transparent 60%)",
-  penalty: "linear-gradient(180deg,#22543a44,transparent 70%)",
-  tower: "linear-gradient(180deg,#5a3cff33,transparent 70%)",
-  hilo: "radial-gradient(ellipse at 50% 0%,#8b0d2a66,transparent 65%)",
+  crash: "linear-gradient(180deg,var(--fg-blue),transparent 60%)",
+  mines: "radial-gradient(circle at 20% 0%,var(--fg-amber),transparent 55%)",
+  plinko: "radial-gradient(circle at 50% -10%,var(--fg-pink),transparent 60%)",
+  coin: "radial-gradient(circle at 50% 0%,var(--fg-yellow),transparent 60%)",
+  dice: "radial-gradient(circle at 80% 0%,var(--fg-blue),transparent 55%)",
+  wheel: "conic-gradient(from 0deg at 50% -20%,var(--fg-red),var(--fg-yellow),var(--fg-green),var(--fg-pink),var(--fg-red))",
+  roulette: "radial-gradient(ellipse at 50% 0%,var(--fg-green),transparent 65%)",
+  slots: "radial-gradient(circle at 50% 0%,var(--fg-pink),transparent 60%)",
+  penalty: "linear-gradient(180deg,var(--fg-green),transparent 70%)",
+  tower: "linear-gradient(180deg,var(--fg-blue),transparent 70%)",
+  hilo: "radial-gradient(ellipse at 50% 0%,var(--fg-red),transparent 65%)",
 };
 
 export const Route = createFileRoute("/casino/$slug")({
@@ -63,26 +63,97 @@ function GamePage() {
   // Quitter un jeu (ou passer à un autre) coupe immédiatement tous les sons.
   useEffect(() => () => stopAllSfx(), [slug]);
   const body = { crash: <Crash variant={g.variant} />, mines: <Mines />, plinko: <Plinko />, coin: <Coin />, dice: <Dice />, wheel: <Wheel />, roulette: <Roulette />, slots: <Slots />, penalty: <Penalty />, tower: <Tower />, hilo: <HiLo />, lion: <LionJump /> }[g.kind];
+
   return (
-    <div className="fg-content-page">
-      <div className="grid grid-cols-[auto_1fr_auto_auto] border-b">
-        <Link to="/casino" aria-label="Retour" className="flex items-center border-r px-3"><ArrowLeft className="size-4" /></Link>
-        <div className="flex items-center gap-2 px-3 py-2.5"><img src={g.img} alt="" className="size-7 rounded object-cover" /><div><div className="text-sm font-semibold leading-tight">{g.name}</div><div className="num text-[10px] text-muted-foreground">RTP {g.rtp}% · {fmtF(balance)}</div></div></div>
-        <button onClick={toggleSound} aria-label={sound ? "Couper le son" : "Activer le son"} className="border-l px-3">{sound ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</button>
-        <button onClick={() => setRules(!rules)} aria-label="Règles" className="border-l px-3"><Info className="size-4" /></button>
-      </div>
-      {rules && <div className="border-b bg-card p-4 text-sm text-muted-foreground"><div className="eyebrow mb-1">Règles</div>{g.tagline} RTP indicatif {g.rtp} %. Identifiant de tour visible dans l'historique.</div>}
-      <div className="flex items-center gap-3 border-b bg-primary/5 px-4 py-2.5 text-xs">
-        <span className="num rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground">{g.cashback} %</span>
-        <span className="flex-1 text-muted-foreground">de vos pertes vous reviennent en bonus.</span>
-        <button disabled={cb <= 0} onClick={() => { claimCashback(g.slug, cb, g.name); toast.success(`Cashback ${fmtF(cb)} ajouté au bonus`); }} className="press num rounded-md border border-primary/40 px-2.5 py-1 font-semibold text-primary disabled:opacity-40">{cb > 0 ? `Récupérer ${fmtF(cb)}` : "0 F"}</button>
-      </div>
+    <div className="fg-content-page fg-stagger space-y-5 p-4 pb-10">
+      <nav className="flex items-center justify-between gap-3" aria-label="Navigation du jeu">
+        <Link to="/casino" className="ink-btn bg-cream px-4 text-sm text-ink" aria-label="Retour au casino">
+          <ArrowLeft className="size-4" />Casino
+        </Link>
+
+        <div className="flex gap-3">
+          <button
+            onClick={toggleSound}
+            aria-label={sound ? "Couper le son" : "Activer le son"}
+            aria-pressed={sound}
+            className="ink-btn !w-12 !px-0 bg-card text-ink"
+          >
+            {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+          </button>
+          <button
+            onClick={() => setRules(!rules)}
+            aria-label="Règles"
+            aria-expanded={rules}
+            aria-controls="game-rules"
+            className="ink-btn !w-12 !px-0 bg-card text-ink"
+          >
+            <Info className="size-5" />
+          </button>
+        </div>
+      </nav>
+
+      <header
+        className="rounded-[28px] border-2 border-ink bg-ink p-5 text-cream sm:p-6"
+        style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
+      >
+        <div className="flex items-start gap-4">
+          <img src={g.img} alt="" className="size-16 shrink-0 rounded-2xl border-2 border-cream object-cover sm:size-20" />
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-widest opacity-70">Free Gain · Casino Originals</div>
+            <h1 className="mt-2 break-words font-display font-extrabold leading-tight tracking-tight">{g.name}</h1>
+          </div>
+        </div>
+
+        <p className="mt-4 max-w-xl text-sm leading-relaxed opacity-80">{g.tagline}</p>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <span className="num rounded-full border-2 border-cream px-3 py-2 text-xs font-bold">RTP {g.rtp}%</span>
+          <span className="num rounded-full border-2 border-ink bg-fg-yellow px-3 py-2 text-xs font-bold text-ink">Cashback {g.cashback} %</span>
+          <span className="num rounded-full border-2 border-cream px-3 py-2 text-xs">Solde · {fmtF(balance)}</span>
+        </div>
+      </header>
+
+      {rules && (
+        <section id="game-rules" className="ink-card p-5 text-sm leading-relaxed text-muted-foreground">
+          <h2 className="eyebrow mb-2 text-ink">Règles du jeu</h2>
+          {g.tagline} RTP indicatif <span className="num">{g.rtp} %</span>. Identifiant de tour visible dans l'historique.
+        </section>
+      )}
+
+      <section className="ink-card flex flex-wrap items-center gap-4 p-4">
+        <div className="min-w-0 flex-1">
+          <div className="eyebrow mb-1">Votre cashback</div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            <span className="num font-bold text-ink">{g.cashback} %</span> de vos pertes vous reviennent en bonus.
+          </p>
+        </div>
+        <button
+          disabled={cb <= 0}
+          onClick={() => { claimCashback(g.slug, cb, g.name); toast.success(`Cashback ${fmtF(cb)} ajouté au bonus`); }}
+          className="ink-btn num w-full bg-fg-yellow px-4 text-sm text-ink disabled:opacity-40 sm:w-auto"
+        >
+          {cb > 0 ? `Récupérer ${fmtF(cb)}` : "0 F"}
+        </button>
+      </section>
+
       <BatteryCard compact />
-      <GameSlug.Provider key={g.slug} value={g.slug}><div className="relative isolate overflow-hidden p-3">
-        <div aria-hidden="true" className="absolute inset-0 -z-20 bg-cover bg-center opacity-30" style={{ backgroundImage: `url(${g.img})` }} />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/80" />
-        <div className="rounded-xl" style={{ background: themeFor(g.slug)?.scene ?? SCENES[g.kind] }}>{enabled ? body : <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">Ce jeu est temporairement désactivé.</div>}</div>
-      </div></GameSlug.Provider>
+
+      <GameSlug.Provider key={g.slug} value={g.slug}>
+        <section
+          aria-label={`Table de jeu ${g.name}`}
+          className="ink-card relative isolate overflow-hidden p-2 sm:p-4"
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-20 bg-cover bg-center opacity-30"
+            style={{ backgroundImage: `url(${g.img})` }}
+          />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/80" />
+          <div className="rounded-2xl" style={{ background: themeFor(g.slug)?.scene ?? SCENES[g.kind] }}>
+            {enabled ? body : <div className="fg-empty"><strong>Jeu temporairement désactivé</strong>Ce jeu est temporairement désactivé.</div>}
+          </div>
+        </section>
+      </GameSlug.Provider>
     </div>
   );
 }

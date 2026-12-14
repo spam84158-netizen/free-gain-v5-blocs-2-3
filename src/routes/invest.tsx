@@ -78,78 +78,130 @@ function Invest() {
   const items = list.data ?? [];
   const active = items.filter((i) => daysSince(i.ends_at) < 0);
   const done = items.filter((i) => daysSince(i.ends_at) >= 0);
+  const invested = active.reduce((total, investment) => total + investment.amount, 0);
+
   return (
-    <div className="fg-content-page space-y-3 p-3 pb-8">
-      <section className="bg-hero rounded-2xl border p-4 shadow-card">
-        <div className="flex items-center gap-3"><span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><TrendingUp className="size-5" /></span>
-          <div className="min-w-0"><div className="eyebrow">Section indépendante</div><h1 className="font-display text-xl font-bold">Investissement</h1></div></div>
-        <p className="mt-2 text-xs text-muted-foreground">Portefeuille séparé du jeu. De {fmtF(INVEST_MIN)} à {fmtF(INVEST_MAX)} par investissement. Retirez le montant que vous voulez, à tout moment, dans la limite du disponible.</p>
+    <div className="fg-content-page fg-stagger space-y-6 p-4 pb-10">
+      <section
+        className="crossmarks rounded-[28px] border-2 border-ink bg-ink p-5 text-cream sm:p-7"
+        style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-xs font-bold uppercase tracking-widest opacity-70">Portefeuille indépendant</div>
+            <h1 className="mt-2 font-display font-extrabold tracking-tight">Investissement</h1>
+          </div>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-cream bg-fg-yellow text-ink">
+            <TrendingUp className="size-6" />
+          </span>
+        </div>
+
+        <div className="mt-8">
+          <div className="text-xs font-bold uppercase tracking-widest opacity-70">Capital investi · placements actifs</div>
+          <div className="num mt-2 break-words text-[clamp(34px,8vw,64px)] font-bold leading-none tracking-tight">
+            {fmtF(invested)}
+          </div>
+        </div>
+
+        <p className="mt-5 max-w-xl text-sm leading-relaxed opacity-80">
+          Portefeuille séparé du jeu. De <span className="num">{fmtF(INVEST_MIN)}</span> à <span className="num">{fmtF(INVEST_MAX)}</span> par investissement.
+          Retirez le montant que vous voulez, à tout moment, dans la limite du disponible.
+        </p>
       </section>
 
-      <div className="flex gap-2 rounded-xl border border-amber/40 bg-amber/10 p-3 text-xs">
-        <AlertTriangle className="size-4 shrink-0 text-amber" />
+      <div className="flex gap-3 rounded-2xl border-2 border-ink bg-cream p-4 text-xs leading-relaxed">
+        <AlertTriangle className="size-5 shrink-0 text-ink" />
         <p>Les rendements affichés sont <b>indicatifs et non garantis</b>. Le capital est bloqué jusqu'à la fin de la durée choisie ; les gains acquis se retirent librement. Les petits montants progressent lentement. N'investissez que ce que vous pouvez vous permettre d'immobiliser.</p>
       </div>
 
-      {!session ? <div className="rounded-xl border bg-card p-4 text-sm">Connectez-vous pour investir. <Link to="/login" className="text-primary underline">Se connecter</Link></div> : <>
-      <button onClick={() => {
-        const isApp = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
-        if (!isApp) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
-        setFlow(true);
-      }} className="press shine bg-grad-primary flex h-14 w-full items-center justify-center gap-2 rounded-2xl font-bold"><ArrowDownLeft className="size-5" />Déposer directement en investissement</button>
-      <p className="px-1 text-[11px] text-muted-foreground">Dépôt séparé : le montant net va tout de suite dans l'investissement, sans passer par le solde de jeu. Le retrait se fait plus bas, sur chaque investissement.</p>
-      <section className="space-y-3 rounded-xl border bg-card p-3">
-        <label className="block text-sm">Montant (max {fmtF(INVEST_MAX)})
-          <input inputMode="numeric" value={amt} onChange={(e) => setAmt(Math.min(INVEST_MAX, Number(e.target.value.replace(/\D/g, "")) || 0))} className="num mt-1 h-11 w-full rounded-md border bg-background px-3 outline-hidden focus:border-primary" /></label>
-        <div className="grid grid-cols-5 gap-1">{[500, 1000, 5000, 50000, 500000].map((v) => <button key={v} onClick={() => setAmt(v)} className={cn("press num h-9 rounded-md border bg-elevated text-[11px]", amt === v && "border-primary")}>{v >= 1000 ? `${v / 1000}k` : v}</button>)}</div>
-        <div className="grid grid-cols-3 gap-1">{INVEST_DURATIONS.map((d) => <button key={d} onClick={() => setDur(d)} className={cn("press h-10 rounded-md border text-sm", dur === d && "bg-foreground text-background")}>{d} jours</button>)}</div>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-lg border p-2"><div className="eyebrow">Taux indicatif</div><div className="num font-semibold">{(rate / 10000).toFixed(2)} % / jour</div></div>
-          <div className="rounded-lg border p-2"><div className="eyebrow">Estimation fin</div><Amount value={amt + est} className="font-semibold" animate={false} /></div>
+      {!session ? (
+        <div className="ink-card p-5 text-sm">
+          Connectez-vous pour investir. <Link to="/login" className="font-bold text-ink underline underline-offset-4">Se connecter</Link>
         </div>
-        <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-[var(--color-primary)]" />J'ai compris les risques, la durée de blocage et que le rendement n'est pas garanti.</label>
-        <button disabled={!accept || create.isPending || !validInvestAmount(amt)} onClick={() => create.mutate()} className="press shine bg-grad-primary h-12 w-full rounded-xl font-bold disabled:opacity-40">Investir {fmtF(amt)}</button>
-        <p className="text-[11px] text-muted-foreground">Débité du solde de jeu ({fmtF(balance)}).</p>
-      </section>
+      ) : <>
+        <button onClick={() => {
+          const isApp = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+          if (!isApp) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
+          setFlow(true);
+        }} className="ink-btn !h-auto min-h-14 w-full gap-2 bg-fg-yellow px-5 py-3 text-ink">
+          <ArrowDownLeft className="size-5" />Déposer directement en investissement
+        </button>
+        <p className="px-1 text-[11px] text-muted-foreground">Dépôt séparé : le montant net va tout de suite dans l'investissement, sans passer par le solde de jeu. Le retrait se fait plus bas, sur chaque investissement.</p>
 
-      {[["Investissements actifs", active], ["Investissements terminés", done]].map(([title, arr]) => (
-        <section key={title as string} className="space-y-2">
-          <h2 className="eyebrow px-1">{title as string}</h2>
-          {(arr as Inv[]).length === 0 && <div className="rounded-xl border bg-card p-4 text-center text-xs text-muted-foreground">Aucun pour l'instant.</div>}
-          {(arr as Inv[]).map((i) => {
-            const d = daysSince(i.started_at);
-            const accrued = investAccrued(i.amount, i.rate_ppm, d, i.duration_days);
-            const live = investAccruedExact(i.amount, i.rate_ppm, d, i.duration_days);
-            const perSec = investPerSecond(i.amount, i.rate_ppm);
-            const avail = investAvailable(i.amount, i.rate_ppm, d, i.duration_days, i.withdrawn);
-            const pct = Math.min(100, (d / i.duration_days) * 100);
-            return (
-              <div key={i.id} className="rounded-xl border bg-card p-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><Amount value={i.amount} className="font-display text-lg font-bold" animate={false} /><span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Clock className="size-3" />{i.duration_days} j</span></div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-gain" style={{ width: `${pct}%` }} /></div>
-                {d < i.duration_days && <div className="mt-2 text-[11px] text-muted-foreground">Gain actuel : <span className="num font-semibold text-gain">+{dec(perSec)}</span> chaque seconde (taux réel, {(i.rate_ppm / 10000).toFixed(2)} % / jour)</div>}
-                <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
-                  <div className="min-w-0"><div className="text-muted-foreground">Acquis (en direct)</div><span className="num block truncate text-gain">{dec(live)}</span></div>
-                  <div className="min-w-0"><div className="text-muted-foreground">Retiré</div><Amount value={i.withdrawn} animate={false} /></div>
-                  <div className="min-w-0"><div className="text-muted-foreground">Disponible</div><Amount value={avail} className="font-semibold" animate={false} /></div>
-                </div>
-                <InvestWithdraw avail={avail} kycOk={kyc === "approved"} pending={withdraw.isPending} onWithdraw={(amount) => withdraw.mutate({ inv: i, amount })} />
-              </div>
-            );
-          })}
-        </section>
-      ))}
-      <section className="space-y-2">
-        <h2 className="eyebrow px-1">Mes dépôts et retraits d'investissement</h2>
-        {(hist.data ?? []).length === 0 && <div className="rounded-xl border bg-card p-4 text-center text-xs text-muted-foreground">Aucun pour l'instant.</div>}
-        {(hist.data ?? []).map((h) => (
-          <div key={h.dir + h.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-card p-3 text-xs">
-            <div className="min-w-0"><div className="font-semibold">{h.dir === "in" ? "Dépôt investissement" : "Retrait investissement"} · {h.method}</div><div className="text-[11px] text-muted-foreground">{new Date(h.created_at).toLocaleString("fr-FR")}</div></div>
-            <div className="text-right"><div className={cn("num font-bold", h.dir === "in" ? "text-gain" : "")}>{h.dir === "in" ? "+" : "−"}{fmtF(h.amount)}</div><div className="text-[10px] text-muted-foreground">{HSTATUS[h.status] ?? h.status}</div></div>
+        <section className="ink-card space-y-5 p-5">
+          <label className="block text-sm font-bold">Montant (max {fmtF(INVEST_MAX)})
+            <input inputMode="numeric" value={amt} onChange={(e) => setAmt(Math.min(INVEST_MAX, Number(e.target.value.replace(/\D/g, "")) || 0))} className="num mt-2 min-h-12 w-full rounded-2xl border-2 border-ink bg-cream px-4 text-lg outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2" />
+          </label>
+
+          <div className="grid grid-cols-5 gap-2">
+            {[500, 1000, 5000, 50000, 500000].map((v) => (
+              <button key={v} aria-pressed={amt === v} onClick={() => setAmt(v)} className={cn("press num min-h-11 rounded-full border-2 border-ink text-[11px] font-bold", amt === v ? "bg-fg-yellow text-ink" : "bg-cream text-ink")}>
+                {v >= 1000 ? `${v / 1000}k` : v}
+              </button>
+            ))}
           </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {INVEST_DURATIONS.map((d) => (
+              <button key={d} aria-pressed={dur === d} onClick={() => setDur(d)} className={cn("press num min-h-12 rounded-full border-2 border-ink text-sm font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>
+                {d} jours
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-2xl border-2 border-ink bg-cream p-3"><div className="eyebrow">Taux indicatif</div><div className="num font-semibold">{(rate / 10000).toFixed(2)} % / jour</div></div>
+            <div className="rounded-2xl border-2 border-ink bg-cream p-3"><div className="eyebrow">Estimation fin</div><Amount value={amt + est} className="font-semibold" animate={false} /></div>
+          </div>
+
+          <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-[var(--color-primary)]" />J'ai compris les risques, la durée de blocage et que le rendement n'est pas garanti.</label>
+
+          <button disabled={!accept || create.isPending || !validInvestAmount(amt)} onClick={() => create.mutate()} className="ink-btn num w-full bg-fg-yellow text-ink disabled:opacity-40">Investir {fmtF(amt)}</button>
+          <p className="text-[11px] text-muted-foreground">Débité du solde de jeu ({fmtF(balance)}).</p>
+        </section>
+
+        {[["Investissements actifs", active], ["Investissements terminés", done]].map(([title, arr]) => (
+          <section key={title as string} className="space-y-3">
+            <h2 className="px-1 font-display text-xl font-extrabold tracking-tight">{title as string}</h2>
+            {(arr as Inv[]).length === 0 && <div className="fg-empty"><strong>Aucun pour l'instant</strong>Les placements apparaîtront ici dès votre premier dépôt.</div>}
+            {(arr as Inv[]).map((i) => {
+              const d = daysSince(i.started_at);
+              const live = investAccruedExact(i.amount, i.rate_ppm, d, i.duration_days);
+              const perSec = investPerSecond(i.amount, i.rate_ppm);
+              const avail = investAvailable(i.amount, i.rate_ppm, d, i.duration_days, i.withdrawn);
+              const pct = Math.min(100, (d / i.duration_days) * 100);
+              return (
+                <div key={i.id} className="ink-card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 text-xs sm:p-5">
+                  <Amount value={i.amount} className="num text-2xl font-bold" animate={false} />
+                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Clock className="size-3" />{i.duration_days} j</span>
+                  <div className="col-span-2 mt-4 h-3 overflow-hidden rounded-full border-2 border-ink bg-cream"><div className="h-full bg-fg-yellow" style={{ width: `${pct}%` }} /></div>
+                  {d < i.duration_days && <div className="col-span-2 mt-2 text-[11px] text-muted-foreground">Gain actuel : <span className="num font-semibold text-gain">+{dec(perSec)}</span> chaque seconde (taux réel, {(i.rate_ppm / 10000).toFixed(2)} % / jour)</div>}
+                  <div className="col-span-2 mt-5 grid grid-cols-3 gap-2 text-[11px]">
+                    <div className="min-w-0"><div className="text-muted-foreground">Acquis (en direct)</div><span className="num block truncate text-gain">{dec(live)}</span></div>
+                    <div className="min-w-0"><div className="text-muted-foreground">Retiré</div><Amount value={i.withdrawn} animate={false} /></div>
+                    <div className="min-w-0"><div className="text-muted-foreground">Disponible</div><Amount value={avail} className="font-semibold" animate={false} /></div>
+                  </div>
+                  <div className="col-span-2 mt-5 space-y-3 border-t-2 border-ink pt-4">
+                    <InvestWithdraw avail={avail} kycOk={kyc === "approved"} pending={withdraw.isPending} onWithdraw={(amount) => withdraw.mutate({ inv: i, amount })} />
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         ))}
-      </section>
+
+        <section className="space-y-3">
+          <h2 className="px-1 font-display text-xl font-extrabold tracking-tight">Mes dépôts et retraits d'investissement</h2>
+          {(hist.data ?? []).length === 0 && <div className="fg-empty"><strong>Aucun pour l'instant</strong>Vos mouvements d'investissement apparaîtront ici.</div>}
+          {(hist.data ?? []).map((h) => (
+            <div key={h.dir + h.id} className="ink-card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 text-xs">
+              <div className="min-w-0"><div className="font-semibold">{h.dir === "in" ? "Dépôt investissement" : "Retrait investissement"} · {h.method}</div><div className="num mt-1 text-[11px] text-muted-foreground">{new Date(h.created_at).toLocaleString("fr-FR")}</div></div>
+              <div className="text-right"><div className={cn("num font-bold", h.dir === "in" ? "text-gain" : "")}>{h.dir === "in" ? "+" : "−"}{fmtF(h.amount)}</div><div className="text-[10px] text-muted-foreground">{HSTATUS[h.status] ?? h.status}</div></div>
+            </div>
+          ))}
+        </section>
       </>}
+
       {flow && <PayFlow mode="dep" purpose="invest" available={0} onClose={() => { setFlow(false); void qc.invalidateQueries({ queryKey: ["invest-history"] }); void qc.invalidateQueries({ queryKey: ["investments"] }); }} />}
     </div>
   );
@@ -159,14 +211,14 @@ function InvestWithdraw({ avail, kycOk, pending, onWithdraw }: { avail: number; 
   const [v, setV] = useState("");
   const n = Number(v) || 0;
   const ok = canWithdrawInvest(avail, n) && kycOk && !pending;
-  if (avail < INVEST_WITHDRAW_MIN) return <div className="mt-2 text-center text-[11px] text-muted-foreground">Rien à retirer pour l'instant.</div>;
+  if (avail < INVEST_WITHDRAW_MIN) return <div className="text-center text-[11px] text-muted-foreground">Rien à retirer pour l'instant.</div>;
   return (
-    <div className="mt-2 space-y-1.5">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5">
-        <input inputMode="numeric" aria-label="Montant à retirer" value={v} placeholder={`Montant (max ${fmtF(avail)})`} onChange={(e) => setV(String(Math.min(avail, Number(e.target.value.replace(/\D/g, "")) || 0) || ""))} className="num h-9 min-w-0 rounded-lg border bg-background px-2 text-xs outline-hidden focus:border-primary" />
-        <button onClick={() => setV(String(avail))} className="press h-9 rounded-lg border px-2 text-[11px]">Tout</button>
+    <div className="space-y-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+        <input inputMode="numeric" aria-label="Montant à retirer" value={v} placeholder={`Montant (max ${fmtF(avail)})`} onChange={(e) => setV(String(Math.min(avail, Number(e.target.value.replace(/\D/g, "")) || 0) || ""))} className="num min-h-12 min-w-0 rounded-2xl border-2 border-ink bg-cream px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ink" />
+        <button onClick={() => setV(String(avail))} className="ink-btn bg-cream px-4 text-xs text-ink">Tout</button>
       </div>
-      <button disabled={!ok} onClick={() => { onWithdraw(n); setV(""); }} className="press flex h-9 w-full items-center justify-center gap-1 rounded-lg border text-xs disabled:opacity-40">
+      <button disabled={!ok} onClick={() => { onWithdraw(n); setV(""); }} className="ink-btn num w-full bg-ink text-sm text-cream disabled:opacity-40">
         <ArrowUpRight className="size-3.5" />{!kycOk ? "Identité à vérifier" : n ? `Retirer ${fmtF(n)}` : "Choisissez un montant"}
       </button>
     </div>

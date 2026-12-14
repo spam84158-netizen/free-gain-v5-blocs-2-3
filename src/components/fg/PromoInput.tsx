@@ -29,29 +29,32 @@ export function PromoInput({ className }: { className?: string }) {
   };
 
   return (
-    <div className={cn("space-y-2", className)}>
-      <div className="eyebrow flex items-center gap-1.5"><Tag className="size-3" />Code promo</div>
+    <div className={cn("space-y-3 text-ink", className)}>
+      <div className="eyebrow flex items-center gap-2"><Tag className="size-3" />Code promo</div>
       <div className={cn(
-        "flex h-11 items-center gap-2 rounded-xl border bg-card px-3 transition-colors",
+        "ink-card flex min-h-16 items-center gap-2 bg-cream p-2 pl-4 transition-colors",
         state === "ok" && "border-gain",
         state === "err" && "border-loss"
       )}>
         <input
           type="text"
+          aria-label="Code promo"
           placeholder="FREEGAIN50"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           onKeyDown={(e) => { if (e.key === "Enter") void apply(); }}
-          className="min-w-0 flex-1 bg-transparent text-sm font-mono tracking-widest outline-hidden placeholder:normal-case placeholder:tracking-normal placeholder:font-sans"
+          className="num min-h-11 min-w-0 flex-1 rounded-lg bg-transparent text-base tracking-widest outline-hidden focus-visible:ring-2 focus-visible:ring-ink placeholder:normal-case placeholder:tracking-normal placeholder:font-sans sm:text-sm"
           maxLength={20}
           disabled={busy}
         />
         <button
+          aria-label="Activer le code promo"
+          aria-busy={busy}
           onClick={() => void apply()}
           disabled={busy || !code.trim()}
           className={cn(
-            "press shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-40",
-            state === "ok" ? "bg-gain/20 text-gain" : state === "err" ? "bg-loss/20 text-loss" : "bg-primary/20 text-primary"
+            "ink-btn shrink-0 px-4 text-xs transition-colors disabled:opacity-40",
+            state === "ok" ? "bg-fg-green text-ink" : state === "err" ? "bg-cream text-loss" : "bg-fg-yellow text-ink"
           )}
         >
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : state === "ok" ? <Check className="size-3.5" /> : state === "err" ? <X className="size-3.5" /> : "Activer"}

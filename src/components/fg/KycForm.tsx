@@ -14,7 +14,7 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
   const [files, setFiles] = useState<Record<Side, File | null>>({ front: null, back: null });
   const [busy, setBusy] = useState(false);
 
-  if (kyc === "pending") return <Status icon={Clock} tone="text-amber" title="Vérification en cours" text="Votre pièce d’identité est en cours d’examen. Tous les retraits restent bloqués jusqu’à sa validation." />;
+  if (kyc === "pending") return <Status icon={Clock} tone="bg-fg-amber" title="Vérification en cours" text="Votre pièce d’identité est en cours d’examen. Tous les retraits restent bloqués jusqu’à sa validation." />;
 
   const pick = (side: Side, f: File | undefined) => {
     if (!f) return;
@@ -41,29 +41,43 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border bg-card p-4">
-      <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary" /><div className="font-semibold">Confirmez votre identité</div></div>
-      {kyc === "rejected" && <p className="flex items-center gap-1.5 text-xs text-loss"><XCircle className="size-4" />Votre dernière pièce a été refusée. Envoyez des photos nettes.</p>}
-      <p className="text-xs text-muted-foreground">Ajoutez votre pièce d’identité recto et verso. Photos nettes, avec les 4 coins visibles.</p>
-      <div className="grid grid-cols-2 gap-2">
+    <div className="ink-card space-y-4 p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink" style={{ boxShadow: "0 3px 0 var(--ink)" }}>
+          <ShieldCheck className="size-5" strokeWidth={2.2} />
+        </span>
+        <div className="min-w-0">
+          <div className="font-display text-[17px] font-extrabold leading-tight">Confirmez votre identité</div>
+          <div className="text-xs text-muted-foreground">Photos nettes, les 4 coins visibles.</div>
+        </div>
+      </div>
+
+      {kyc === "rejected" && (
+        <p className="flex items-start gap-2 rounded-2xl border-2 border-ink bg-fg-red/10 p-3 text-xs font-semibold text-loss">
+          <XCircle className="size-4 shrink-0" />Votre dernière pièce a été refusée. Envoyez des photos nettes.
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
         {(["front", "back"] as Side[]).map((side) => {
           const f = files[side];
           return (
-            <div key={side} className={cn("overflow-hidden rounded-xl border", f && "border-primary")}>
-              <div className="relative flex aspect-[1.58] items-center justify-center bg-elevated">
-                {f ? <img src={URL.createObjectURL(f)} alt={side === "front" ? "Recto" : "Verso"} className="size-full object-cover" /> : <span className="text-xs text-muted-foreground">{side === "front" ? "Recto" : "Verso"}</span>}
+            <div key={side} className={cn("overflow-hidden rounded-2xl border-2 border-ink bg-card", f ? "shadow-[0_4px_0_var(--fg-green)]" : "shadow-[0_4px_0_var(--ink)]")}>
+              <div className="relative flex aspect-[1.58] items-center justify-center bg-muted">
+                {f ? <img src={URL.createObjectURL(f)} alt={side === "front" ? "Recto" : "Verso"} className="size-full object-cover" /> : <span className="eyebrow">{side === "front" ? "Recto" : "Verso"}</span>}
               </div>
-              <div className="grid grid-cols-2 divide-x border-t text-[11px]">
-                <label className="flex cursor-pointer items-center justify-center gap-1 py-2"><Camera className="size-3.5" />Photo
+              <div className="grid grid-cols-2 divide-x divide-line border-t-2 border-ink text-[11px] font-bold">
+                <label className="press flex cursor-pointer items-center justify-center gap-1 py-2.5"><Camera className="size-3.5" />Photo
                   <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => pick(side, e.target.files?.[0])} /></label>
-                <label className="flex cursor-pointer items-center justify-center gap-1 py-2"><ImageUp className="size-3.5" />Galerie
+                <label className="press flex cursor-pointer items-center justify-center gap-1 py-2.5"><ImageUp className="size-3.5" />Galerie
                   <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(side, e.target.files?.[0])} /></label>
               </div>
             </div>
           );
         })}
       </div>
-      <button onClick={send} disabled={busy || !files.front || !files.back} className="press bg-grad-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-40">
+
+      <button onClick={send} disabled={busy || !files.front || !files.back} className="ink-btn w-full bg-fg-red text-white">
         {busy && <Loader2 className="size-4 animate-spin" />}{submitLabel}
       </button>
     </div>
@@ -71,5 +85,15 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
 }
 
 function Status({ icon: I, tone, title, text }: { icon: typeof Clock; tone: string; title: string; text: string }) {
-  return <div className="flex gap-3 rounded-2xl border bg-card p-4"><I className={cn("size-6 shrink-0", tone)} /><div><div className="font-semibold">{title}</div><p className="text-xs text-muted-foreground">{text}</p></div></div>;
+  return (
+    <div className="ink-card flex items-start gap-3 p-4">
+      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink text-ink", tone)} style={{ boxShadow: "0 3px 0 var(--ink)" }}>
+        <I className="size-5" strokeWidth={2.2} />
+      </span>
+      <div className="min-w-0">
+        <div className="font-display text-[17px] font-extrabold leading-tight">{title}</div>
+        <p className="mt-1 text-xs text-muted-foreground">{text}</p>
+      </div>
+    </div>
+  );
 }

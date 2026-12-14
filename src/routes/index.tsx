@@ -12,7 +12,7 @@ import { GameTile } from "@/components/fg/GameTile";
 import { SectionHead } from "@/components/fg/SectionHead";
 import { LiveFeed } from "@/components/fg/LiveFeed";
 import { Reviews } from "@/components/fg/Reviews";
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -51,113 +51,125 @@ function Home() {
   const { balance, bonus, hidden } = useStore();
   const live = matches.filter((m) => m.live).slice(0, 4);
   const upcoming = matches.filter((m) => !m.live).slice(0, 6);
+  const actions = [
+    { to: "/sports" as const, t: "Matchs & paris", s: live.length ? `${live.length} en direct maintenant` : "Foot réel, cotes et coupon", icon: Trophy, c: "bg-fg-red text-white", ring: "var(--ink)" },
+    { to: "/casino" as const, t: "Casino Originals", s: "52 jeux · cashback jusqu'à 80 %", icon: Dices, c: "bg-fg-yellow text-ink", ring: "var(--ink)" },
+  ];
   return (
-    <div className="fg-home">
-      <section className="fg-home-welcome">
-        <div className="min-w-0">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider"><Sparkles className="size-3" />Free Gain</span>
-          <h1 className="font-display">Jouez malin.<br /><span className="text-primary">Gagnez plus.</span></h1>
-          <p>Paris foot en direct, 52 jeux avec cashback jusqu'à 80 %, roue et quiz chaque jour.</p>
+    <div className="fg-home fg-stagger">
+      <section className="px-4 text-center lg:text-left">
+        <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-center lg:gap-8">
+          <img src={fox} alt="Aigle Free Gain" width={150} height={150} fetchPriority="high" className="size-28 rounded-full border-[3px] border-ink object-cover lg:size-40" style={{ boxShadow: "0 5px 0 var(--ink)" }} />
+          <div className="min-w-0">
+            <span className="eyebrow-chip"><Sparkles className="size-3" />Free Gain</span>
+            <h1 className="mt-3 font-display text-[clamp(32px,7vw,54px)] font-extrabold leading-[1.02] tracking-[-0.04em]">Jouez malin.<br />Gagnez plus.</h1>
+            <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground lg:mx-0">Paris foot en direct, 52 jeux avec cashback jusqu'à 80 %, roue et quiz chaque jour.</p>
+          </div>
         </div>
-        <img src={fox} alt="Aigle Free Gain" width={150} height={150} fetchPriority="high" />
       </section>
-      <section className="fg-wallet-card" aria-label="Votre portefeuille">
+
+      <section className="space-y-4 px-4" aria-label="Accès rapides">
+        {actions.map((x) => (
+          <Link key={x.to} to={x.to} className={`ink-btn !h-auto !justify-start !rounded-[28px] !px-4 !py-4 text-left ${x.c}`} style={{ boxShadow: "0 6px 0 var(--ink)" }}>
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white text-ink"><x.icon className="size-7" /></span>
+            <span className="min-w-0 flex-1"><span className="block font-display text-[22px] font-extrabold leading-tight">{x.t}</span><span className="block truncate font-sans text-sm font-medium opacity-85">{x.s}</span></span>
+            <ArrowRight className="size-6 shrink-0" strokeWidth={2.6} />
+          </Link>
+        ))}
+      </section>
+
+      <section className="mx-4 rounded-[28px] border-2 border-ink bg-ink p-5 text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }} aria-label="Votre portefeuille">
         <div className="flex items-end justify-between gap-4">
-          <div className="min-w-0"><div className="eyebrow">Mon solde</div><div className="num mt-2 text-3xl font-bold">{hidden ? "••••• F" : fmtF(balance)}</div></div>
-          <div className="text-right"><div className="eyebrow">Bonus</div><div className="num mt-2 text-sm font-semibold text-primary">{fmtF(bonus)}</div></div>
+          <div className="min-w-0"><div className="text-xs font-bold uppercase tracking-widest opacity-70">Mon solde</div><div className="num mt-1 truncate text-[32px] font-bold leading-none">{hidden ? "••••• F" : fmtF(balance)}</div></div>
+          <div className="shrink-0 rounded-full bg-fg-yellow px-3 py-1 text-right text-ink"><span className="text-[10px] font-bold uppercase">Bonus </span><span className="num text-sm font-bold">{fmtF(bonus)}</span></div>
         </div>
-        <div className="fg-wallet-actions">
-          <Link to="/wallet" search={{ tab: "dep" }} className="press bg-grad-primary flex items-center justify-center gap-2 rounded-xl text-sm font-bold"><ArrowDownLeft className="size-5" />Déposer</Link>
-          <Link to="/wallet" search={{ tab: "wd" }} className="press flex items-center justify-center gap-2 rounded-xl bg-elevated text-sm font-bold"><ArrowUpRight className="size-5" />Retirer</Link>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Link to="/wallet" search={{ tab: "dep" }} className="ink-btn bg-fg-green text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowDownLeft className="size-5" />Déposer</Link>
+          <Link to="/wallet" search={{ tab: "wd" }} className="ink-btn bg-cream text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowUpRight className="size-5" />Retirer</Link>
         </div>
       </section>
 
       <DailyBonus />
 
-      <div className="fg-shortcuts">
+      <div className="grid grid-cols-4 gap-2.5 px-4">
         {([
-          { to: "/sports", icon: Trophy, t: "Sports", c: "bg-grad-primary" },
-          { to: "/casino", icon: Dices, t: "Casino", c: "bg-grad-gold" },
-          { to: "/daily", icon: Gift, t: "Roue", c: "bg-violet text-foreground" },
-          { to: "/promos", icon: Percent, t: "Promos", c: "bg-sky text-background" },
-        ] as const).map((x, i) => (
-          <Link key={x.t} to={x.to} className="press rise flex flex-col items-center gap-1.5" style={{ animationDelay: `${60 + i * 45}ms` }}>
-            <span className={`flex size-14 items-center justify-center rounded-2xl shadow-card ${x.c}`}><x.icon className="size-6" strokeWidth={1.8} /></span>
-            <span className="text-[11px] font-medium">{x.t}</span>
+          { to: "/daily", icon: Gift, t: "Roue", c: "bg-fg-pink" },
+          { to: "/promos", icon: Percent, t: "Promos", c: "bg-fg-green" },
+          { to: "/referral", icon: Users, t: "Parrainage", c: "bg-fg-amber" },
+          { to: "/invest", icon: TrendingUp, t: "Investir", c: "bg-fg-blue text-white" },
+        ] as const).map((x) => (
+          <Link key={x.t} to={x.to} className="press flex flex-col items-center gap-1.5 text-center">
+            <span className={`flex size-[60px] items-center justify-center rounded-full border-2 border-ink text-ink ${x.c}`} style={{ boxShadow: "0 3px 0 var(--ink)" }}><x.icon className="size-6" strokeWidth={2.2} /></span>
+            <span className="text-xs font-bold">{x.t}</span>
           </Link>
         ))}
       </div>
 
-      <section className="fg-promo" aria-label="Promotions à découvrir">
-        <Link to={banners[b]!.to}>
-          {(() => { const I = banners[b]!.icon; return <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-elevated"><I className={`size-6 ${banners[b]!.tone}`} /></span>; })()}
-          <div className="min-w-0 flex-1"><div className="font-semibold">{banners[b]!.title}</div><div className="mt-1 text-xs text-muted-foreground">{banners[b]!.sub}</div></div>
+      <section className="mx-4 grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-[22px] border-2 border-ink bg-card" style={{ boxShadow: "0 4px 0 var(--ink)" }} aria-label="Promotions à découvrir">
+        <Link key={b} to={banners[b]!.to} className="fg-sel-in flex min-w-0 items-center gap-3 p-4">
+          {(() => { const I = banners[b]!.icon; return <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink"><I className="size-5" /></span>; })()}
+          <div className="min-w-0 flex-1"><div className="font-display font-bold leading-tight">{banners[b]!.title}</div><div className="mt-0.5 text-xs text-muted-foreground">{banners[b]!.sub}</div></div>
         </Link>
-        <button type="button" aria-label={playing ? "Mettre les promotions en pause" : "Faire défiler les promotions"} onClick={() => setPlaying((v) => !v)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
+        <button type="button" className="border-l-2 border-ink px-3" aria-label={playing ? "Mettre les promotions en pause" : "Faire défiler les promotions"} onClick={() => setPlaying((v) => !v)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
       </section>
 
-      <div>
+      <div className="fg-wide">
         <SectionHead eyebrow={real ? "Données réelles · mise à jour chaque minute" : "En direct"} title={live.length ? "Live maintenant" : "Prochains matchs"} to="/sports" />
-        <div className="mx-3 overflow-hidden rounded-2xl border bg-card">
+        <div className="fg-match-grid">
           {(live.length ? live : upcoming.slice(0, 4)).map((m) => <MatchRow key={m.id} m={m} />)}
-          {!matches.length && <div className="p-5 text-center text-xs text-muted-foreground">Les rencontres réelles seront affichées dès que la source sportive répondra.</div>}
+        </div>
+        {!matches.length && <div className="fg-empty">Les rencontres réelles seront affichées dès que la source sportive répondra.</div>}
+      </div>
+
+      <div className="fg-wide">
+        <SectionHead eyebrow="Exclusif" title="Jeux Originals" to="/casino" />
+        <div className="flex gap-4 overflow-x-auto px-4 pb-3 no-scrollbar">
+          {games.filter((g) => g.cat !== "Tables").slice(0, 10).map((g) => <GameTile key={g.slug} g={g} size="lg" />)}
         </div>
       </div>
 
       <div>
         <SectionHead eyebrow="Chaque jour" title="Gagnez sans parier" />
-        <div className="grid grid-cols-2 gap-2 px-3">
+        <div className="grid grid-cols-2 gap-3 px-4">
           {([
-            { to: "/daily", icon: Gift, t: "Roue gratuite", s: "Jusqu'à 1 000 F / jour", c: "text-primary" },
-            { to: "/daily", icon: Brain, t: "Quiz foot", s: "Mise dès 300 F · côtes", c: "text-amber" },
-            { to: "/casino", icon: Percent, t: "Cashback 50–80 %", s: "Sur chaque jeu casino", c: "text-sky" },
-            { to: "/referral", icon: Users, t: "Parrainage", s: "1 000 F par ami", c: "text-gain" },
+            { to: "/daily", icon: Gift, t: "Roue gratuite", s: "Jusqu'à 1 000 F / jour", c: "bg-fg-yellow" },
+            { to: "/daily", icon: Brain, t: "Quiz foot", s: "Mise dès 300 F · côtes", c: "bg-fg-pink" },
+            { to: "/casino", icon: Percent, t: "Cashback 50–80 %", s: "Sur chaque jeu casino", c: "bg-fg-green" },
+            { to: "/referral", icon: Users, t: "Parrainage", s: "1 000 F par ami", c: "bg-fg-amber" },
           ] as const).map((x) => (
-            <Link key={x.t} to={x.to} className="press rounded-2xl border bg-card p-3">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-elevated"><x.icon className={`size-5 ${x.c}`} strokeWidth={1.6} /></span>
-              <div className="mt-2 text-sm font-semibold">{x.t}</div><div className="text-[11px] text-muted-foreground">{x.s}</div>
+            <Link key={x.t} to={x.to} className="press ink-card p-3.5">
+              <span className={`flex size-10 items-center justify-center rounded-full border-2 border-ink text-ink ${x.c}`}><x.icon className="size-5" strokeWidth={2} /></span>
+              <div className="mt-2.5 font-display text-[15px] font-bold leading-tight">{x.t}</div><div className="mt-0.5 text-xs text-muted-foreground">{x.s}</div>
             </Link>
           ))}
         </div>
       </div>
 
-      <div>
-        <SectionHead eyebrow="Exclusif" title="Jeux Originals" to="/casino" />
-        <div className="flex gap-4 overflow-x-auto px-4 pb-2 no-scrollbar">
-          {games.filter((g) => g.cat !== "Tables").slice(0, 10).map((g) => <GameTile key={g.slug} g={g} size="lg" />)}
-        </div>
-      </div>
-
-      <div className="bg-hero mx-3 overflow-hidden rounded-2xl border shadow-card">
+      <div className="mx-4 self-start overflow-hidden rounded-[24px] border-2 border-ink bg-fg-blue text-white" style={{ boxShadow: "0 5px 0 var(--ink)" }}>
         <div className="flex items-center justify-between p-4">
-          <div><div className="eyebrow">Tournoi hebdo</div><div className="font-display text-lg font-semibold">Crash Masters</div></div>
-          <div className="text-right"><div className="eyebrow">Fin dans</div><div className="text-sm font-semibold text-primary"><Countdown /></div></div>
+          <div><div className="text-[11px] font-bold uppercase tracking-widest opacity-80">Tournoi hebdo</div><div className="font-display text-xl font-extrabold">Crash Masters</div></div>
+          <div className="text-right"><div className="text-[11px] font-bold uppercase tracking-widest opacity-80">Fin dans</div><div className="text-sm font-bold"><Countdown /></div></div>
         </div>
-        <div className="grid grid-cols-3 divide-x border-t text-center">
-          {[["Cagnotte", "2 500 000 F"], ["Joueurs", "3 412"], ["Votre rang", "—"]].map(([k, v]) => (
-            <div key={k} className="p-3"><div className="eyebrow">{k}</div><div className="num text-sm font-semibold">{v}</div></div>
+        <div className="grid grid-cols-3 border-t-2 border-ink bg-card text-center text-foreground">
+          {[["Cagnotte", "2 500 000 F"], ["Joueurs", "3 412"], ["Votre rang", "—"]].map(([k, v], i) => (
+            <div key={k} className={`p-3 ${i ? "border-l-2 border-ink" : ""}`}><div className="eyebrow">{k}</div><div className="num text-sm font-bold">{v}</div></div>
           ))}
         </div>
       </div>
 
-      <Link to="/invest" className="press mx-3 flex items-center gap-3 rounded-2xl border bg-card p-4">
-        <span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><TrendingUp className="size-5" /></span>
-        <div className="min-w-0 flex-1"><div className="eyebrow">Nouveau</div><div className="font-display font-semibold">Investissement</div><div className="truncate text-xs text-muted-foreground">De 500 F à 500 000 F · rendement indicatif, non garanti</div></div>
-      </Link>
+      <div className="mx-4"><LiveFeed /></div>
 
-      <div className="mx-3"><LiveFeed /></div>
-
-      {upcoming.length > 0 && live.length > 0 && <div>
+      {upcoming.length > 0 && live.length > 0 && <div className="fg-wide">
         <SectionHead eyebrow="À venir" title="Matchs populaires" to="/sports" />
-        <div className="mx-3 overflow-hidden rounded-2xl border bg-card">{upcoming.slice(0, 5).map((m) => <MatchRow key={m.id} m={m} />)}</div>
+        <div className="fg-match-grid">{upcoming.slice(0, 6).map((m) => <MatchRow key={m.id} m={m} />)}</div>
       </div>}
 
-      <div>
+      <div className="fg-wide">
         <SectionHead eyebrow="Ce que disent les joueurs" title="Avis" />
-        <div className="px-3"><Reviews /></div>
+        <div className="px-4"><Reviews /></div>
       </div>
 
-      <p className="fg-wide px-4 pb-2 text-center text-[11px] text-muted-foreground">18+ · Jouez de manière responsable.</p>
+      <p className="fg-wide px-4 pb-2 text-center text-xs font-semibold text-muted-foreground">18+ · Jouez de manière responsable.</p>
     </div>
   );
 }

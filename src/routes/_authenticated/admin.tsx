@@ -49,7 +49,7 @@ class TabBoundary extends Component<{ children: ReactNode; name: string }, { err
   override componentDidCatch(error: Error, info: ErrorInfo) { console.error("[admin]", this.props.name, error, info.componentStack); }
   override render() {
     if (!this.state.error) return this.props.children;
-    return <div className="rounded-xl border border-loss/40 bg-loss/10 p-4 text-sm"><div className="font-semibold text-loss">Cet onglet n'a pas pu s'afficher.</div><p className="mt-1 text-xs text-muted-foreground">{this.state.error.message}</p><button onClick={() => this.setState({ error: null })} className="press mt-3 h-9 rounded-lg border px-3 text-xs">Réessayer</button></div>;
+    return <div className="rounded-xl border border-loss/40 bg-loss/10 p-4 text-sm"><div className="font-semibold text-loss">Cet onglet n'a pas pu s'afficher.</div><p className="mt-1 text-xs text-muted-foreground">{this.state.error.message}</p><button onClick={() => this.setState({ error: null })} className="ink-btn min-h-12 mt-3 h-9 border px-3 text-xs">Réessayer</button></div>;
   }
 }
 
@@ -60,16 +60,16 @@ function Admin() {
   // The server (public.is_admin) is the real gate; this only hides the screen.
   if (!isAdmin || !isAdminEmail(session?.user.email)) return <div className="p-8 text-center text-sm">Accès réservé à l'administrateur. <Link to="/" className="text-primary underline">Accueil</Link></div>;
   return (
-    <div className="pb-6">
-      <div className="bg-hero m-3 flex items-center gap-3 rounded-2xl border p-4 shadow-card">
-        <span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><Crown className="size-5" /></span>
-        <div className="min-w-0"><div className="eyebrow">Administration privée</div><div className="truncate font-display text-lg font-semibold">{session?.user.email}</div></div>
+    <div className="fg-content-page fg-stagger pb-10">
+      <div className="ink-card crossmarks mx-3 mb-6 mt-3 flex items-center gap-4 !bg-ink p-5 text-cream sm:p-6" style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}>
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink"><Crown className="size-5" /></span>
+        <div className="min-w-0"><div className="eyebrow opacity-70">Administration privée</div><h1 className="mt-1 !text-3xl font-extrabold tracking-tight">Le poste de contrôle.</h1><div className="mt-2 truncate text-xs opacity-70">{session?.user.email}</div></div>
       </div>
       <div className="fg-admin-layout">
-      <nav aria-label="Sections administrateur" className="fg-admin-nav">
-        {tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("press flex min-w-[4.6rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[10px]", tab === k ? "bg-grad-primary font-bold" : "text-muted-foreground")}><I className="size-4" />{l}</button>)}
+      <nav aria-label="Sections administrateur" className="fg-admin-nav !gap-3 !border-0 !bg-transparent !p-0 !pb-2 !shadow-none">
+        {tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("ink-card press flex shrink-0 flex-col items-center gap-2 !rounded-full px-4 py-3 text-xs font-bold", tab === k ? "!bg-fg-yellow text-ink" : "text-muted-foreground hover:text-ink")}><I className="size-4" />{l}</button>)}
       </nav>
-      <div className="fg-admin-content space-y-3"><TabBoundary key={tab} name={tab}>
+      <div className="fg-admin-content space-y-4"><div className="flex items-center justify-between gap-3 border-b-2 border-ink pb-4"><h2 className="font-display text-2xl font-extrabold tracking-tight">{tabs.find(([k]) => k === tab)?.[1]}</h2><span className="ink-chip bg-cream px-3 py-1 text-[10px] font-bold uppercase tracking-widest">Gestion</span></div><TabBoundary key={tab} name={tab}>
         {tab === "dash" && <Dashboard go={setTab} />}
         {tab === "users" && <UsersList />}
         {tab === "games" && <GamesSettings />}
@@ -105,11 +105,11 @@ function useReview() {
 }
 const nameOf = (ps: P[] | undefined, id: string) => { const p = ps?.find((x) => x.id === id); return p?.display_name ?? p?.email ?? id.slice(0, 8); };
 const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En vérification", approved: "Accepté", paid: "Payé", rejected: "Refusé", visible: "Publié", hidden: "Masqué", active: "Actif", open: "En cours", won: "Payés", lost: "Perdus", cashout: "Cash-out", refunded: "Remboursés", refused: "Refusés" };
-const Badge = ({ s }: { s: string }) => <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold", s === "pending" ? "bg-amber/15 text-amber" : s === "reviewing" ? "bg-sky/15 text-sky" : s === "rejected" || s === "hidden" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>{LABELS[s] ?? s}</span>;
-const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t}</div>;
-const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("rounded-xl border bg-card p-3", className)}>{children}</div>;
+const Badge = ({ s }: { s: string }) => <span className={cn("ink-chip shrink-0 px-2.5 py-1 text-[10px] font-bold", s === "pending" ? "bg-fg-yellow text-ink" : s === "reviewing" ? "bg-fg-blue/15 text-sky" : s === "rejected" || s === "hidden" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>{LABELS[s] ?? s}</span>;
+const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="fg-empty ink-card !m-0 p-8 text-center text-sm text-muted-foreground">{t}</div>;
+const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("ink-card min-w-0 p-4 sm:p-5 [&>div+div]:border-t [&>div+div]:border-ink/15 [&>div+div]:pt-3", className)}>{children}</div>;
 const Btn = ({ onClick, children, primary, danger, disabled }: { onClick: () => void; children: ReactNode; primary?: boolean; danger?: boolean; disabled?: boolean }) =>
-  <button onClick={onClick} disabled={disabled} className={cn("press flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs disabled:opacity-40", primary ? "bg-grad-primary font-bold" : danger ? "border border-loss/40 text-loss" : "border")}>{children}</button>;
+  <button onClick={onClick} disabled={disabled} className={cn("ink-btn min-h-12 gap-2 px-4 text-xs font-bold disabled:opacity-40", primary ? "bg-fg-yellow text-ink" : danger ? "bg-card text-loss" : "bg-cream text-ink")}>{children}</button>;
 
 function Dashboard({ go }: { go: (t: Tab) => void }) {
   const ps = useProfiles();
@@ -131,8 +131,8 @@ function Dashboard({ go }: { go: (t: Tab) => void }) {
     ["Mises / gains joueurs", `${fmtF(staked)} / ${fmtF(paid)}`, "rounds"],
     ["Notifications non lues", String(notif.data?.filter((n) => !n.read).length ?? 0), "notif"],
   ];
-  return <div className="grid grid-cols-2 gap-2">{tiles.map(([l, v, t]) => (
-    <button key={l} onClick={() => go(t)} className="press min-w-0 rounded-xl border bg-card p-3 text-left"><div className="eyebrow truncate">{l}</div><div className="num truncate whitespace-nowrap font-display text-lg font-bold">{v}</div></button>
+  return <div className="grid grid-cols-2 gap-4">{tiles.map(([l, v, t]) => (
+    <button key={l} onClick={() => go(t)} className="ink-card press flex min-h-36 min-w-0 flex-col justify-between gap-5 p-4 text-left sm:p-5"><div className="eyebrow">{l}</div><div className="num break-words text-[clamp(20px,3vw,38px)] font-extrabold leading-tight tracking-tight">{v}</div></button>
   ))}</div>;
 }
 
@@ -154,8 +154,8 @@ function Deposits() {
     {list.map((r) => (
       <Card key={r.id}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Numéro du joueur : <b className="num select-all">{r.account ?? "—"}</b></div><div className="truncate text-[11px] text-muted-foreground">ID {r.user_id.slice(0, 8)} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="truncate text-[11px]">Réf. <span className="num">{r.reference ?? "—"}</span> · {r.review_level === "normal" ? "procédure normale" : r.review_level === "extra" ? "vérification supplémentaire" : "vérification renforcée"}</div><div className="num text-[11px]">Brut {fmtF(r.amount)} · frais {fmtF(r.fee)} · net crédité <b>{fmtF(r.net)}</b>{r.recipient_number ? ` · reçu sur ${r.recipient_number}` : ""}</div></div><Badge s={r.status} /></div>
-        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="num truncate font-display text-lg font-bold">{fmtF(r.amount)}</span>
-          <div className="flex gap-1.5">
+        <div className="mt-2 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><span className="num truncate text-2xl font-extrabold">{fmtF(r.amount)}</span>
+          <div className="flex flex-wrap gap-1.5">
             {r.proof_path && <Btn onClick={() => setOpen(open === r.id ? null : r.id)}><Eye className="size-3.5" />Capture</Btn>}
             {r.status === "pending" && <><Btn onClick={() => review.mutate({ t: "deposit", id: r.id, ok: false })}><X className="size-3.5" />Refuser</Btn><Btn primary onClick={() => review.mutate({ t: "deposit", id: r.id, ok: true })}><Check className="size-3.5" />Accepter</Btn></>}
           </div>
@@ -168,7 +168,7 @@ function Deposits() {
 }
 
 function Filter({ value, set, opts }: { value: string; set: (v: string) => void; opts: string[] }) {
-  return <div className="flex gap-1 overflow-x-auto no-scrollbar">{opts.map((o) => <button key={o} onClick={() => set(o)} className={cn("press shrink-0 rounded-full border px-3 py-1 text-xs", value === o && "bg-foreground text-background")}>{o === "all" ? "Tous" : LABELS[o] ?? o}</button>)}</div>;
+  return <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">{opts.map((o) => <button key={o} onClick={() => set(o)} className={cn("ink-btn shrink-0 px-4 text-xs", value === o ? "bg-fg-yellow text-ink" : "bg-card text-ink")}>{o === "all" ? "Tous" : LABELS[o] ?? o}</button>)}</div>;
 }
 
 type Wd = { id: string; user_id: string; amount: number; fee: number; net: number; recipient_name: string | null; method: string; account: string | null; status: string; created_at: string; reviewed_at: string | null; source: string; extra_verification: boolean };
@@ -190,7 +190,7 @@ function Withdrawals() {
         <Card key={r.id}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-[11px] text-muted-foreground">{r.source === "investment" ? "Portefeuille investissement" : "Portefeuille de jeu"} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Envoyer à : <b className="num select-all">{r.account ?? "—"}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""} · {r.method}</div><div className="num text-[11px]">Demandé {fmtF(r.amount)} · frais {fmtF(r.fee)} · net à payer <b>{fmtF(r.net || r.amount)}</b></div>
             <div className="text-[11px]">{r.extra_verification ? <span className="text-amber">Pièce d’identité validée requise avant acceptation</span> : "Procédure normale, sans pièce d’identité"} · {prev.length} autre(s) demande(s)</div></div><Badge s={r.status} /></div>
-          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><span className="num truncate font-display text-lg font-bold">{fmtF(r.amount)}</span>
+          <div className="mt-2 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><span className="num truncate text-2xl font-extrabold">{fmtF(r.amount)}</span>
             <div className="flex flex-wrap justify-end gap-1.5">
               {r.status === "pending" && <Btn onClick={() => move.mutate({ id: r.id, s: "reviewing" })}><Search className="size-3.5" />Examiner</Btn>}
               {(r.status === "pending" || r.status === "reviewing") && <><Btn onClick={() => review.mutate({ t: "withdrawal", id: r.id, ok: false })}><X className="size-3.5" />Refuser</Btn><Btn primary onClick={() => review.mutate({ t: "withdrawal", id: r.id, ok: true })}><Check className="size-3.5" />Accepter</Btn></>}
@@ -262,7 +262,7 @@ function CommentsAdmin() {
       <Card key={c.id}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><div className="min-w-0 truncate text-sm font-semibold">{c.author} · {"★".repeat(c.rating)}</div><Badge s={c.status} /></div>
         <p className="mt-1 text-xs">{c.body}</p>
-        <div className="mt-2 flex gap-1.5"><Btn onClick={() => mod.mutate({ id: c.id, a: "visible" })}><Eye className="size-3.5" />Publier</Btn><Btn onClick={() => mod.mutate({ id: c.id, a: "hidden" })}><EyeOff className="size-3.5" />Masquer</Btn><Btn danger onClick={() => mod.mutate({ id: c.id, a: "delete" })}><Trash2 className="size-3.5" />Supprimer</Btn></div>
+        <div className="mt-2 flex flex-wrap gap-1.5"><Btn onClick={() => mod.mutate({ id: c.id, a: "visible" })}><Eye className="size-3.5" />Publier</Btn><Btn onClick={() => mod.mutate({ id: c.id, a: "hidden" })}><EyeOff className="size-3.5" />Masquer</Btn><Btn danger onClick={() => mod.mutate({ id: c.id, a: "delete" })}><Trash2 className="size-3.5" />Supprimer</Btn></div>
       </Card>
     ))}
   </>;
@@ -291,12 +291,12 @@ function Notifications() {
   return <>
     <div className="flex items-center justify-between px-1">
       <span className="eyebrow">Notifications</span>
-      {unread > 0 && <span className="num rounded-full bg-loss px-2 py-0.5 text-[10px] font-bold text-white">{unread} non lues</span>}
+      {unread > 0 && <span className="ink-chip num bg-fg-yellow px-3 py-1 text-[10px] font-bold text-ink">{unread} non lues</span>}
     </div>
-    <div className="flex gap-1">
+    <div className="flex gap-2 overflow-x-auto pb-2">
       {(["all", "dep", "wd"] as const).map((t) => (
         <button key={t} onClick={() => setTab(t)}
-          className={cn("press shrink-0 rounded-full border px-3 py-1 text-xs", tab === t && "bg-foreground text-background")}>
+          className={cn("ink-btn shrink-0 px-4 text-xs", tab === t ? "bg-fg-yellow text-ink" : "bg-card text-ink")}>
           {{all: "Toutes", dep: "Dépôts", wd: "Retraits"}[t]}
         </button>
       ))}
@@ -438,7 +438,7 @@ function SettingsAdmin() {
     <div className="eyebrow px-1">Telegram</div>
     <Card className="space-y-2">
       <SettingToggles k="telegram" fields={[["enabled", "Carte Telegram visible"]]} />
-      {(["name", "url", "description"] as const).map((f) => <input key={f} value={t[f]} onChange={(e) => setTg({ ...t, [f]: e.target.value })} className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-hidden focus:border-primary" />)}
+      {(["name", "url", "description"] as const).map((f) => <input key={f} value={t[f]} onChange={(e) => setTg({ ...t, [f]: e.target.value })} className="h-10 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary" />)}
       <Btn primary onClick={() => { if (!/^https:\/\/t\.me\//.test(t.url)) { toast.error("Lien t.me invalide"); return; } save.mutate({ key: "telegram", value: t }); }}>Enregistrer</Btn>
     </Card>
     <div className="eyebrow px-1">Notifications administrateur</div>
@@ -462,8 +462,8 @@ function AccountsAdmin() {
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"><PayLogo id={n.id} size={28} /><span className="truncate text-sm font-semibold">{n.name}</span>
           <label className="flex items-center gap-1.5 text-[11px]">Disponible<input type="checkbox" checked={a[n.id]?.enabled !== false} onChange={(e) => set(n.id, { enabled: e.target.checked })} className="size-4 accent-[var(--color-primary)]" /></label></div>
         <div className="grid grid-cols-2 gap-1.5">
-          <input aria-label={`Numéro ${n.name}`} value={a[n.id]?.number ?? ""} onChange={(e) => set(n.id, { number: e.target.value.replace(/[^\d +]/g, "").slice(0, 20) })} placeholder="Numéro" className="num h-9 min-w-0 rounded-md border bg-background px-2 text-xs outline-hidden" />
-          <input aria-label={`Bénéficiaire ${n.name}`} value={a[n.id]?.name ?? ""} onChange={(e) => set(n.id, { name: e.target.value.slice(0, 60) })} placeholder="Nom du bénéficiaire" className="h-9 min-w-0 rounded-md border bg-background px-2 text-xs outline-hidden" />
+          <input aria-label={`Numéro ${n.name}`} value={a[n.id]?.number ?? ""} onChange={(e) => set(n.id, { number: e.target.value.replace(/[^\d +]/g, "").slice(0, 20) })} placeholder="Numéro" className="num h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs outline-hidden" />
+          <input aria-label={`Bénéficiaire ${n.name}`} value={a[n.id]?.name ?? ""} onChange={(e) => set(n.id, { name: e.target.value.slice(0, 60) })} placeholder="Nom du bénéficiaire" className="h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs outline-hidden" />
         </div>
       </div>
     ))}
@@ -492,7 +492,7 @@ function CreditAdmin() {
   return <>
     <Card className="space-y-2">
       <div className="eyebrow">1 · Retrouver le compte par e-mail</div>
-      <input value={term} onChange={(e) => { setTerm(e.target.value); setWho(null); setConfirm(false); }} type="email" autoComplete="off" placeholder="adresse@email.com" aria-label="E-mail de l'utilisateur" className="h-11 w-full rounded-md border bg-background px-3 text-sm outline-hidden focus:border-primary" />
+      <input value={term} onChange={(e) => { setTerm(e.target.value); setWho(null); setConfirm(false); }} type="email" autoComplete="off" placeholder="adresse@email.com" aria-label="E-mail de l'utilisateur" className="h-11 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary" />
       {t.length >= 3 && !found.length && <p className="text-xs text-muted-foreground">Aucun compte trouvé.</p>}
       {!who && found.map((p) => (
         <button key={p.id} onClick={() => { setWho(p); setTerm(p.email ?? ""); }} className="press flex w-full items-center justify-between gap-2 rounded-lg border p-2 text-left">
@@ -504,12 +504,12 @@ function CreditAdmin() {
     </Card>
     <Card className="space-y-2">
       <div className="eyebrow">2 · Montant à créditer (F CFA)</div>
-      <input value={amt} onChange={(e) => { setAmt(e.target.value.replace(/\D/g, "").slice(0, 7)); setConfirm(false); }} inputMode="numeric" placeholder="ex. 5000" aria-label="Montant à créditer" disabled={!who} className="num h-11 w-full rounded-md border bg-background px-3 text-sm outline-hidden focus:border-primary disabled:opacity-50" />
+      <input value={amt} onChange={(e) => { setAmt(e.target.value.replace(/\D/g, "").slice(0, 7)); setConfirm(false); }} inputMode="numeric" placeholder="ex. 5000" aria-label="Montant à créditer" disabled={!who} className="num h-11 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary disabled:opacity-50" />
       {!confirm
         ? <Btn primary onClick={() => { if (valid) setConfirm(true); }}>Vérifier avant de créditer</Btn>
         : <div className="space-y-2 rounded-lg border border-amber/40 bg-amber/10 p-3 text-sm">
             <p>Créditer <b className="num">{fmtF(n)}</b> au portefeuille de <b>{who?.email}</b> ?</p>
-            <div className="grid grid-cols-2 gap-2"><Btn onClick={() => setConfirm(false)}>Annuler</Btn><button disabled={credit.isPending || !valid} onClick={() => credit.mutate()} className="press h-10 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-50">Confirmer le crédit</button></div>
+            <div className="grid grid-cols-2 gap-2"><Btn onClick={() => setConfirm(false)}>Annuler</Btn><button disabled={credit.isPending || !valid} onClick={() => credit.mutate()} className="ink-btn min-h-12 h-10 bg-fg-yellow text-sm font-bold text-ink disabled:opacity-50">Confirmer le crédit</button></div>
           </div>}
       <p className="text-[10px] text-muted-foreground">Le montant est ajouté une seule fois ; le joueur le reçoit à sa prochaine ouverture de l'application. L'opération est enregistrée ci-dessous.</p>
     </Card>
@@ -533,10 +533,10 @@ function FeesAdmin() {
     <div key={k} className="space-y-1.5">
       <div className="text-sm font-semibold">{title}</div>
       <div className="grid grid-cols-2 gap-1.5">
-        <select aria-label={`Type de frais ${title}`} value={f[k].mode} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], mode: e.target.value as "percent" | "fixed" } })} className="h-9 rounded-md border bg-background px-2 text-xs">
+        <select aria-label={`Type de frais ${title}`} value={f[k].mode} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], mode: e.target.value as "percent" | "fixed" } })} className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs">
           <option value="percent">Pourcentage (%)</option><option value="fixed">Montant fixe (F CFA)</option>
         </select>
-        <input aria-label={`Valeur ${title}`} inputMode="numeric" value={f[k].value} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], value: num(e.target.value) } })} className="num h-9 min-w-0 rounded-md border bg-background px-2 text-xs" />
+        <input aria-label={`Valeur ${title}`} inputMode="numeric" value={f[k].value} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], value: num(e.target.value) } })} className="num h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs" />
       </div>
     </div>
   );
@@ -544,7 +544,7 @@ function FeesAdmin() {
     {row("Frais de dépôt", "deposit")}
     {row("Frais de retrait", "withdraw")}
     <label className="flex items-center justify-between gap-2 text-xs">Frais de retrait à partir de (F CFA)
-      <input inputMode="numeric" value={f.withdraw.from} onChange={(e) => setDraft({ ...f, withdraw: { ...f.withdraw, from: num(e.target.value) } })} className="num h-9 w-28 rounded-md border bg-background px-2 text-right" /></label>
+      <input inputMode="numeric" value={f.withdraw.from} onChange={(e) => setDraft({ ...f, withdraw: { ...f.withdraw, from: num(e.target.value) } })} className="num h-9 w-28 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-right" /></label>
     <Btn primary onClick={() => {
       const bad = (r: { mode: string; value: number }) => r.mode === "percent" && r.value > 50;
       if (bad(f.deposit) || bad(f.withdraw)) { toast.error("Un pourcentage ne peut pas dépasser 50 %"); return; }
@@ -589,12 +589,12 @@ function KycList() {
   } });
   if (!q.data?.length) return <Empty />;
   return <>{q.data.map((r) => (
-    <div key={r.id} className="rounded-xl border bg-card p-3">
+    <div key={r.id} className="ink-card p-3">
       <div className="flex items-center justify-between"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><Badge s={r.status} /></div>
       <div className="mt-2 grid grid-cols-2 gap-2"><KycImg path={r.front_path} label="Recto" /><KycImg path={r.back_path} label="Verso" /></div>
       {r.status === "pending" && <div className="mt-2 grid grid-cols-2 gap-1.5">
-        <button onClick={() => review.mutate({ t: "kyc", id: r.id, ok: false })} className="press flex h-9 items-center justify-center gap-1 rounded-lg border text-xs"><X className="size-3.5" />Refuser</button>
-        <button onClick={() => review.mutate({ t: "kyc", id: r.id, ok: true })} className="press bg-grad-primary flex h-9 items-center justify-center gap-1 rounded-lg text-xs font-bold"><Check className="size-3.5" />Valider l'identité</button>
+        <button onClick={() => review.mutate({ t: "kyc", id: r.id, ok: false })} className="ink-btn min-h-12 flex h-9 items-center justify-center gap-1 border text-xs"><X className="size-3.5" />Refuser</button>
+        <button onClick={() => review.mutate({ t: "kyc", id: r.id, ok: true })} className="ink-btn min-h-12 bg-fg-yellow text-ink flex h-9 items-center justify-center gap-1 text-xs font-bold"><Check className="size-3.5" />Valider l'identité</button>
       </div>}
     </div>
   ))}</>;
@@ -608,17 +608,17 @@ function UsersList() {
   const t = term.trim().toLowerCase();
   const list = t ? ps.data.filter((p) => (p.email ?? "").toLowerCase().includes(t) || (p.display_name ?? "").toLowerCase().includes(t)) : ps.data;
   return <>
-    <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Rechercher par e-mail ou nom…" aria-label="Rechercher un utilisateur" className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-hidden focus:border-primary" />
+    <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Rechercher par e-mail ou nom…" aria-label="Rechercher un utilisateur" className="h-10 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary" />
     {!list.length && <Empty t="Aucun compte ne correspond." />}
     {list.map((p) => (
-    <div key={p.id} className="rounded-xl border bg-card">
+    <div key={p.id} className="ink-card">
       <button className="flex w-full items-center justify-between gap-2 p-3" onClick={() => setOpen(open === p.id ? null : p.id)}>
         <div className="min-w-0 text-left">
           <div className="truncate text-sm font-semibold">{p.display_name ?? "—"}</div>
           <div className="truncate text-[11px] text-muted-foreground">{p.email}</div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold",
+          <span className={cn("ink-chip px-2.5 py-1 text-[10px] font-bold",
             p.status === "blocked" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>
             {p.status === "blocked" ? "Suspendu" : "Actif"}
           </span>
@@ -704,7 +704,7 @@ function UserDetail({ p }: UserDetailProps) {
       {/* Solde actuel */}
       <div className="grid grid-cols-3 gap-2 pt-3">
         {[["Solde", fmtF(w?.balance ?? 0)], ["Bonus", fmtF(w?.bonus ?? 0)], ["Wagering", fmtF(w?.wagered ?? 0)]].map(([l, v]) => (
-          <div key={l} className="rounded-lg bg-elevated p-2 text-center">
+          <div key={l} className="ink-card p-3 text-center">
             <div className="eyebrow text-[9px]">{l}</div>
             <div className="num text-sm font-bold">{v}</div>
           </div>
@@ -714,35 +714,35 @@ function UserDetail({ p }: UserDetailProps) {
       {/* Actions rapides */}
       <div className="space-y-2">
         {/* Créditer */}
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <input inputMode="numeric" placeholder="Montant à créditer (F)"
             value={creditAmt} onChange={(e) => setCreditAmt(e.target.value.replace(/\D/g, ""))}
-            className="num h-9 min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm outline-hidden focus:border-primary" />
+            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden focus:border-primary" />
           <button disabled={!Number(creditAmt) || credit.isPending}
             onClick={() => credit.mutate({ n: Number(creditAmt), label: "Crédit administrateur" })}
-            className="press bg-grad-primary flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-bold disabled:opacity-40">
+            className="ink-btn min-h-12 bg-fg-yellow text-ink flex h-9 items-center gap-1 px-3 text-xs font-bold disabled:opacity-40">
             <Plus className="size-3.5" />Créditer
           </button>
         </div>
         {/* Débiter */}
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <input inputMode="numeric" placeholder="Montant à débiter (F)"
             value={debitAmt} onChange={(e) => setDebitAmt(e.target.value.replace(/\D/g, ""))}
-            className="num h-9 min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm outline-hidden focus:border-primary" />
+            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden focus:border-primary" />
           <button disabled={!Number(debitAmt) || credit.isPending}
             onClick={() => credit.mutate({ n: -Number(debitAmt), label: "Débit administrateur" })}
-            className="press flex h-9 items-center gap-1 rounded-lg border border-loss/40 px-3 text-xs font-bold text-loss disabled:opacity-40">
+            className="ink-btn min-h-12 flex h-9 items-center gap-1 border border-loss/40 px-3 text-xs font-bold text-loss disabled:opacity-40">
             <Minus className="size-3.5" />Débiter
           </button>
         </div>
         {/* Bonus */}
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <input inputMode="numeric" placeholder="Bonus à offrir (F)"
             value={bonusAmt} onChange={(e) => setBonusAmt(e.target.value.replace(/\D/g, ""))}
-            className="num h-9 min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm outline-hidden focus:border-primary" />
+            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden focus:border-primary" />
           <button disabled={!Number(bonusAmt) || credit.isPending}
             onClick={() => credit.mutate({ n: Number(bonusAmt), label: "Bonus administrateur" })}
-            className="press flex h-9 items-center gap-1 rounded-lg border border-amber/40 px-3 text-xs font-bold text-amber disabled:opacity-40">
+            className="ink-btn min-h-12 flex h-9 items-center gap-1 border border-amber/40 px-3 text-xs font-bold text-amber disabled:opacity-40">
             <Gift className="size-3.5" />Bonus
           </button>
         </div>
@@ -751,16 +751,16 @@ function UserDetail({ p }: UserDetailProps) {
       {/* Code promo personnalisé pour cet utilisateur */}
       <div className="rounded-lg border bg-card/50 p-2.5 space-y-2">
         <div className="eyebrow text-[9px]">Créer un code promo pour cet utilisateur</div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <input placeholder="VIPUSER50" value={newPromo}
             onChange={(e) => setNewPromo(e.target.value.toUpperCase())}
-            className="min-w-0 flex-1 h-8 rounded-lg border bg-background px-2 text-xs font-mono tracking-widest outline-hidden" />
+            className="min-w-0 flex-1 h-8 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs font-mono tracking-widest outline-hidden" />
           <input inputMode="numeric" placeholder="Utilisations" value={promoUses}
             onChange={(e) => setPromoUses(e.target.value.replace(/\D/g, ""))}
-            className="num w-20 h-8 rounded-lg border bg-background px-2 text-xs outline-hidden" />
+            className="num w-20 h-8 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs outline-hidden" />
           <button disabled={!newPromo.trim() || createPromo.isPending}
             onClick={() => createPromo.mutate()}
-            className="press bg-primary/20 text-primary h-8 rounded-lg px-2 text-xs font-semibold disabled:opacity-40">
+            className="ink-btn min-h-12 bg-primary/20 text-primary h-8 px-2 text-xs font-semibold disabled:opacity-40">
             Créer
           </button>
         </div>
@@ -769,10 +769,10 @@ function UserDetail({ p }: UserDetailProps) {
       {/* Statut */}
       <div className="flex gap-2">
         {p.status === "blocked"
-          ? <button onClick={() => status.mutate("active")} className="press flex h-9 flex-1 items-center justify-center gap-1 rounded-lg border text-xs"><RotateCcw className="size-3.5" />Réactiver</button>
-          : <button onClick={() => status.mutate("blocked")} className="press flex h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-loss/40 text-xs text-loss"><Ban className="size-3.5" />Suspendre</button>
+          ? <button onClick={() => status.mutate("active")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs"><RotateCcw className="size-3.5" />Réactiver</button>
+          : <button onClick={() => status.mutate("blocked")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border border-loss/40 text-xs text-loss"><Ban className="size-3.5" />Suspendre</button>
         }
-        <button onClick={() => status.mutate("kyc_required")} className="press flex h-9 flex-1 items-center justify-center gap-1 rounded-lg border text-xs text-amber"><ShieldCheck className="size-3.5" />Exiger KYC</button>
+        <button onClick={() => status.mutate("kyc_required")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs text-amber"><ShieldCheck className="size-3.5" />Exiger KYC</button>
       </div>
 
       {/* 10 dernières transactions */}
@@ -780,7 +780,7 @@ function UserDetail({ p }: UserDetailProps) {
         <div className="space-y-1">
           <div className="eyebrow text-[9px]">Dernières transactions</div>
           {txQ.data.map((tx: { id: string; kind: string; amount: number; status: string; note: string | null; created_at: string }) => (
-            <div key={tx.id} className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
+            <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/20 px-1 py-3 text-xs">
               <span className="text-muted-foreground capitalize">{tx.kind}</span>
               <span className="num font-semibold">{tx.amount > 0 ? "+" : ""}{fmtF(tx.amount)}</span>
               <Badge s={tx.status} />
@@ -823,13 +823,13 @@ function ReferralAdmin() {
           ["Payés", String(paid)],
           ["En attente", String(pending)],
         ].map(([l, v]) => (
-          <div key={l} className="rounded-xl border bg-card p-3 text-center">
+          <div key={l} className="ink-card p-3 text-center">
             <div className="eyebrow text-[9px]">{l}</div>
-            <div className="num font-display text-lg font-bold">{v}</div>
+            <div className="num text-3xl font-extrabold tracking-tight">{v}</div>
           </div>
         ))}
       </div>
-      <div className="rounded-xl border bg-card p-3 flex justify-between items-center">
+      <div className="ink-card p-3 flex justify-between items-center">
         <span className="text-sm text-muted-foreground">Total récompenses versées</span>
         <span className="num font-bold text-gain">{fmtF(total)}</span>
       </div>
@@ -930,9 +930,9 @@ function PromoAdmin() {
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
           <input placeholder="FREEGAIN50" value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
-            className="h-9 rounded-lg border bg-background px-2 text-sm font-mono tracking-widest outline-hidden" />
+            className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm font-mono tracking-widest outline-hidden" />
           <select value={form.kind} onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
-            className="h-9 rounded-lg border bg-background px-2 text-sm outline-hidden">
+            className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden">
             <option value="bonus">Bonus (F)</option>
             <option value="cashback">Cashback (%)</option>
             <option value="freespin">Tours gratuits</option>
@@ -941,14 +941,14 @@ function PromoAdmin() {
         </div>
         <div className="grid grid-cols-3 gap-2">
           <input inputMode="numeric" placeholder="Montant (F)" value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-            className="num h-9 rounded-lg border bg-background px-2 text-sm outline-hidden" />
+            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
           <input inputMode="numeric" placeholder="Max utilisations" value={form.max_uses} onChange={(e) => setForm((f) => ({ ...f, max_uses: e.target.value }))}
-            className="num h-9 rounded-lg border bg-background px-2 text-sm outline-hidden" />
+            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
           <input inputMode="numeric" placeholder="Dépôt min (F)" value={form.min_deposit} onChange={(e) => setForm((f) => ({ ...f, min_deposit: e.target.value }))}
-            className="num h-9 rounded-lg border bg-background px-2 text-sm outline-hidden" />
+            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
         </div>
         <input type="date" value={form.expires_at} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value }))}
-          className="h-9 w-full rounded-lg border bg-background px-2 text-sm outline-hidden" />
+          className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
         <Btn primary onClick={() => void create()} disabled={busy}><Plus className="size-3.5" />Créer le code</Btn>
       </div>
     </Card>
@@ -956,9 +956,9 @@ function PromoAdmin() {
     {/* Statistiques rapides */}
     <div className="grid grid-cols-3 gap-2">
       {[["Total", String(q.data?.length ?? 0)], ["Actifs", String(q.data?.filter((p) => p.active).length ?? 0)], ["Utilisations", String(q.data?.reduce((a, p) => a + p.uses, 0) ?? 0)]].map(([l, v]) => (
-        <div key={l} className="rounded-xl border bg-card p-3 text-center">
+        <div key={l} className="ink-card p-3 text-center">
           <div className="eyebrow text-[9px]">{l}</div>
-          <div className="num font-display text-lg font-bold">{v}</div>
+          <div className="num text-3xl font-extrabold tracking-tight">{v}</div>
         </div>
       ))}
     </div>
@@ -966,7 +966,7 @@ function PromoAdmin() {
     {/* Liste des codes */}
     {!q.data?.length ? <Empty t="Aucun code promo." /> : q.data.map((p) => (
       <Card key={p.id}>
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="num font-mono text-base font-black tracking-widest">{p.code}</div>
             <div className="mt-0.5 flex flex-wrap gap-1.5 text-[10px] text-muted-foreground">
@@ -977,14 +977,14 @@ function PromoAdmin() {
               {p.min_deposit > 0 && <span>Dépôt min {fmtF(p.min_deposit)}</span>}
             </div>
           </div>
-          <div className="flex gap-1.5 shrink-0">
+          <div className="flex flex-wrap gap-1.5 shrink-0">
             <button onClick={() => void toggle(p)}
-              className={cn("press rounded-full px-2.5 py-1 text-[10px] font-semibold",
+              className={cn("ink-btn px-3 text-[10px] font-bold",
                 p.active ? "bg-gain/20 text-gain" : "bg-muted text-muted-foreground")}>
               {p.active ? "Actif" : "Inactif"}
             </button>
-            <button onClick={() => (edit?.id === p.id ? setEdit(null) : startEdit(p))} className="press rounded-full border px-2.5 py-1 text-[10px] font-semibold">Modifier</button>
-            <button onClick={() => void del(p.id)} className="press size-7 flex items-center justify-center rounded-lg border border-loss/40 text-loss">
+            <button onClick={() => (edit?.id === p.id ? setEdit(null) : startEdit(p))} className="ink-btn bg-cream px-3 text-[10px] font-bold">Modifier</button>
+            <button onClick={() => void del(p.id)} className="ink-btn size-11 shrink-0 bg-card text-loss" aria-label="Supprimer le code promo">
               <Trash2 className="size-3.5" />
             </button>
           </div>
@@ -994,12 +994,12 @@ function PromoAdmin() {
             <div className="grid grid-cols-3 gap-2">
               {([["Montant (F)", "amount"], ["Max utilisations", "max_uses"], ["Dépôt min (F)", "min_deposit"]] as const).map(([l, k]) => (
                 <label key={k} className="text-[10px] text-muted-foreground">{l}
-                  <input inputMode="numeric" value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value.replace(/[^\d]/g, "") })} className="num mt-0.5 h-9 w-full rounded-lg border bg-background px-2 text-sm text-foreground outline-hidden" />
+                  <input inputMode="numeric" value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value.replace(/[^\d]/g, "") })} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground outline-hidden" />
                 </label>
               ))}
             </div>
             <label className="block text-[10px] text-muted-foreground">Expire le (vide = jamais)
-              <input type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} className="mt-0.5 h-9 w-full rounded-lg border bg-background px-2 text-sm text-foreground outline-hidden" />
+              <input type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} className="mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground outline-hidden" />
             </label>
             <div className="flex justify-end gap-1.5"><Btn onClick={() => setEdit(null)}>Annuler</Btn><Btn primary onClick={() => void saveEdit()}><Check className="size-3.5" />Enregistrer</Btn></div>
           </div>
@@ -1040,13 +1040,13 @@ function BetsAdmin() {
   const list = q.data.filter((r) => (f === "all" || r.status === f) && (!s || r.id.toLowerCase().includes(s) || nameOf(ps.data, r.user_id).toLowerCase().includes(s)));
   return <>
     <Filter value={f} set={setF} opts={["open", "won", "lost", "refunded", "refused", "cashout", "all"]} />
-    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Joueur ou n° de coupon" className="h-9 w-full rounded-lg border bg-background px-3 text-xs outline-hidden" />
+    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Joueur ou n° de coupon" className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-xs outline-hidden" />
     {!list.length && <Empty t="Aucun coupon dans ce filtre." />}
     {list.map((r) => (
       <Card key={r.id}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
           <div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="num truncate text-[11px] text-muted-foreground">{r.id} · {r.kind === "combi" ? `Combiné ${r.selections.length}` : "Simple"} · {dt(r.created_at)}</div></div>
-          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold">{BET_LABELS[r.status] ?? r.status}</span>
+          <span className="shrink-0 ink-chip bg-cream px-2.5 py-1 text-[10px] font-bold">{BET_LABELS[r.status] ?? r.status}</span>
         </div>
         {r.selections.map((x) => <div key={x.id} className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-xs"><span className="truncate">{x.label} <span className="text-muted-foreground">· {x.matchName}</span></span><span className="num">{Number(x.odd).toFixed(2)}</span></div>)}
         <div className="num mt-2 text-[11px]">Mise <b>{fmtF(r.stake)}</b> · cote {Number(r.odd).toFixed(2)} · gain possible <b className="text-gain">{fmtF(Math.floor(r.stake * Number(r.odd)))}</b>{r.status !== "open" ? ` · versé ${fmtF(r.payout)}` : ""}</div>
@@ -1082,16 +1082,16 @@ function OddsAdmin() {
       <div className="text-sm font-semibold">Cotes par défaut (matchs sans cotes)</div>
       <p className="text-[11px] text-muted-foreground">Appliquées seulement aux matchs que la source ne cote pas. Attention : des cotes fixes identiques pour tous les matchs peuvent être exploitées par les joueurs (ex. toujours parier sur le favori). Laissez désactivé si vous n'êtes pas sûr.</p>
       <div className="grid grid-cols-3 gap-1.5">{(["1", "X", "2"] as const).map((l, k) => (
-        <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={dd[k]} onChange={(e) => setDd(dd.map((v, i) => (i === k ? e.target.value : v)) as [string, string, string])} className="num mt-0.5 h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground" /></label>
+        <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={dd[k]} onChange={(e) => setDd(dd.map((v, i) => (i === k ? e.target.value : v)) as [string, string, string])} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground" /></label>
       ))}</div>
       <label className="flex items-center justify-between text-sm"><span>Activer les cotes par défaut</span>
         <input type="checkbox" checked={!!dflt.enabled} onChange={(e) => {
           if (e.target.checked && !valid(dd)) { toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`); return; }
           save.mutate({ key: "default_odds", value: { enabled: e.target.checked, odds: dd.map((v) => capOdd(parse(v))) } });
         }} className="size-5 accent-[var(--color-primary)]" /></label>
-      {dflt.enabled && <button onClick={() => valid(dd) ? save.mutate({ key: "default_odds", value: { enabled: true, odds: dd.map((v) => capOdd(parse(v))) } }) : toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`)} className="press h-9 w-full rounded-md border text-xs">Enregistrer ces cotes</button>}
+      {dflt.enabled && <button onClick={() => valid(dd) ? save.mutate({ key: "default_odds", value: { enabled: true, odds: dd.map((v) => capOdd(parse(v))) } }) : toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`)} className="ink-btn min-h-12 h-9 w-full border text-xs">Enregistrer ces cotes</button>}
     </Card>
-    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un match" className="h-9 w-full rounded-lg border bg-background px-3 text-xs outline-hidden" />
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un match" className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-xs outline-hidden" />
     {!shown.length && <Empty t="Aucun match chargé." />}
     {shown.map((m) => {
       const cur = draft[m.id] ?? (m.odds ?? ["", "", ""]).map(String) as [string, string, string];
@@ -1100,11 +1100,11 @@ function OddsAdmin() {
         <Card key={m.id} className="space-y-2">
           <div className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate font-medium">{m.home.name} – {m.away.name}</span><span className="shrink-0 text-[10px] text-muted-foreground">{manual[m.id] ? "cotes admin" : m.oddsFrom === "source" ? "source" : m.odds ? "défaut" : "sans cote"}</span></div>
           <div className="grid grid-cols-3 gap-1.5">{(["1", "X", "2"] as const).map((l, k) => (
-            <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={cur[k]} onChange={(e) => set(k, e.target.value)} className="num mt-0.5 h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground" /></label>
+            <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={cur[k]} onChange={(e) => set(k, e.target.value)} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground" /></label>
           ))}</div>
-          <div className="flex gap-1.5">
-            <button onClick={() => { if (!valid(cur)) { toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`); return; } setManual({ ...manual, [m.id]: cur.map((v) => capOdd(parse(v))) as [number, number, number] }); }} className="press h-9 flex-1 rounded-md bg-primary text-xs font-semibold text-primary-foreground">Enregistrer</button>
-            {manual[m.id] && <button onClick={() => { const { [m.id]: _drop, ...rest } = manual; setManual(rest); setDraft({ ...draft, [m.id]: undefined as never }); }} className="press h-9 rounded-md border px-3 text-xs">Rétablir</button>}
+          <div className="flex flex-wrap gap-1.5">
+            <button onClick={() => { if (!valid(cur)) { toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`); return; } setManual({ ...manual, [m.id]: cur.map((v) => capOdd(parse(v))) as [number, number, number] }); }} className="ink-btn min-h-12 h-9 flex-1 bg-fg-yellow text-xs font-bold text-ink">Enregistrer</button>
+            {manual[m.id] && <button onClick={() => { const { [m.id]: _drop, ...rest } = manual; setManual(rest); setDraft({ ...draft, [m.id]: undefined as never }); }} className="ink-btn min-h-12 h-9 border px-3 text-xs">Rétablir</button>}
           </div>
         </Card>
       );

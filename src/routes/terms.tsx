@@ -27,13 +27,30 @@ const sections = [
 function Terms() {
   const router = useRouter();
   return (
-    <div className="fg-content-page p-4">
-      <button onClick={() => window.history.length > 1 ? router.history.back() : void router.navigate({ to: "/login" })} className="press mb-3 inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Retour</button>
-      <h1 className="font-display text-2xl font-semibold">Conditions d'utilisation</h1>
-      <div className="mt-4 divide-y rounded-lg border bg-card">
-        {sections.map(([t, b]) => <section key={t} className="p-4"><h2 className="font-semibold">{t}</h2><p className="mt-1 text-sm text-muted-foreground">{b}</p></section>)}
+    <div className="fg-content-page fg-stagger mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-5 sm:px-6">
+      <button onClick={() => window.history.length > 1 ? router.history.back() : void router.navigate({ to: "/login" })} className="ink-btn inline-flex min-h-11 bg-cream px-4 text-sm text-ink"><ArrowLeft className="size-3.5" />Retour</button>
+      <header className="rounded-[26px] border-2 border-ink bg-fg-yellow p-5 text-ink sm:p-7" style={{ boxShadow: "0 5px 0 var(--ink)" }}>
+        <div className="eyebrow mb-3">Les règles du jeu</div>
+      <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">Conditions d'utilisation</h1>
+      </header>
+      <nav aria-label="Sommaire" className="ink-card p-5 sm:p-6">
+        <div className="eyebrow mb-3">Sommaire</div>
+        <ol className="grid gap-1 sm:grid-cols-2">
+          {sections.map(([title], index) => (
+            <li key={title}><a href={`#section-${index + 1}`} className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold underline decoration-ink/30 underline-offset-4 hover:bg-fg-yellow focus-visible:outline-2 focus-visible:outline-ink">{title}</a></li>
+          ))}
+        </ol>
+      </nav>
+      <div className="space-y-5">
+        {sections.map(([t, b], index) => (
+          <section key={t} id={`section-${index + 1}`} className="ink-card scroll-mt-24 p-5 sm:p-7">
+            <div className="eyebrow mb-3">Free Gain · <span className="num">{String(index + 1).padStart(2, "0")}</span></div>
+            <h2 className="font-display text-xl font-extrabold tracking-tight">{t}</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">{b}</p>
+          </section>
+        ))}
       </div>
-      <Link to="/faq" className="mt-4 block text-center text-sm text-primary">Questions fréquentes</Link>
+      <Link to="/faq" className="ink-btn flex w-full bg-cream text-center text-sm text-ink">Questions fréquentes</Link>
     </div>
   );
 }

@@ -174,58 +174,62 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const total = dep ? 5 : (verification || needsConfirm) ? 5 : 4;
   const stepNo = { network: 1, number: 2, amount: 3, identity: 4, confirm: 4, pay: 4, done: total }[step];
 
+  const actionClass = cn("ink-btn !h-auto min-h-14 w-full !px-4 !py-3 text-center text-base font-bold disabled:cursor-not-allowed disabled:opacity-50", dep ? "bg-fg-red text-cream" : "bg-fg-green text-ink");
+  const footerClass = "sticky bottom-0 z-10 -mx-4 bg-gradient-to-t from-cream via-cream to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6";
+  const networkAccent: Record<NetworkId, string> = { celpaid: "ring-fg-pink", orange: "ring-op-orange", mtn: "ring-op-mtn", moov: "ring-op-moov", wave: "ring-op-wave" };
+
   if (!mounted) return null;
   // Rendu dans <body> : sinon l'écran reste coincé sous la barre du bas et la bulle d'assistance (parent animé).
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={dep ? "Dépôt" : "Retrait"} className="fg-payflow fixed inset-0 z-[100] mx-auto bg-background">
+    <div role="dialog" aria-modal="true" aria-label={dep ? "Dépôt" : "Retrait"} className="fg-payflow fixed inset-0 z-[100] mx-auto overflow-hidden bg-cream text-ink">
     <div ref={scroller} className="flex h-full flex-col overflow-y-auto overscroll-contain">
-      <div className="bg-hero relative shrink-0 px-5 pb-8 pt-5">
+      <div className="relative shrink-0 border-b-2 border-ink bg-ink px-5 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
         <div className="flex items-center justify-between">
-          {step !== "network" && step !== "done" ? <button aria-label="Retour" onClick={back} className="press flex size-11 items-center justify-center rounded-2xl border bg-card/60"><ArrowLeft className="size-5" /></button> : <span />}
-          <button aria-label="Fermer" onClick={onClose} className="press flex size-11 items-center justify-center rounded-2xl border bg-card/60"><X className="size-5" /></button>
+          {step !== "network" && step !== "done" ? <button aria-label="Retour" onClick={back} className="press ink-card flex size-11 items-center justify-center !rounded-full bg-cream text-ink"><ArrowLeft className="size-5" /></button> : <span />}
+          <button aria-label="Fermer" onClick={onClose} className="press ink-card flex size-11 items-center justify-center !rounded-full bg-cream text-ink"><X className="size-5" /></button>
         </div>
-        <div className="mt-5 flex gap-1">{Array.from({ length: total }).map((_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i < stepNo ? "bg-primary" : "bg-muted")} />)}</div>
-        <div className="eyebrow mt-4">{dep ? "Dépôt" : "Retrait"} · {PURPOSE_NAME[purpose]} · étape {stepNo}/{total}</div>
-        <h2 className="mt-1 font-display text-[28px] font-bold leading-tight rise" key={step}>{title}</h2>
+        <div className="mt-5 flex gap-1.5" aria-label={`Étape ${stepNo} sur ${total}`}>{Array.from({ length: total }).map((_, i) => <span key={i} className={cn("h-3 flex-1 rounded-full border-2 border-ink transition-colors", i < stepNo ? "bg-fg-yellow" : "bg-cream/25")} />)}</div>
+        <div className="mt-4 text-[10px] font-bold uppercase tracking-widest text-cream/75">{dep ? "Dépôt" : "Retrait"} · {PURPOSE_NAME[purpose]} · étape {stepNo}/{total}</div>
+        <h2 className="mt-2 font-display text-[clamp(26px,7vw,34px)] font-extrabold leading-[1.08] tracking-tight rise" key={step}>{title}</h2>
       </div>
 
-      <div className="-mt-4 flex-1 space-y-3 px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <div className="flex-1 space-y-4 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7">
         {step === "network" && NETWORKS.filter((n) => settings.accounts[n.id]?.enabled !== false).map((n, i) => {
           const on = settings.accounts[n.id]?.enabled !== false;
           return (
             <button key={n.id} disabled={!on} onClick={() => { setNet(n.id); setStep("number"); }} style={{ animationDelay: `${i * 50}ms` }}
-              className={cn("press rise grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-3xl border bg-card p-4 text-left shadow-card", !on && "opacity-50")}>
-              <span className="overflow-hidden rounded-full"><PayLogo id={n.id} size={56} /></span>
-              <span className="min-w-0"><span className="block text-base font-semibold">{n.name}</span><span className={cn("block truncate text-sm", on ? "text-muted-foreground" : "text-loss")}>{on ? (dep ? `Payer depuis ${n.name}` : `Recevoir sur ${n.name}`) : "Indisponible"}</span></span>
-              <ChevronRight className="size-5 text-muted-foreground" />
+              aria-pressed={net === n.id} className={cn("press rise ink-card grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-4 text-left", net === n.id && "ring-4", net === n.id && networkAccent[n.id], !on && "opacity-50")}>
+              <span className="overflow-hidden rounded-full border-2 border-ink bg-cream"><PayLogo id={n.id} size={56} /></span>
+              <span className="min-w-0"><span className="block font-display text-lg font-extrabold">{n.name}</span><span className={cn("block truncate text-sm", on ? "text-muted-foreground" : "text-loss")}>{on ? (dep ? `Payer depuis ${n.name}` : `Recevoir sur ${n.name}`) : "Indisponible"}</span></span>
+              <ChevronRight className="size-6 text-ink" />
             </button>
           );
         })}
 
         {step === "number" && <>
-          {!dep && <label className="flex h-14 items-center gap-3 rounded-2xl border bg-card px-4"><Search className="size-5 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, numéro de téléphone…" className="h-full flex-1 bg-transparent text-sm outline-hidden" /></label>}
+          {!dep && <label className="ink-card flex min-h-14 items-center gap-3 px-4"><Search className="size-5 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, numéro de téléphone…" aria-label="Rechercher un bénéficiaire" className="h-full min-w-0 flex-1 !border-0 !bg-transparent !shadow-none text-sm outline-hidden" /></label>}
           {me && <ContactRow c={{ name: "Moi", phone: me }} me onClick={() => pick({ name: "Moi", phone: me })} />}
           {filtered.map((c) => <ContactRow key={c.phone} c={c} onClick={() => pick(c)} onRemove={() => remove(c.phone)} />)}
-          <div className="space-y-2 rounded-3xl border bg-card p-4">
-            <div className="flex items-center gap-2 text-sm font-medium"><Plus className="size-4" />{me ? "Utiliser un autre numéro" : "Votre numéro mobile money"}</div>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] overflow-hidden rounded-xl border bg-background">
-              <span className="num flex items-center border-r px-3 text-sm">+225</span>
-              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanPhone(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder="07 00 00 00 00" className="num h-12 min-w-0 bg-transparent px-3 outline-hidden" />
+          <div className="ink-card space-y-4 p-4">
+            <div className="flex items-center gap-2 font-display text-base font-bold"><Plus className="size-4" />{me ? "Utiliser un autre numéro" : "Votre numéro mobile money"}</div>
+            <div className="flex items-center gap-2 rounded-2xl border-2 border-ink bg-cream p-2">
+              <span className="num flex min-h-11 shrink-0 items-center rounded-full border-2 border-ink bg-fg-yellow px-3 text-sm font-bold">+225</span>
+              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanPhone(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder="07 00 00 00 00" className="num h-12 w-full min-w-0 !border-0 !bg-transparent px-1 !shadow-none text-base font-bold outline-hidden" />
             </div>
-            {!dep && me && <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Nom du bénéficiaire" className="h-11 w-full rounded-xl border bg-background px-3 text-sm outline-hidden" />}
-            <button onClick={submitTyped} className="press shine bg-grad-primary h-12 w-full rounded-xl font-bold">Suivant</button>
+            {!dep && me && <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Nom du bénéficiaire" aria-label="Nom du bénéficiaire" className="ink-card h-12 w-full bg-cream px-3 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-ink" />}
           </div>
+          <div className={footerClass}><button onClick={submitTyped} className={actionClass}>Suivant<ChevronRight className="size-5" /></button></div>
         </>}
 
         {step === "amount" && <>
-          <div className="rounded-3xl border bg-card p-4">
+          <div className="ink-card p-4">
             <div className="eyebrow">Montant (min {fmtF(min)})</div>
-            <div className="mt-1 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 bg-transparent font-display text-4xl font-bold outline-hidden" /><span className="text-xl font-bold text-muted-foreground">F</span></div>
-            <div className="mt-3 grid grid-cols-4 gap-1.5">{(dep ? [3000, 5000, 10000, 20000] : [2000, 5000, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} className={cn("press num h-9 rounded-lg border text-xs", amt === v && "border-primary bg-primary/10")}>{fmtF(v)}</button>)}</div>
-            {dep && purpose === "invest" && <div className="mt-3 grid grid-cols-3 gap-1">{([30, 90, 180] as const).map((d) => <button key={d} onClick={() => setDur(d)} className={cn("press h-9 rounded-lg border text-xs", dur === d && "border-primary bg-primary/10")}>{d} jours</button>)}</div>}
+            <div className="mt-3 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 !rounded-none !border-0 !bg-transparent !p-0 text-[clamp(36px,10vw,52px)] font-bold leading-tight !shadow-none outline-hidden" /><span className="num text-2xl font-bold text-ink">F</span></div>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">{(dep ? [3000, 5000, 10000, 20000] : [2000, 5000, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} aria-pressed={amt === v} className={cn("press ink-chip num min-h-11 px-2 text-xs font-bold", amt === v ? "bg-ink text-cream" : "bg-cream text-ink")}>{fmtF(v)}</button>)}</div>
+            {dep && purpose === "invest" && <div className="mt-4 grid grid-cols-3 gap-2">{([30, 90, 180] as const).map((d) => <button key={d} onClick={() => setDur(d)} aria-pressed={dur === d} className={cn("press ink-chip num min-h-11 text-xs font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>{d} jours</button>)}</div>}
             {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible : <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
           </div>
-          <div className="divide-y rounded-3xl border bg-card text-sm">
+          <div className="ink-card divide-y-2 divide-ink/15 overflow-hidden text-sm">
             <Row k="Réseau" v={<span className="flex items-center gap-2">{net && <PayLogo id={net} size={22} />}{netName}</span>} />
             <Row k={dep ? "Numéro débité" : "Numéro destinataire"} v={<span className="num">{who ? showPhone(who.phone) : ""}</span>} />
             {!dep && <Row k="Bénéficiaire" v={who?.name ?? ""} />}
@@ -234,28 +238,28 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <Row k={dep ? `Commission${feeTag(settings.fees.deposit)}` : `Frais${amt >= settings.fees.withdraw.from ? feeTag(settings.fees.withdraw) : ""}`} v={<span className="num text-amber">− {fmtF(fee)}</span>} />
             <Row k={dep ? "Montant crédité" : "Montant net reçu"} v={<span className="num font-bold text-gain">{fmtF(nett)}</span>} />
           </div>
-          <p className="px-1 text-[11px] text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${dur} jours), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
-          {amtErr && <p className="px-1 text-xs font-medium text-loss">{amtErr}</p>}
-          <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-background via-background to-transparent px-4 pb-3 pt-4">
-          <button disabled={busy || !!amtErr} onClick={() => void toRecap()} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>
+          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${dur} jours), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
+          {amtErr && <p role="alert" className="rounded-2xl border-2 border-fg-red bg-fg-red/10 p-3 text-sm font-bold text-loss">{amtErr}</p>}
+          <div className={footerClass}>
+          <button disabled={busy || !!amtErr} onClick={() => void toRecap()} className={actionClass}>{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>
           </div>
         </>}
 
         {step === "confirm" && <div className="space-y-4 rise">
-          <div className="rounded-3xl border border-amber/40 bg-amber/10 p-5">
+          <div className="ink-card bg-fg-amber/15 p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-full bg-amber/20">
-                <ShieldCheck className="size-5 text-amber" />
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-amber text-ink">
+                <ShieldCheck className="size-6" />
               </span>
               <div>
-                <div className="font-semibold">Confirmation requise</div>
+                <div className="font-display text-lg font-extrabold">Confirmation requise</div>
                 <div className="text-xs text-muted-foreground">Retrait de {fmtF(amt)} ou plus</div>
               </div>
             </div>
-            <div className="space-y-2 rounded-xl bg-card/60 p-4 text-sm">
+            <div className="ink-card space-y-3 bg-cream p-3 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Montant</span><span className="num font-bold">{fmtF(amt)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Frais</span><span className="num text-muted-foreground">-{fmtF(withdrawFee(amt, settings.fees))}</span></div>
-              <div className="border-t pt-2 flex justify-between"><span className="font-semibold">Vous recevrez</span><span className="num font-bold text-gain">{fmtF(withdrawNet(amt, settings.fees))}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Frais</span><span className="num text-amber">-{fmtF(withdrawFee(amt, settings.fees))}</span></div>
+              <div className="flex justify-between gap-2 border-t-2 border-ink/15 pt-3"><span className="font-semibold">Vous recevrez</span><span className="num font-bold text-gain">{fmtF(withdrawNet(amt, settings.fees))}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Réseau</span><span className="font-semibold">{netName}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Bénéficiaire</span><span className="num font-semibold">{who?.phone ?? ""}</span></div>
             </div>
@@ -263,57 +267,59 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
               Cette opération est irréversible une fois validée. Vérifiez attentivement le numéro bénéficiaire avant de confirmer.
             </p>
           </div>
+          <div className={footerClass}>
           <button disabled={busy} onClick={() => void sendWithdrawal()}
-            className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">
+            className={actionClass}>
             {busy ? "Envoi en cours…" : `Confirmer le retrait de ${fmtF(amt)}`}
           </button>
-          <button onClick={back} className="press h-11 w-full rounded-2xl border text-sm text-muted-foreground">
+          </div>
+          <button onClick={back} className="ink-btn w-full bg-cream text-sm text-ink">
             Modifier
           </button>
         </div>}
 
         {step === "identity" && <>
-          <div className="flex gap-3 rounded-2xl border bg-card p-4">
-            <ShieldCheck className="size-6 shrink-0 text-primary" />
+          <div className="ink-card flex gap-3 bg-fg-amber/15 p-4">
+            <ShieldCheck className="size-6 shrink-0 text-ink" />
             <div><div className="text-sm font-semibold">Une vérification uniquement pour ce montant</div><p className="mt-1 text-xs text-muted-foreground">Cette tentative dépasse le plafond sans vérification. Tant que votre identité n’est pas validée, tous les autres retraits sont également bloqués, même ceux de 1 000 ou 2 000 F.</p></div>
           </div>
           <KycForm onSubmitted={sendWithdrawal} submitLabel="Envoyer la pièce et le retrait" />
-          {kyc === "pending" && <button disabled={busy} onClick={() => void sendWithdrawal()} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : "Envoyer le retrait pour vérification"}</button>}
+          {kyc === "pending" && <button disabled={busy} onClick={() => void sendWithdrawal()} className={actionClass}>{busy ? "Envoi…" : "Envoyer le retrait pour vérification"}</button>}
         </>}
 
         {step === "pay" && acc && <>
-          <div className="rise rounded-3xl border bg-card p-5 text-center">
-            <span className="mx-auto block w-fit overflow-hidden rounded-full"><PayLogo id={net!} size={64} /></span>
+          <div className="ink-card crossmarks rise p-5 text-center">
+            <span className="mx-auto block w-fit overflow-hidden rounded-full border-2 border-ink bg-cream"><PayLogo id={net!} size={64} /></span>
             <div className="mt-3 text-sm text-muted-foreground">Envoyez exactement</div>
-            <Amount value={amt} className="font-display text-4xl font-bold" />
+            <Amount value={amt} className="num text-[clamp(32px,9vw,48px)] font-bold" />
             <div className="mt-3 text-sm text-muted-foreground">depuis votre compte {netName} au numéro</div>
-            <button onClick={() => { void (navigator.clipboard?.writeText(acc.number) ?? Promise.reject()).then(() => toast.success("Numéro copié"), () => toast.error("Copie impossible : recopiez le numéro à la main")); }} className="press num mx-auto mt-1 flex items-center gap-2 rounded-xl border px-4 py-2 text-xl font-bold"><span>{acc.number}</span><Copy className="size-4" /></button>
+            <button onClick={() => { void (navigator.clipboard?.writeText(acc.number) ?? Promise.reject()).then(() => toast.success("Numéro copié"), () => toast.error("Copie impossible : recopiez le numéro à la main")); }} className="press ink-chip num mx-auto mt-3 flex min-h-12 max-w-full items-center gap-2 bg-fg-yellow px-3 py-2 text-lg font-bold"><span>{acc.number}</span><Copy className="size-4" /></button>
             {acc.name && <div className="mt-1 text-sm">{acc.name}</div>}
           </div>
-          <ol className="list-decimal space-y-1 rounded-3xl border bg-card p-4 pl-8 text-sm text-muted-foreground">
+          <ol className="ink-card list-decimal space-y-3 p-5 pl-9 text-sm leading-relaxed text-muted-foreground marker:font-bold marker:text-ink">
             <li>Ouvrez votre application {netName} et faites le transfert.</li>
             <li>Notez la référence de la transaction.</li>
             <li>Faites une capture d'écran de la confirmation.</li>
             <li>Revenez ici et envoyez-les ci-dessous.</li>
           </ol>
-          <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de transaction" className="num h-12 w-full rounded-2xl border bg-card px-4 text-sm outline-hidden focus:border-primary" />
-          <label className={cn("press flex h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed text-sm", proof && "border-gain text-gain")}>
+          <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de transaction" aria-label="Référence de transaction" className="ink-card num h-14 w-full px-4 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-ink" />
+          <label className={cn("press ink-card flex min-h-20 cursor-pointer items-center justify-center gap-2 border-dashed p-4 text-center text-sm font-bold focus-within:ring-2 focus-within:ring-ink", proof ? "bg-fg-green/15 text-gain" : "bg-cream text-ink")}>
             {proof ? <Check className="size-4" /> : <ImageUp className="size-4" />}{proof ? proof.name.slice(0, 28) : "Ajouter la capture d'écran"}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const input = e.target; const f = input.files?.[0]; if (!f) return; void pickProof(f).finally(() => { input.value = ""; }); }} />
+            <input type="file" accept="image/*" aria-label="Capture du paiement" className="sr-only" onChange={(e) => { const input = e.target; const f = input.files?.[0]; if (!f) return; void pickProof(f).finally(() => { input.value = ""; }); }} />
           </label>
-          <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-background via-background to-transparent px-4 pb-3 pt-4">
-            <button disabled={busy} onClick={sendDeposit} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold disabled:opacity-50">{busy ? "Envoi…" : "J'ai payé, envoyer la preuve"}</button>
+          <div className={footerClass}>
+            <button disabled={busy} onClick={sendDeposit} className={actionClass}>{busy ? "Envoi…" : "J'ai payé, envoyer la preuve"}</button>
           </div>
         </>}
 
         {step === "done" && <div className="rise space-y-5 pt-2">
           {/* Icône résultat */}
           <div className="flex flex-col items-center gap-3 pt-2">
-            <div className="flex size-20 items-center justify-center rounded-full bg-gain/15 ring-4 ring-gain/20">
-              <ShieldCheck className="size-10 text-gain" />
+            <div className="ink-card flex size-24 items-center justify-center !rounded-full bg-fg-green text-ink">
+              <ShieldCheck className="size-12" />
             </div>
             <div className="text-center">
-              <div className="font-display text-xl font-bold">{dep ? "Demande envoyée" : "Retrait enregistré"}</div>
+              <div className="font-display text-2xl font-extrabold tracking-tight">{dep ? "Demande envoyée" : "Retrait enregistré"}</div>
               <div className="mt-1 text-sm text-muted-foreground">
                 {dep ? "En attente de vérification" : verification ? "Vérification d'identité en cours" : "En cours de traitement"}
               </div>
@@ -321,14 +327,14 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           </div>
 
           {/* Récapitulatif */}
-          <div className="rounded-2xl border bg-card divide-y">
+          <div className="ink-card divide-y-2 divide-ink/15 overflow-hidden">
             <div className="grid grid-cols-2 p-3.5">
               <span className="text-sm text-muted-foreground">Montant</span>
               <span className="num text-right font-bold">{fmtF(amt)}</span>
             </div>
             <div className="grid grid-cols-2 p-3.5">
               <span className="text-sm text-muted-foreground">Frais</span>
-              <span className="num text-right text-muted-foreground">-{fmtF(fee)}</span>
+              <span className="num text-right text-amber">-{fmtF(fee)}</span>
             </div>
             <div className="grid grid-cols-2 p-3.5">
               <span className="text-sm font-semibold">{dep ? (purpose === "battery" ? "Recharge" : purpose === "invest" ? "Placé en investissement" : "Crédit attendu") : "Montant reçu"}</span>
@@ -344,7 +350,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             </div>
             <div className="grid grid-cols-2 items-center p-3.5">
               <span className="text-sm text-muted-foreground">Statut</span>
-              <span className="ml-auto rounded-full bg-amber/20 px-2.5 py-1 text-xs font-semibold text-amber">
+              <span className="ml-auto rounded-full border-2 border-ink bg-fg-amber px-2.5 py-1 text-xs font-bold text-ink">
                 {dep ? "En attente" : verification ? "En vérification" : "En traitement"}
               </span>
             </div>
@@ -355,9 +361,9 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
               ? (purpose === "battery" ? "Votre batterie sera rechargée après validation de votre paiement." : purpose === "invest" ? `${fmtF(nett)} seront placés en investissement après validation de votre paiement.` : `${fmtF(nett)} seront crédités après validation de votre paiement.`)
               : `Vous recevrez ${fmtF(nett)} sur votre ${netName} dès que le paiement est effectué.`}
           </p>
-          <button onClick={onClose} className="press shine bg-grad-primary h-14 w-full rounded-2xl text-base font-bold">
-            Terminé
-          </button>
+          <div className={footerClass}>
+            <button onClick={onClose} className={actionClass}>Terminé</button>
+          </div>
         </div>}
       </div>
     </div>
@@ -367,17 +373,17 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
 }
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
-  return <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3"><span className="text-muted-foreground">{k}</span><span className="min-w-0 justify-self-end truncate text-right font-medium">{v}</span></div>;
+  return <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3 px-4 py-3.5"><span className="text-muted-foreground">{k}</span><span className="min-w-0 justify-self-end break-words text-right font-semibold [&_.num]:break-words">{v}</span></div>;
 }
 function ContactRow({ c, me, onClick, onRemove }: { c: Contact; me?: boolean; onClick: () => void; onRemove?: () => void }) {
   return (
     <div className="relative">
-      <button onClick={onClick} className="press grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-3xl border bg-card p-4 text-left shadow-card">
-        <span className={cn("flex size-12 items-center justify-center rounded-full text-lg font-bold", me ? "bg-grad-primary" : "bg-muted text-muted-foreground")}>{c.name.slice(0, 1).toUpperCase()}</span>
+      <button onClick={onClick} className="press ink-card grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-4 pr-14 text-left">
+        <span className={cn("flex size-12 items-center justify-center rounded-full border-2 border-ink text-lg font-bold", me ? "bg-fg-yellow text-ink" : "bg-cream text-ink")}>{c.name.slice(0, 1).toUpperCase()}</span>
         <span className="min-w-0"><span className="block truncate font-semibold">{c.name}</span><span className="num block text-sm text-muted-foreground">{showPhone(c.phone)}</span></span>
         {!onRemove && <ChevronRight className="size-5 text-muted-foreground" />}
       </button>
-      {onRemove && <button aria-label={`Supprimer ${c.name}`} onClick={onRemove} className="press absolute right-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-muted"><X className="size-4" /></button>}
+      {onRemove && <button aria-label={`Supprimer ${c.name}`} onClick={onRemove} className="press absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-cream text-ink"><X className="size-4" /></button>}
     </div>
   );
 }

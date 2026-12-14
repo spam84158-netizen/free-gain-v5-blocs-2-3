@@ -25,12 +25,19 @@ export function DailyBonus() {
     else toast("Déjà récupéré aujourd'hui. Revenez demain !");
   };
   return (
-    <div className="mx-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border-2 bg-card p-4 sm:flex">
-      <span className="bg-grad-gold flex size-11 shrink-0 items-center justify-center rounded-xl"><CalendarCheck className="size-5" /></span>
-      <div className="min-w-0 flex-1"><div className="text-sm font-semibold">Bonus quotidien {fmtF(DAILY_BONUS)}</div><div className="mt-1 text-xs leading-relaxed text-muted-foreground">Une fois par jour, crédité sur votre solde bonus, après une 1re recharge</div></div>
+    <div className="ink-card mx-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink" style={{ boxShadow: "0 3px 0 var(--ink)" }}>
+        <CalendarCheck className="size-5" strokeWidth={2.2} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="font-display text-[15px] font-extrabold leading-tight">Bonus quotidien {fmtF(DAILY_BONUS)}</div>
+        <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">Une fois par jour, crédité sur votre solde bonus, après une 1re recharge</div>
+      </div>
       {session ? (
-        <button onClick={claim} disabled={busy || done} className="press bg-grad-primary col-span-2 flex min-h-11 justify-center shrink-0 items-center gap-1 rounded-full px-4 text-xs font-bold disabled:opacity-50">{busy ? <Loader2 className="size-3.5 animate-spin" /> : done ? "Récupéré" : "Récupérer"}</button>
-      ) : <Link to="/login" className="press shrink-0 rounded-full border px-3 py-2 text-xs font-semibold">Se connecter</Link>}
+        <button onClick={claim} disabled={busy || done} className="ink-btn shrink-0 bg-fg-green text-ink text-xs">
+          {busy ? <Loader2 className="size-3.5 animate-spin" /> : done ? "Récupéré" : "Récupérer"}
+        </button>
+      ) : <Link to="/login" className="ink-btn shrink-0 bg-card text-ink text-xs">Se connecter</Link>}
     </div>
   );
 }

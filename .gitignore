@@ -30,13 +30,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-
-# Secrets / variables locales (ne jamais envoyer sur GitHub)
-.env
-.env.*
-!.env.example
-!.env.production
-
-# Public Supabase address + publishable key only (no secrets)
-!.env.development
-!.env.production

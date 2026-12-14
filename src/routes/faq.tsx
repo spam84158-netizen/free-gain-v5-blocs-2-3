@@ -28,19 +28,22 @@ const faq = [
 function Faq() {
   const router = useRouter();
   return (
-    <div className="fg-content-page p-4">
-      <button onClick={() => window.history.length > 1 ? router.history.back() : void router.navigate({ to: "/login" })} className="press mb-3 inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Retour</button>
-      <h1 className="font-display text-2xl font-semibold">Questions fréquentes</h1>
-      <div className="mt-4 divide-y rounded-lg border bg-card">
+    <div className="fg-content-page fg-stagger mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-5 sm:px-6">
+      <button onClick={() => window.history.length > 1 ? router.history.back() : void router.navigate({ to: "/login" })} className="ink-btn inline-flex min-h-11 bg-cream px-4 text-sm text-ink"><ArrowLeft className="size-3.5" />Retour</button>
+      <header className="rounded-[26px] border-2 border-ink bg-fg-yellow p-5 text-ink sm:p-7" style={{ boxShadow: "0 5px 0 var(--ink)" }}>
+        <div className="eyebrow mb-3">Centre d’aide</div>
+      <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">Questions fréquentes</h1>
+      </header>
+      <div className="space-y-4">
         {faq.map(([q, a]) => (
-          <details key={q} className="group p-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium">{q}<ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" /></summary>
-            <p className="mt-2 text-sm text-muted-foreground">{a}</p>
+          <details key={q} className="ink-card group overflow-hidden">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 p-5 font-display font-bold outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink [&::-webkit-details-marker]:hidden">{q}<ChevronDown className="size-6 shrink-0 rounded-full border-2 border-ink bg-fg-yellow p-0.5 text-ink transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180" /></summary>
+            <p className="border-t-2 border-ink bg-cream px-5 py-5 text-sm leading-relaxed text-muted-foreground">{a}</p>
           </details>
         ))}
       </div>
-      <Link to="/terms" className="mt-4 block text-center text-sm text-primary">Conditions d'utilisation</Link>
-      <Link to="/privacy-policy" className="mt-2 block text-center text-sm text-primary">Politique de confidentialité</Link>
+      <Link to="/terms" className="ink-btn flex w-full bg-cream text-center text-sm text-ink">Conditions d'utilisation</Link>
+      <Link to="/privacy-policy" className="ink-btn flex w-full bg-cream text-center text-sm text-ink">Politique de confidentialité</Link>
     </div>
   );
 }

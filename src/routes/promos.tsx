@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Gift, CalendarCheck, Percent, Trophy, Target, Check } from "lucide-react";
+import { Gift, CalendarCheck, Percent, Trophy, Target, Check, ArrowUpRight, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
+import { SectionHead } from "@/components/fg/SectionHead";
 
 export const Route = createFileRoute("/promos")({
   head: () => ({ meta: [
@@ -16,43 +17,142 @@ export const Route = createFileRoute("/promos")({
 });
 
 const promos = [
-  { icon: Gift, t: "Bonus de bienvenue 100 %", d: "Jusqu'à 100 000 F. Mise x5 en combinés cote ≥ 1.40.", p: 20, tone: "text-primary" },
-  { icon: Percent, t: "Cashback hebdo 10 %", d: "Sur vos pertes nettes casino du lundi au dimanche.", p: 55, tone: "text-amber" },
-  { icon: Trophy, t: "Crash Masters", d: "Tournoi : meilleur multiplicateur de la semaine.", p: 70, tone: "text-sky" },
+  { icon: Gift, t: "Bonus de bienvenue 100 %", d: "Jusqu'à 100 000 F. Mise x5 en combinés cote ≥ 1.40.", p: 20 },
+  { icon: Percent, t: "Cashback hebdo 10 %", d: "Sur vos pertes nettes casino du lundi au dimanche.", p: 55 },
+  { icon: Trophy, t: "Crash Masters", d: "Tournoi : meilleur multiplicateur de la semaine.", p: 70 },
 ];
 const missions = [
-  { t: "Placer 3 paris aujourd'hui", r: 300 }, { t: "Jouer 10 tours de Mines", r: 200 }, { t: "Encaisser à x2 sur Free Plane", r: 500 },
+  { t: "Placer 3 paris aujourd'hui", r: 300 },
+  { t: "Jouer 10 tours de Mines", r: 200 },
+  { t: "Encaisser à x2 sur Free Plane", r: 500 },
 ];
+
+function PromotionCard({ promo }: { promo: (typeof promos)[number] }) {
+  const Icon = promo.icon;
+  return (
+    <article className="ink-card flex flex-col p-5">
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex size-12 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink">
+          <Icon className="size-6" strokeWidth={2} />
+        </span>
+        <span className="num rounded-full border-2 border-ink px-3 py-1 text-xs font-bold">
+          {promo.p} %
+        </span>
+      </div>
+      <h3 className="mt-4 font-display text-lg font-extrabold leading-tight">{promo.t}</h3>
+      <p className="mb-5 mt-2 text-sm leading-relaxed text-muted-foreground">{promo.d}</p>
+      <div className="mt-auto">
+        <div
+          role="progressbar"
+          aria-label={`Progression : ${promo.t}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={promo.p}
+          className="h-4 overflow-hidden rounded-full border-2 border-ink bg-muted"
+        >
+          <div className="h-full rounded-full bg-fg-yellow" style={{ width: `${promo.p}%` }} />
+        </div>
+        <div className="mt-2 flex justify-between gap-2 text-[11px] text-muted-foreground">
+          <span>Progression <span className="num">{promo.p} %</span></span>
+          <span>Fin le <span className="num">30/11</span></span>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 function Promos() {
   const { credit } = useStore();
   const [done, setDone] = useState<number[]>([]);
   const [daily, setDaily] = useState(false);
+
   return (
-    <div className="fg-content-page">
-      <section className="flex items-center gap-3 border-b p-4">
-        <CalendarCheck className="size-8 text-primary" strokeWidth={1.5} />
-        <div className="flex-1"><div className="font-semibold">Bonus quotidien</div><div className="text-xs text-muted-foreground">Revenez chaque jour, la récompense augmente.</div></div>
-        <button disabled={daily} onClick={() => { credit(250, "Bonus quotidien", "bonus"); setDaily(true); toast.success("+250 F"); }} className="press h-10 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40">{daily ? "Reçu" : "+250 F"}</button>
-      </section>
-      <div className="space-y-3 p-3">
-        {promos.map((x) => (
-          <div key={x.t} className="crossmarks rounded-lg border bg-card p-4">
-            <div className="flex items-start gap-3"><x.icon className={`size-6 ${x.tone}`} strokeWidth={1.5} />
-              <div className="flex-1"><div className="font-semibold">{x.t}</div><div className="text-xs text-muted-foreground">{x.d}</div></div></div>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${x.p}%` }} /></div>
-            <div className="mt-1 flex justify-between text-[11px] text-muted-foreground"><span>Progression {x.p} %</span><span>Fin le 30/11</span></div>
-          </div>
-        ))}
-      </div>
-      <div className="eyebrow border-y px-4 py-3">Missions du jour</div>
-      {missions.map((m, i) => (
-        <div key={m.t} className="flex items-center gap-3 border-b px-4 py-3 text-sm">
-          <Target className="size-4 text-muted-foreground" /><span className="flex-1">{m.t}</span>
-          <button disabled={done.includes(i)} onClick={() => { credit(m.r, `Mission : ${m.t}`, "bonus"); setDone([...done, i]); }} className="press num h-8 rounded-md border px-3 text-xs disabled:text-gain">{done.includes(i) ? <Check className="size-4" /> : `+${fmtF(m.r)}`}</button>
+    <div className="fg-content-page fg-stagger space-y-7 px-4 pb-10 pt-4">
+      <header>
+        <div className="eyebrow mb-1">Les petits plus Free Gain</div>
+        <h1 className="font-display font-extrabold">Promos & missions</h1>
+      </header>
+
+      <section
+        className="crossmarks rounded-[28px] border-2 border-ink bg-fg-yellow p-5 text-ink"
+        style={{ boxShadow: "0 5px 0 var(--ink)" }}
+        aria-labelledby="daily-bonus-title"
+      >
+        <div className="flex items-center gap-2">
+          <CalendarCheck className="size-5" />
+          <span className="eyebrow">Votre rendez-vous du jour</span>
         </div>
-      ))}
-      <Link to="/referral" className="m-3 block rounded-lg border p-4 text-sm">Parrainage → <span className="text-primary">1 000 F par ami</span></Link>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-sm">
+            <h2 id="daily-bonus-title" className="font-display text-3xl font-extrabold tracking-tight">Bonus quotidien</h2>
+            <p className="mt-2 text-sm leading-relaxed">Revenez chaque jour, la récompense augmente.</p>
+          </div>
+          <button
+            type="button"
+            disabled={daily}
+            onClick={() => {
+              credit(250, "Bonus quotidien", "bonus");
+              setDaily(true);
+              toast.success("+250 F");
+            }}
+            className="ink-btn min-w-36 bg-ink text-cream disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {daily ? <><Check className="size-5" />Reçu</> : <><Gift className="size-5" /><span className="num">+250 F</span></>}
+          </button>
+        </div>
+      </section>
+
+      <section aria-label="Promotions en cours">
+        <SectionHead eyebrow="À ne pas manquer" title="Vos offres du moment" />
+        <div className="grid gap-4 pt-2 md:grid-cols-3">
+          {promos.map((promo) => <PromotionCard key={promo.t} promo={promo} />)}
+        </div>
+      </section>
+
+      <section aria-label="Missions du jour">
+        <SectionHead
+          eyebrow="Un défi, une récompense"
+          title="Missions du jour"
+          right={<span className="num ink-chip bg-cream px-3 py-1 text-xs font-bold text-ink">{done.length}/{missions.length}</span>}
+        />
+        <div className="ink-card mt-2 overflow-hidden">
+          {missions.map((mission, i) => {
+            const completed = done.includes(i);
+            return (
+              <div key={mission.t} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-ink" : ""}`}>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-ink text-ink ${completed ? "bg-fg-green" : "bg-cream"}`}>
+                  {completed ? <Check className="size-4" /> : <Target className="size-4" />}
+                </span>
+                <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{mission.t}</span>
+                <button
+                  type="button"
+                  disabled={completed}
+                  aria-label={completed ? `Récompense reçue : ${mission.t}` : `Recevoir ${fmtF(mission.r)} : ${mission.t}`}
+                  onClick={() => {
+                    credit(mission.r, `Mission : ${mission.t}`, "bonus");
+                    setDone([...done, i]);
+                  }}
+                  className="press num flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-ink bg-fg-yellow px-3 text-xs font-bold text-ink disabled:cursor-not-allowed disabled:bg-fg-green"
+                >
+                  {completed ? <Check className="size-4" /> : `+${fmtF(mission.r)}`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <Link to="/referral" className="ink-card press flex items-center gap-3 p-5">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink">
+          <Users className="size-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="eyebrow block">Encore mieux à plusieurs</span>
+          <span className="mt-1 block font-display text-lg font-extrabold">Parrainage</span>
+          <span className="text-sm text-muted-foreground"><span className="num font-bold">1 000 F</span> par ami</span>
+        </span>
+        <ArrowUpRight className="size-6 shrink-0" />
+      </Link>
     </div>
   );
 }

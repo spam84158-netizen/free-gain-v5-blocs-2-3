@@ -6,7 +6,6 @@ import type { Selection } from "@/lib/sports";
 import { useStore, type Bet } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { cashoutValue } from "@/lib/rules";
-import { cn } from "@/lib/utils";
 import { db } from "@/lib/db";
 
 export const Route = createFileRoute("/bets")({
@@ -21,59 +20,198 @@ export const Route = createFileRoute("/bets")({
   component: Bets,
 });
 
+const statuses = {
+  open: { label: "En cours", tone: "bg-fg-amber text-ink" },
+  won: { label: "Gagné", tone: "bg-fg-green text-ink" },
+  lost: { label: "Perdu", tone: "bg-fg-red text-white" },
+  cashout: { label: "Cash-out", tone: "bg-fg-blue text-white" },
+  refunded: { label: "Mise remboursée", tone: "bg-fg-blue text-white" },
+  refused: { label: "Refusé", tone: "bg-fg-red text-white" },
+};
+
 function BetCard({ b }: { b: Bet }) {
   const { settle } = useStore();
   const co = cashoutValue(b.stake, b.odd, 0.5);
-  const status = { open: ["En cours", "text-amber"], won: ["Gagné", "text-gain"], lost: ["Perdu", "text-loss"], cashout: ["Cash-out", "text-sky"], refunded: ["Mise remboursée", "text-sky"], refused: ["Refusé", "text-loss"] }[b.status];
+  const status = statuses[b.status];
+
   return (
-    <div className="mx-3 mb-2 rounded-lg border bg-card px-4 py-3">
-      <div className="flex justify-between text-xs"><span className="num text-muted-foreground">{b.id} · {b.type === "combi" ? `Combiné ${b.selections.length}` : "Simple"}</span><span className={status[1]}>{status[0]}</span></div>
-      {b.selections.map((s) => <div key={s.id} className="mt-1 flex justify-between text-sm"><span className="truncate">{s.label} <span className="text-muted-foreground">· {s.matchName}</span></span><span className="num">{s.odd.toFixed(2)}</span></div>)}
-      <div className="mt-2 flex justify-between text-xs"><span className="num">Mise {fmtF(b.stake)} · Cote {b.odd.toFixed(2)}</span><span className="num text-gain">{fmtF(b.payout ?? b.stake * b.odd)}</span></div>
-      {b.status === "open" && (
-        <div className="mt-2">
-          <button onClick={() => { settle(b.id, "cashout", co); void db.from("bets").update({ status: "cashout", payout: co, settled_by: "player", settled_at: new Date().toISOString() }).eq("id", b.id); toast.success(`Cash-out ${fmtF(co)}`); }} className="press h-9 w-full rounded-md bg-amber text-xs font-semibold text-primary-foreground">Cash-out {fmtF(co)}</button>
+    <article className="ink-card min-w-0 overflow-hidden">
+      <div className={`h-2 border-b-2 border-ink ${status.tone}`} />
+      <div className="p-4 sm:p-5">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="eyebrow">
+              {b.type === "combi" ? `Combiné · ${b.selections.length} sélections` : "Pari simple"}
+            </div>
+            <div className="num mt-1 break-all text-xs text-muted-foreground">
+              {b.id}
+            </div>
+          </div>
+          <span className={`shrink-0 rounded-full border-2 border-ink px-3 py-1 text-xs font-bold ${status.tone}`}>
+            {status.label}
+          </span>
+        </header>
+
+        <ul className="my-4 divide-y-2 divide-ink/10 border-y-2 border-ink/10">
+          {b.selections.map((s, i) => (
+            <li key={s.id} className="flex items-start gap-3 py-3">
+              <span className="num flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream text-[11px] font-bold">
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="break-words text-sm font-bold">{s.label}</div>
+                <div className="mt-0.5 break-words text-xs text-muted-foreground">
+                  {s.matchName}
+                </div>
+              </div>
+              <span className="num rounded-full bg-muted px-2.5 py-1 text-xs font-bold">
+                {s.odd.toFixed(2)}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <div className="eyebrow">Mise</div>
+            <div className="num mt-1 text-sm font-bold">{fmtF(b.stake)}</div>
+          </div>
+          <div className="text-right">
+            <div className="eyebrow">Cote totale</div>
+            <div className="num mt-1 text-sm font-bold">{b.odd.toFixed(2)}</div>
+          </div>
         </div>
-      )}
-    </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-cream p-3">
+          <span className="text-xs font-bold">
+            {b.status === "open" ? "Gain potentiel" : "Montant du coupon"}
+          </span>
+          <span className="num text-lg font-bold text-gain">
+            {fmtF(b.payout ?? b.stake * b.odd)}
+          </span>
+        </div>
+
+        {b.status === "open" && (
+          <button
+            onClick={() => {
+              settle(b.id, "cashout", co);
+              void db.from("bets").update({
+                status: "cashout",
+                payout: co,
+                settled_by: "player",
+                settled_at: new Date().toISOString(),
+              }).eq("id", b.id);
+              toast.success(`Cash-out ${fmtF(co)}`);
+            }}
+            className="ink-btn mt-4 w-full bg-fg-yellow text-ink"
+          >
+            Cash-out <span className="num">{fmtF(co)}</span>
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
-
 
 function CouponCode() {
   const { loadSlip } = useStore();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<{ id: string; selections: Selection[] } | null>(null);
+
   const search = async () => {
     const c = code.trim().toUpperCase();
-    if (c.length < 4) { toast.error("Entrez un code coupon"); return; }
+    if (c.length < 4) {
+      toast.error("Entrez un code coupon");
+      return;
+    }
     setBusy(true);
     const { data, error } = await db.rpc("get_coupon", { _id: c });
     setBusy(false);
-    if (error || !data) { setFound(null); toast.error("Coupon introuvable", { description: "Vérifiez le code." }); return; }
+    if (error || !data) {
+      setFound(null);
+      toast.error("Coupon introuvable", { description: "Vérifiez le code." });
+      return;
+    }
     setFound(data as { id: string; selections: Selection[] });
   };
+
   return (
-    <div className="mx-3 mb-3 rounded-lg border bg-card p-3">
-      <div className="text-sm font-semibold">Code coupon</div>
-      <div className="mt-0.5 text-xs text-muted-foreground">Entrez le code d'un coupon pour afficher ses matchs et les mettre dans votre ticket.</div>
-      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <input value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void search(); }} placeholder="Ex. FGAB12CD34" aria-label="Code coupon"
-          className="num h-10 min-w-0 rounded-md border bg-background px-3 text-sm uppercase outline-hidden focus:border-primary" />
-        <button onClick={() => void search()} disabled={busy} className="press flex h-10 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-60"><Search className="size-3.5" />{busy ? "…" : "Afficher"}</button>
+    <section className="ink-card p-4 sm:p-5" aria-labelledby="coupon-code-title">
+      <div className="flex items-start gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream">
+          <Search className="size-5" />
+        </span>
+        <div>
+          <div className="eyebrow">Un coupon à partager</div>
+          <h2 id="coupon-code-title" className="font-display text-xl font-extrabold">
+            Code coupon
+          </h2>
+        </div>
       </div>
+      <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+        Entrez le code d'un coupon pour afficher ses matchs et les mettre dans votre ticket.
+      </p>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") void search(); }}
+          placeholder="Ex. FGAB12CD34"
+          aria-label="Code coupon"
+          className="ink-card num h-12 min-w-0 w-full !bg-cream px-4 text-sm uppercase outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+        />
+        <button
+          onClick={() => void search()}
+          disabled={busy}
+          className="ink-btn bg-fg-yellow px-5 text-ink disabled:opacity-60"
+        >
+          <Search className="size-4" />
+          {busy ? "…" : "Afficher"}
+        </button>
+      </div>
+
       {found && (
-        <div className="mt-3 border-t pt-2">
-          <div className="num text-xs text-muted-foreground">Coupon {found.id} · {found.selections.length} match{found.selections.length > 1 ? "s" : ""}</div>
-          {found.selections.map((s) => (
-            <div key={s.id} className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-sm"><span className="truncate">{s.matchName} <span className="text-muted-foreground">· {s.market} : {s.label}</span></span><span className="num">{Number(s.odd).toFixed(2)}</span></div>
-          ))}
-          <div className="mt-2 flex justify-between text-xs"><span className="text-muted-foreground">Cote totale</span><span className="num font-semibold">{found.selections.reduce((a, s) => a * Number(s.odd), 1).toFixed(2)}</span></div>
-          <button onClick={() => { loadSlip(found.selections.map((s) => ({ ...s, odd: Number(s.odd) }))); toast.success("Matchs ajoutés à votre ticket", { description: "Choisissez votre mise sur la page Sports." }); }} className="press mt-2 h-9 w-full rounded-md border text-xs font-semibold">Mettre dans mon ticket</button>
+        <div className="mt-5 border-t-2 border-ink pt-4">
+          <div className="num break-words text-xs font-bold">
+            Coupon {found.id} · {found.selections.length} match{found.selections.length > 1 ? "s" : ""}
+          </div>
+          <ul className="mt-2 divide-y-2 divide-ink/10">
+            {found.selections.map((s) => (
+              <li key={s.id} className="flex items-start justify-between gap-3 py-3">
+                <div className="min-w-0 text-sm">
+                  <div className="break-words font-bold">{s.matchName}</div>
+                  <div className="mt-1 break-words text-xs text-muted-foreground">
+                    {s.market} : {s.label}
+                  </div>
+                </div>
+                <span className="num shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold">
+                  {Number(s.odd).toFixed(2)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex items-center justify-between rounded-xl bg-cream p-3 text-sm">
+            <span className="font-semibold">Cote totale</span>
+            <span className="num font-bold">
+              {found.selections.reduce((a, s) => a * Number(s.odd), 1).toFixed(2)}
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              loadSlip(found.selections.map((s) => ({ ...s, odd: Number(s.odd) })));
+              toast.success("Matchs ajoutés à votre ticket", {
+                description: "Choisissez votre mise sur la page Sports.",
+              });
+            }}
+            className="ink-btn mt-4 w-full bg-cream text-ink"
+          >
+            <Ticket className="size-4" />Mettre dans mon ticket
+          </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -81,11 +219,62 @@ function Bets() {
   const { bets } = useStore();
   const [tab, setTab] = useState<"open" | "done">("open");
   const shown = bets.filter((b) => (tab === "open" ? b.status === "open" : b.status !== "open"));
+
   return (
-    <div className="fg-content-page">
-      <div className="flex items-center justify-between border-b px-4 py-3"><div className="flex items-center gap-2"><Ticket className="size-4" /><h1 className="font-display font-semibold">Mes paris</h1></div>
-        <div className="flex rounded-md border p-0.5 text-xs">{(["open", "done"] as const).map((k) => <button key={k} onClick={() => setTab(k)} className={cn("rounded px-3 py-1", tab === k && "bg-foreground text-background")}>{k === "open" ? "En cours" : "Réglés"}</button>)}</div></div>
-      <div className="pt-3"><CouponCode />{shown.length ? shown.map((b) => <BetCard key={b.id} b={b} />) : <div className="p-8 text-center text-sm text-muted-foreground">Aucun coupon ici. <Link to="/sports" className="text-primary">Parier maintenant</Link></div>}</div>
+    <div className="fg-content-page fg-stagger space-y-6 px-4 pb-10 pt-4">
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <div className="eyebrow mb-1">Votre carnet de jeu</div>
+          <h1 className="font-display font-extrabold">Mes paris</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Vos sélections. Vos mises. Tous vos résultats.
+          </p>
+        </div>
+        <span className="flex size-14 shrink-0 -rotate-6 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink shadow-card">
+          <Ticket className="size-6" />
+        </span>
+      </header>
+
+      <CouponCode />
+
+      <section aria-label="Vos coupons" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-extrabold">Mes coupons</h2>
+          <span className="num rounded-full border-2 border-ink bg-cream px-3 py-1 text-xs font-bold">
+            {shown.length}
+          </span>
+        </div>
+        <div className="fg-tabs !px-0" role="tablist" aria-label="Statut des paris">
+          {(["open", "done"] as const).map((k) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className="fg-tab"
+            >
+              {k === "open" ? "En cours" : "Réglés"}
+            </button>
+          ))}
+        </div>
+
+        {shown.length ? (
+          <div className="fg-stagger grid items-start gap-5 md:grid-cols-2">
+            {shown.map((b) => <BetCard key={b.id} b={b} />)}
+          </div>
+        ) : (
+          <div className="ink-card px-5 py-8 text-center">
+            <Ticket className="mx-auto mb-4 size-8" />
+            <div className="fg-empty !m-0 !p-0">
+              <strong>Aucun coupon ici.</strong>
+              Retrouvez vos paris dans cet espace dès votre prochaine mise.
+            </div>
+            <Link to="/sports" className="ink-btn mt-5 bg-fg-yellow px-6 text-ink">
+              Parier maintenant
+            </Link>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

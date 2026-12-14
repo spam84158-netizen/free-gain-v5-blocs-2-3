@@ -15,5 +15,13 @@ export function LoginGate({ children }: { children: ReactNode }) {
     if (ready && !session && !open) void nav({ to: "/login", replace: true });
   }, [ready, session, open, nav]);
   if (open || (ready && session)) return <>{children}</>;
-  return <div className="min-h-screen bg-background" aria-busy="true" />;
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-cream p-6 text-ink" aria-busy="true">
+      <div role="status" className="ink-card w-full max-w-xs space-y-3 p-6 text-center">
+        <span aria-hidden="true" className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow font-display text-lg font-extrabold">FG</span>
+        <p className="eyebrow">Free Gain</p>
+        <p className="text-sm font-semibold">Connexion en cours…</p>
+      </div>
+    </div>
+  );
 }
