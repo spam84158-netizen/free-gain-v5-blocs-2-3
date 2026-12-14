@@ -26,7 +26,7 @@ const friends = [
 
 function ReferralField({ label, value, onCopy }: { label: string; value: string; onCopy: () => void }) {
   return (
-    <div className="ink-card flex items-center gap-3 p-4">
+    <div className="ink-card flex min-w-0 items-center gap-3 p-3.5">
       <div className="min-w-0 flex-1">
         <div className="eyebrow">{label}</div>
         <div className={`num mt-1 truncate font-bold ${label === "Code" ? "text-xl tracking-wider" : "text-sm"}`} title={value}>
@@ -37,8 +37,8 @@ function ReferralField({ label, value, onCopy }: { label: string; value: string;
         type="button"
         onClick={onCopy}
         aria-label={`Copier ${label}`}
-        className="press flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink"
-        style={{ boxShadow: "0 3px 0 var(--ink)" }}
+        className="press flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"
+        style={{ boxShadow: "0 3px 0 var(--edge-shadow)" }}
       >
         <Copy className="size-5" />
       </button>
@@ -69,13 +69,13 @@ function Referral() {
   return (
     <div className="fg-content-page fg-stagger space-y-7 px-4 pb-10 pt-4">
       <section
-        className="crossmarks rounded-[28px] border-2 border-ink bg-fg-yellow p-5 text-ink sm:p-7"
-        style={{ boxShadow: "0 5px 0 var(--ink)" }}
+        className="crossmarks rounded-[28px] border-2 border-edge bg-fg-yellow p-5 text-ink sm:p-7"
+        style={{ boxShadow: "0 5px 0 var(--edge-shadow)" }}
         aria-labelledby="referral-title"
       >
         <div className="flex items-center justify-between gap-3">
           <span className="eyebrow">Parrainage · Le bon plan entre amis</span>
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream">
             <Users className="size-5" />
           </span>
         </div>
@@ -86,14 +86,14 @@ function Referral() {
           {fmtF(REFERRAL_REWARD)}
         </div>
         <p className="mt-2 font-display text-lg font-bold">par ami vérifié.</p>
-        <p className="mt-4 max-w-lg border-t-2 border-ink pt-4 text-sm leading-relaxed">
+        <p className="mt-4 max-w-lg border-t-2 border-edge pt-4 text-sm leading-relaxed">
           Votre ami s'inscrit avec votre code, vérifie son identité et fait un premier dépôt.
         </p>
       </section>
 
       <section aria-label="Votre invitation">
         <SectionHead eyebrow="À copier, à partager" title="Votre invitation" />
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           <ReferralField label="Code" value={code} onCopy={() => copy(code)} />
           <ReferralField label="Lien" value={link} onCopy={() => copy(link)} />
         </div>
@@ -111,8 +111,8 @@ function Referral() {
               className="press flex min-h-24 flex-col items-center justify-center gap-2 text-center text-xs font-bold"
             >
               <span
-                className="flex size-16 items-center justify-center rounded-full border-2 border-ink bg-ink"
-                style={{ boxShadow: "0 4px 0 var(--ink)" }}
+                className="flex size-16 items-center justify-center rounded-full border-2 border-edge bg-ink"
+                style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }}
               >
                 <img src={share.img} alt="" className="size-7" />
               </span>
@@ -129,7 +129,7 @@ function Referral() {
       </section>
 
       <section
-        className="overflow-hidden rounded-[24px] border-2 border-ink bg-ink text-cream"
+        className="overflow-hidden rounded-[24px] border-2 border-edge bg-ink text-cream"
         style={{ boxShadow: "0 5px 0 var(--fg-yellow)" }}
         aria-label="Statistiques de parrainage"
       >
@@ -148,8 +148,8 @@ function Referral() {
         <SectionHead eyebrow="Les amis ont répondu présent" title="Votre équipe" />
         <div className="ink-card mt-2 overflow-hidden">
           {friends.map((friend, i) => (
-            <div key={friend.n} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-ink" : ""}`}>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream font-display font-extrabold text-ink">
+            <div key={friend.n} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-edge" : ""}`}>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream font-display font-extrabold text-ink">
                 {friend.n[0]}
               </span>
               <span className="flex-1 text-sm font-bold">{friend.n}</span>

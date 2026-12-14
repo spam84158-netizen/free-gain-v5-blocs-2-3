@@ -114,13 +114,13 @@ export function Quiz() {
 
   return (
     <section className="ink-card overflow-hidden">
-      <header className="flex items-center gap-3 border-b-2 border-ink bg-fg-yellow px-4 py-3 text-ink">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-card text-ink"><Brain className="size-4" strokeWidth={2.2} /></span>
+      <header className="flex items-center gap-3 border-b-2 border-edge bg-fg-yellow px-4 py-3 text-ink">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-card text-foreground"><Brain className="size-4" strokeWidth={2.2} /></span>
         <div className="min-w-0 flex-1">
           <div className="font-display text-[17px] font-extrabold leading-tight">Quiz foot</div>
           <div className="text-[11px] font-semibold opacity-75">{QUIZ_QUESTIONS} questions · {QUIZ_SECONDS} s chacune</div>
         </div>
-        <span className="num shrink-0 rounded-full border-2 border-ink bg-card px-2.5 py-1 text-[11px] font-bold">dès {fmtF(QUIZ_MIN_STAKE)}</span>
+        <span className="num shrink-0 rounded-full border-2 border-edge bg-card px-2.5 py-1 text-[11px] font-bold">dès {fmtF(QUIZ_MIN_STAKE)}</span>
       </header>
 
       <div className="p-4">
@@ -139,21 +139,21 @@ export function Quiz() {
           <>
             <div className="mb-2 flex items-center justify-between gap-2 text-xs">
               <span className="eyebrow">Question {step + 1}/{qs.length}</span>
-              <span className="num rounded-full border-2 border-ink bg-fg-amber px-2 py-0.5 font-bold text-ink">Côte ×{odd.toFixed(2)}</span>
+              <span className="num rounded-full border-2 border-edge bg-fg-amber px-2 py-0.5 font-bold text-ink">Côte ×{odd.toFixed(2)}</span>
               <div className={cn("num flex items-center gap-1 font-bold", secs <= 3 ? "text-loss" : secs <= 5 ? "text-amber" : "text-gain")}><Timer className="size-3.5" />{secs}s</div>
             </div>
-            <div className="mb-3 h-2.5 overflow-hidden rounded-full border-2 border-ink bg-muted">
+            <div className="mb-3 h-2.5 overflow-hidden rounded-full border-2 border-edge bg-muted">
               <div className={cn("h-full rounded-full transition-[width] duration-100", secs <= 3 ? "bg-fg-red" : secs <= 5 ? "bg-fg-amber" : "bg-fg-green")} style={{ width: `${pct}%` }} />
             </div>
             <div className="mb-3 grid grid-cols-2 gap-2 text-[11px]">
-              <div className="rounded-2xl border-2 border-ink bg-muted p-2.5"><div className="eyebrow text-[9px]">Gain actuel</div><div className="num text-sm font-bold">{fmtF(pot)}</div></div>
-              <div className="rounded-2xl border-2 border-ink bg-fg-green/20 p-2.5"><div className="eyebrow text-[9px]">Si bonne réponse</div><div className="num text-sm font-bold text-gain">{fmtF(next)}</div></div>
+              <div className="rounded-2xl border-2 border-edge bg-muted p-2.5"><div className="eyebrow text-[9px]">Gain actuel</div><div className="num text-sm font-bold">{fmtF(pot)}</div></div>
+              <div className="rounded-2xl border-2 border-edge bg-fg-green/20 p-2.5"><div className="eyebrow text-[9px]">Si bonne réponse</div><div className="num text-sm font-bold text-gain">{fmtF(next)}</div></div>
             </div>
             <div className="mb-4 font-display text-[17px] font-bold leading-snug">{q.q}</div>
             <div className="space-y-2">
               {q.a.map((a, k) => (
                 <button key={a} onClick={() => answer(k)} disabled={phase !== "play"}
-                  className={cn("press flex min-h-12 w-full items-center justify-between rounded-2xl border-2 border-ink px-3.5 text-left text-sm font-semibold shadow-[0_3px_0_var(--ink)] transition-colors",
+                  className={cn("press flex min-h-12 w-full items-center justify-between rounded-2xl border-2 border-edge px-3.5 text-left text-sm font-semibold shadow-[0_3px_0_var(--edge-shadow)] transition-colors",
                     phase === "play" && "bg-card hover:bg-muted",
                     phase === "reveal" && k === q.ok && "bg-fg-green text-ink",
                     phase === "reveal" && pick === k && k !== q.ok && "bg-fg-red text-white")}>
@@ -172,7 +172,7 @@ export function Quiz() {
 
         {phase === "end" && end && (
           <div className="space-y-3 py-3 text-center">
-            <span className={cn("mx-auto flex size-16 items-center justify-center rounded-full border-2 border-ink", end.win ? "bg-fg-yellow text-ink" : "bg-muted text-muted-foreground")} style={{ boxShadow: "0 4px 0 var(--ink)" }}>
+            <span className={cn("mx-auto flex size-16 items-center justify-center rounded-full border-2 border-edge", end.win ? "bg-fg-yellow text-ink" : "bg-muted text-muted-foreground")} style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }}>
               <Trophy className="size-8" strokeWidth={2.2} />
             </span>
             <div className="font-display text-lg font-extrabold">{end.win ? `Bravo ! ${fmtF(end.amount)} crédités` : `Perdu : ${fmtF(end.stake)} de mise`}</div>

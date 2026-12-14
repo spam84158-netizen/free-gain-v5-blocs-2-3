@@ -57,33 +57,33 @@ function Home() {
   ];
   return (
     <div className="fg-home fg-stagger">
-      <section className="px-4 text-center lg:text-left">
-        <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-center lg:gap-8">
-          <img src={fox} alt="Aigle Free Gain" width={150} height={150} fetchPriority="high" className="size-28 rounded-full border-[3px] border-ink object-cover lg:size-40" style={{ boxShadow: "0 5px 0 var(--ink)" }} />
+      <section className="px-4">
+        <div className="flex items-center gap-4 text-left lg:gap-8">
+          <img src={fox} alt="Aigle Free Gain" width={150} height={150} fetchPriority="high" className="size-20 rounded-full border-[3px] border-edge object-cover lg:size-36" style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }} />
           <div className="min-w-0">
             <span className="eyebrow-chip"><Sparkles className="size-3" />Free Gain</span>
-            <h1 className="mt-3 font-display text-[clamp(32px,7vw,54px)] font-extrabold leading-[1.02] tracking-[-0.04em]">Jouez malin.<br />Gagnez plus.</h1>
-            <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground lg:mx-0">Paris foot en direct, 52 jeux avec cashback jusqu'à 80 %, roue et quiz chaque jour.</p>
+            <h1 className="mt-2 font-display text-[clamp(24px,6.4vw,50px)] font-extrabold leading-[1.02] tracking-[-0.04em]">Jouez malin.<br />Gagnez plus.</h1>
+            <p className="mt-2 max-w-md text-[13px] leading-snug text-muted-foreground sm:text-[15px]">Paris foot en direct, 52 jeux avec cashback jusqu'à 80 %, roue et quiz chaque jour.</p>
           </div>
         </div>
       </section>
 
-      <section className="space-y-4 px-4" aria-label="Accès rapides">
+      <section className="grid gap-3 px-4 sm:grid-cols-2 lg:grid-cols-1" aria-label="Accès rapides">
         {actions.map((x) => (
-          <Link key={x.to} to={x.to} className={`ink-btn !h-auto !justify-start !rounded-[28px] !px-4 !py-4 text-left ${x.c}`} style={{ boxShadow: "0 6px 0 var(--ink)" }}>
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white text-ink"><x.icon className="size-7" /></span>
-            <span className="min-w-0 flex-1"><span className="block font-display text-[22px] font-extrabold leading-tight">{x.t}</span><span className="block truncate font-sans text-sm font-medium opacity-85">{x.s}</span></span>
-            <ArrowRight className="size-6 shrink-0" strokeWidth={2.6} />
+          <Link key={x.to} to={x.to} className={`ink-btn !h-auto !justify-start !rounded-[22px] !px-3 !py-2.5 text-left ${x.c}`} style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }}>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-white text-ink"><x.icon className="size-6" /></span>
+            <span className="min-w-0 flex-1"><span className="block font-display text-[18px] font-extrabold leading-tight">{x.t}</span><span className="block truncate font-sans text-[13px] font-medium opacity-85">{x.s}</span></span>
+            <ArrowRight className="size-5 shrink-0" strokeWidth={2.6} />
           </Link>
         ))}
       </section>
 
-      <section className="mx-4 rounded-[28px] border-2 border-ink bg-ink p-5 text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }} aria-label="Votre portefeuille">
+      <section className="mx-4 rounded-[22px] border-2 border-edge bg-ink p-4 text-cream" style={{ boxShadow: "0 4px 0 var(--fg-red)" }} aria-label="Votre portefeuille">
         <div className="flex items-end justify-between gap-4">
-          <div className="min-w-0"><div className="text-xs font-bold uppercase tracking-widest opacity-70">Mon solde</div><div className="num mt-1 truncate text-[32px] font-bold leading-none">{hidden ? "••••• F" : fmtF(balance)}</div></div>
+          <div className="min-w-0"><div className="text-xs font-bold uppercase tracking-widest opacity-70">Mon solde</div><div className="num mt-1 truncate text-[26px] font-bold leading-none">{hidden ? "••••• F" : fmtF(balance)}</div></div>
           <div className="shrink-0 rounded-full bg-fg-yellow px-3 py-1 text-right text-ink"><span className="text-[10px] font-bold uppercase">Bonus </span><span className="num text-sm font-bold">{fmtF(bonus)}</span></div>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-3">
           <Link to="/wallet" search={{ tab: "dep" }} className="ink-btn bg-fg-green text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowDownLeft className="size-5" />Déposer</Link>
           <Link to="/wallet" search={{ tab: "wd" }} className="ink-btn bg-cream text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowUpRight className="size-5" />Retirer</Link>
         </div>
@@ -99,18 +99,18 @@ function Home() {
           { to: "/invest", icon: TrendingUp, t: "Investir", c: "bg-fg-blue text-white" },
         ] as const).map((x) => (
           <Link key={x.t} to={x.to} className="press flex flex-col items-center gap-1.5 text-center">
-            <span className={`flex size-[60px] items-center justify-center rounded-full border-2 border-ink text-ink ${x.c}`} style={{ boxShadow: "0 3px 0 var(--ink)" }}><x.icon className="size-6" strokeWidth={2.2} /></span>
+            <span className={`flex size-[52px] items-center justify-center rounded-full border-2 border-edge text-foreground ${x.c}`} style={{ boxShadow: "0 3px 0 var(--edge-shadow)" }}><x.icon className="size-5" strokeWidth={2.2} /></span>
             <span className="text-xs font-bold">{x.t}</span>
           </Link>
         ))}
       </div>
 
-      <section className="mx-4 grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-[22px] border-2 border-ink bg-card" style={{ boxShadow: "0 4px 0 var(--ink)" }} aria-label="Promotions à découvrir">
-        <Link key={b} to={banners[b]!.to} className="fg-sel-in flex min-w-0 items-center gap-3 p-4">
-          {(() => { const I = banners[b]!.icon; return <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink"><I className="size-5" /></span>; })()}
+      <section className="mx-4 grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-[22px] border-2 border-edge bg-card" style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }} aria-label="Promotions à découvrir">
+        <Link key={b} to={banners[b]!.to} className="fg-sel-in flex min-w-0 items-center gap-3 p-3">
+          {(() => { const I = banners[b]!.icon; return <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"><I className="size-5" /></span>; })()}
           <div className="min-w-0 flex-1"><div className="font-display font-bold leading-tight">{banners[b]!.title}</div><div className="mt-0.5 text-xs text-muted-foreground">{banners[b]!.sub}</div></div>
         </Link>
-        <button type="button" className="border-l-2 border-ink px-3" aria-label={playing ? "Mettre les promotions en pause" : "Faire défiler les promotions"} onClick={() => setPlaying((v) => !v)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
+        <button type="button" className="border-l-2 border-edge px-3" aria-label={playing ? "Mettre les promotions en pause" : "Faire défiler les promotions"} onClick={() => setPlaying((v) => !v)}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
       </section>
 
       <div className="fg-wide">
@@ -123,7 +123,7 @@ function Home() {
 
       <div className="fg-wide">
         <SectionHead eyebrow="Exclusif" title="Jeux Originals" to="/casino" />
-        <div className="flex gap-4 overflow-x-auto px-4 pb-3 no-scrollbar">
+        <div className="flex gap-3 overflow-x-auto px-4 pb-3 no-scrollbar">
           {games.filter((g) => g.cat !== "Tables").slice(0, 10).map((g) => <GameTile key={g.slug} g={g} size="lg" />)}
         </div>
       </div>
@@ -138,21 +138,21 @@ function Home() {
             { to: "/referral", icon: Users, t: "Parrainage", s: "1 000 F par ami", c: "bg-fg-amber" },
           ] as const).map((x) => (
             <Link key={x.t} to={x.to} className="press ink-card p-3.5">
-              <span className={`flex size-10 items-center justify-center rounded-full border-2 border-ink text-ink ${x.c}`}><x.icon className="size-5" strokeWidth={2} /></span>
+              <span className={`flex size-10 items-center justify-center rounded-full border-2 border-edge text-foreground ${x.c}`}><x.icon className="size-5" strokeWidth={2} /></span>
               <div className="mt-2.5 font-display text-[15px] font-bold leading-tight">{x.t}</div><div className="mt-0.5 text-xs text-muted-foreground">{x.s}</div>
             </Link>
           ))}
         </div>
       </div>
 
-      <div className="mx-4 self-start overflow-hidden rounded-[24px] border-2 border-ink bg-fg-blue text-white" style={{ boxShadow: "0 5px 0 var(--ink)" }}>
+      <div className="mx-4 self-start overflow-hidden rounded-[24px] border-2 border-edge bg-fg-blue text-white" style={{ boxShadow: "0 5px 0 var(--edge-shadow)" }}>
         <div className="flex items-center justify-between p-4">
           <div><div className="text-[11px] font-bold uppercase tracking-widest opacity-80">Tournoi hebdo</div><div className="font-display text-xl font-extrabold">Crash Masters</div></div>
           <div className="text-right"><div className="text-[11px] font-bold uppercase tracking-widest opacity-80">Fin dans</div><div className="text-sm font-bold"><Countdown /></div></div>
         </div>
-        <div className="grid grid-cols-3 border-t-2 border-ink bg-card text-center text-foreground">
+        <div className="grid grid-cols-3 border-t-2 border-edge bg-card text-center text-foreground">
           {[["Cagnotte", "2 500 000 F"], ["Joueurs", "3 412"], ["Votre rang", "—"]].map(([k, v], i) => (
-            <div key={k} className={`p-3 ${i ? "border-l-2 border-ink" : ""}`}><div className="eyebrow">{k}</div><div className="num text-sm font-bold">{v}</div></div>
+            <div key={k} className={`p-3 ${i ? "border-l-2 border-edge" : ""}`}><div className="eyebrow">{k}</div><div className="num text-sm font-bold">{v}</div></div>
           ))}
         </div>
       </div>

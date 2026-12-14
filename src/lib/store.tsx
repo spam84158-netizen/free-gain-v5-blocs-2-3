@@ -1,4 +1,5 @@
 import { sfx } from "@/lib/sfx";
+import { applyTheme, normalizeTheme, DEFAULT_THEME, THEME_KEY, type ThemeId } from "@/lib/theme";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Selection } from "./sports";
@@ -13,8 +14,8 @@ export type User = { phone: string; name: string; code: string };
 /** Crédit reçu du serveur : dépôt validé, bonus, remboursement, recharge batterie. */
 export type ServerCredit = { id: string; amount: number; label: string; kind: string };
 
-type State = { user: User | null; balance: number; bonus: number; battery: number; freeRounds: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: "dark" | "light"; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; hasDeposit: boolean; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };
-const initial: State = { user: null, balance: 0, bonus: 0, battery: 0, freeRounds: 0, slip: [], bets: [], txs: [], theme: "light", hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, hasDeposit: false, wagered: 0, fx: null };
+type State = { user: User | null; balance: number; bonus: number; battery: number; freeRounds: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: ThemeId; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; hasDeposit: boolean; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };
+const initial: State = { user: null, balance: 0, bonus: 0, battery: 0, freeRounds: 0, slip: [], bets: [], txs: [], theme: DEFAULT_THEME, hidden: false, gameNet: {}, lastSpin: "", lastQuiz: "", lastQuizEarned: 0, spins: 0, deposited: 0, hasDeposit: false, wagered: 0, fx: null };
 
 // Copie de secours dans le téléphone. La vérité est sur le serveur (table wallet_state).
 const LEGACY_KEY = (uid: string) => `freegain:v1:${uid}`;
@@ -85,7 +86,7 @@ async function sendPendingBets(uid: string | null) {
   writeQ(readQ().filter((r) => r.user_id !== uid));
 }
 
-const readPrefs = (): Partial<State> => { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? "{}") as Partial<State>; return { theme: p.theme === "dark" ? "dark" : "light", hidden: !!p.hidden }; } catch { return {}; } };
+const readPrefs = (): Partial<State> => { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? "{}") as Partial<State>; return { theme: normalizeTheme(localStorage.getItem(THEME_KEY)), hidden: !!p.hidden }; } catch { return {}; } };
 const readCache = (uid: string): Cache | null => { try { const raw = localStorage.getItem(CACHE_KEY(uid)); return raw ? (JSON.parse(raw) as Cache) : null; } catch { return null; } };
 const readLegacy = (uid: string): State | null => { try { const raw = localStorage.getItem(LEGACY_KEY(uid)); return raw ? ({ ...initial, ...JSON.parse(raw), fx: null } as State) : null; } catch { return null; } };
 
@@ -267,7 +268,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Sauvegarde dès que le solde ou l'historique change.
   useEffect(() => {
-    document.documentElement.classList.toggle("light", s.theme === "light");
+    // Avant le chargement des préférences, on ne touche pas à la couleur choisie.
+    if (readyRef.current || s.theme !== DEFAULT_THEME) applyTheme(s.theme);
     try { localStorage.setItem(PREF_KEY, JSON.stringify({ theme: s.theme, hidden: s.hidden })); } catch { /* ignore */ }
     if (!uidRef.current || !readyRef.current) return;
     const json = JSON.stringify(persistable(s));

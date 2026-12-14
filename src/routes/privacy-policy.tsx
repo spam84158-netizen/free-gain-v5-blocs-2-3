@@ -32,7 +32,7 @@ function Privacy() {
   return (
     <div className="fg-content-page fg-stagger mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-5 sm:px-6">
       <button onClick={() => window.history.length > 1 ? router.history.back() : void router.navigate({ to: "/login" })} className="ink-btn inline-flex min-h-11 bg-cream px-4 text-sm text-ink"><ArrowLeft className="size-3.5" />Retour</button>
-      <header className="rounded-[26px] border-2 border-ink bg-fg-yellow p-5 text-ink sm:p-7" style={{ boxShadow: "0 5px 0 var(--ink)" }}>
+      <header className="rounded-[26px] border-2 border-edge bg-fg-yellow p-5 text-ink sm:p-7" style={{ boxShadow: "0 5px 0 var(--edge-shadow)" }}>
         <div className="eyebrow mb-3">Vos données, vos droits</div>
       <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">Politique de confidentialité</h1>
       </header>
@@ -40,7 +40,7 @@ function Privacy() {
         <div className="eyebrow mb-3">Sommaire</div>
         <ol className="grid gap-1 sm:grid-cols-2">
           {sections.map(([title], index) => (
-            <li key={title}><a href={`#section-${index + 1}`} className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold underline decoration-ink/30 underline-offset-4 hover:bg-fg-yellow focus-visible:outline-2 focus-visible:outline-ink">{title}</a></li>
+            <li key={title}><a href={`#section-${index + 1}`} className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold underline decoration-ink/30 underline-offset-4 hover:bg-fg-yellow focus-visible:outline-2 focus-visible:outline-edge">{title}</a></li>
           ))}
         </ol>
       </nav>

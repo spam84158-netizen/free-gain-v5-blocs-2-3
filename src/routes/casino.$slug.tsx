@@ -65,18 +65,18 @@ function GamePage() {
   const body = { crash: <Crash variant={g.variant} />, mines: <Mines />, plinko: <Plinko />, coin: <Coin />, dice: <Dice />, wheel: <Wheel />, roulette: <Roulette />, slots: <Slots />, penalty: <Penalty />, tower: <Tower />, hilo: <HiLo />, lion: <LionJump /> }[g.kind];
 
   return (
-    <div className="fg-content-page fg-stagger space-y-5 p-4 pb-10">
-      <nav className="flex items-center justify-between gap-3" aria-label="Navigation du jeu">
-        <Link to="/casino" className="ink-btn bg-cream px-4 text-sm text-ink" aria-label="Retour au casino">
+    <div className="fg-content-page fg-stagger space-y-4 p-4 pb-8">
+      <nav className="flex items-center justify-between gap-2" aria-label="Navigation du jeu">
+        <Link to="/casino" className="ink-btn !min-h-10 bg-card !px-3.5 text-sm text-foreground" aria-label="Retour au casino">
           <ArrowLeft className="size-4" />Casino
         </Link>
 
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           <button
             onClick={toggleSound}
             aria-label={sound ? "Couper le son" : "Activer le son"}
             aria-pressed={sound}
-            className="ink-btn !w-12 !px-0 bg-card text-ink"
+            className="ink-btn !min-h-10 !w-10 !px-0 bg-card text-foreground"
           >
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </button>
@@ -85,7 +85,7 @@ function GamePage() {
             aria-label="Règles"
             aria-expanded={rules}
             aria-controls="game-rules"
-            className="ink-btn !w-12 !px-0 bg-card text-ink"
+            className="ink-btn !min-h-10 !w-10 !px-0 bg-card text-foreground"
           >
             <Info className="size-5" />
           </button>
@@ -93,44 +93,44 @@ function GamePage() {
       </nav>
 
       <header
-        className="rounded-[28px] border-2 border-ink bg-ink p-5 text-cream sm:p-6"
-        style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
+        className="rounded-[22px] border-2 border-edge bg-ink p-3.5 text-cream sm:p-5"
+        style={{ boxShadow: "0 4px 0 var(--fg-yellow)" }}
       >
-        <div className="flex items-start gap-4">
-          <img src={g.img} alt="" className="size-16 shrink-0 rounded-2xl border-2 border-cream object-cover sm:size-20" />
+        <div className="flex items-center gap-3">
+          <img src={g.img} alt="" className="size-14 shrink-0 rounded-2xl border-2 border-cream object-cover sm:size-20" />
           <div className="min-w-0">
             <div className="text-[10px] font-bold uppercase tracking-widest opacity-70">Free Gain · Casino Originals</div>
-            <h1 className="mt-2 break-words font-display font-extrabold leading-tight tracking-tight">{g.name}</h1>
+            <h1 className="mt-1 break-words font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{g.name}</h1>
           </div>
         </div>
 
-        <p className="mt-4 max-w-xl text-sm leading-relaxed opacity-80">{g.tagline}</p>
+        <p className="mt-3 max-w-xl text-[13px] leading-snug opacity-80">{g.tagline}</p>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          <span className="num rounded-full border-2 border-cream px-3 py-2 text-xs font-bold">RTP {g.rtp}%</span>
-          <span className="num rounded-full border-2 border-ink bg-fg-yellow px-3 py-2 text-xs font-bold text-ink">Cashback {g.cashback} %</span>
-          <span className="num rounded-full border-2 border-cream px-3 py-2 text-xs">Solde · {fmtF(balance)}</span>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <span className="num rounded-full border-2 border-cream px-2.5 py-1 text-[11px] font-bold">RTP {g.rtp}%</span>
+          <span className="num rounded-full border-2 border-edge bg-fg-yellow px-2.5 py-1 text-[11px] font-bold text-ink">Cashback {g.cashback} %</span>
+          <span className="num rounded-full border-2 border-cream px-2.5 py-1 text-[11px]">Solde · {fmtF(balance)}</span>
         </div>
       </header>
 
       {rules && (
         <section id="game-rules" className="ink-card p-5 text-sm leading-relaxed text-muted-foreground">
-          <h2 className="eyebrow mb-2 text-ink">Règles du jeu</h2>
+          <h2 className="eyebrow mb-2 text-foreground">Règles du jeu</h2>
           {g.tagline} RTP indicatif <span className="num">{g.rtp} %</span>. Identifiant de tour visible dans l'historique.
         </section>
       )}
 
-      <section className="ink-card flex flex-wrap items-center gap-4 p-4">
+      <section className="ink-card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3">
         <div className="min-w-0 flex-1">
           <div className="eyebrow mb-1">Votre cashback</div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            <span className="num font-bold text-ink">{g.cashback} %</span> de vos pertes vous reviennent en bonus.
+            <span className="num font-bold text-foreground">{g.cashback} %</span> de vos pertes vous reviennent en bonus.
           </p>
         </div>
         <button
           disabled={cb <= 0}
           onClick={() => { claimCashback(g.slug, cb, g.name); toast.success(`Cashback ${fmtF(cb)} ajouté au bonus`); }}
-          className="ink-btn num w-full bg-fg-yellow px-4 text-sm text-ink disabled:opacity-40 sm:w-auto"
+          className="ink-btn num !min-h-10 bg-fg-yellow !px-3.5 text-sm text-ink disabled:opacity-40"
         >
           {cb > 0 ? `Récupérer ${fmtF(cb)}` : "0 F"}
         </button>

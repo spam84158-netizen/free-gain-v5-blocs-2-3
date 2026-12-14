@@ -22,6 +22,8 @@ import { LaunchScreen } from "../components/fg/LaunchScreen";
 import { InstallGate } from "../components/fg/InstallGate";
 import { UpdateNotifier } from "../components/fg/UpdateNotifier";
 import { Toaster } from "../components/ui/sonner";
+import { Festive } from "../components/fg/Festive";
+import { THEME_BOOT_SCRIPT } from "../lib/theme";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -91,16 +93,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Free Gain — Paris sportifs & casino" },
       { name: "description", content: "Paris sportifs, casino original et bonus en F CFA." },
       { property: "og:title", content: "Free Gain — Paris sportifs & casino" },
       { property: "og:description", content: "Paris sportifs, casino original et bonus en F CFA." },
-      { name: "theme-color", content: "#fff7ea" },
+      { name: "theme-color", content: "#0b0b0c" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Free Gain" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "format-detection", content: "telephone=no" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -117,6 +119,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" },
     ],
+    // Applique la couleur choisie avant le premier affichage (pas d'éclair blanc ou noir).
+    scripts: [{ children: THEME_BOOT_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -126,7 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className="light" suppressHydrationWarning>
+    <html lang="fr" className="dark" data-theme="noir" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -150,6 +154,7 @@ function RootComponent() {
           <NoticeBar /><AccountScope /><LoginGate><AppShell>
             <Outlet />
           </AppShell></LoginGate>
+          <Festive />
           <LaunchScreen />
           <InstallGate />
           <UpdateNotifier />

@@ -11,7 +11,7 @@ export function MatchRow({ m }: { m: Match }) {
     <Link to="/match/$id" params={{ id: m.id }} className="fg-match">
       <div className="mb-2.5 flex items-center justify-between gap-2">
         {m.live ? (
-          <span className="num inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-fg-red px-2 py-0.5 text-[11px] font-bold text-white"><span className="size-1.5 animate-pulse rounded-full bg-white" />LIVE {m.minute}'</span>
+          <span className="num inline-flex items-center gap-1.5 rounded-full border-2 border-edge bg-fg-red px-2 py-0.5 text-[11px] font-bold text-white"><span className="size-1.5 animate-pulse rounded-full bg-white" />LIVE {m.minute}'</span>
         ) : (
           <span className="num rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-bold">{m.time}</span>
         )}

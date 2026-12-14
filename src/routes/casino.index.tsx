@@ -70,7 +70,7 @@ function Casino() {
       <Link
         to="/casino/$slug"
         params={{ slug: feat.slug }}
-        className="fg-featured-game press !mx-4 !overflow-hidden !rounded-[28px] !border-2 !border-ink !bg-ink !text-cream"
+        className="fg-featured-game press !mx-4 !overflow-hidden !rounded-[28px] !border-2 !border-edge !bg-ink !text-cream"
         style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
       >
         <img
@@ -98,8 +98,8 @@ function Casino() {
 
       <div className="px-4 pt-2">
         <label
-          className="flex min-h-13 items-center gap-3 rounded-full border-2 border-ink bg-card px-4 text-ink focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2"
-          style={{ boxShadow: "0 4px 0 var(--ink)" }}
+          className="flex min-h-13 items-center gap-3 rounded-full border-2 border-edge bg-card px-4 text-foreground focus-within:ring-2 focus-within:ring-edge focus-within:ring-offset-2"
+          style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }}
         >
           <Search className="size-5 shrink-0" />
           <input
@@ -110,7 +110,7 @@ function Casino() {
             }}
             aria-label="Rechercher un jeu"
             placeholder="Quel sera votre prochain jeu ?"
-            className="!min-h-0 min-w-0 flex-1 !border-0 !bg-transparent !shadow-none text-sm text-ink outline-none placeholder:text-muted-foreground"
+            className="!min-h-0 min-w-0 flex-1 !border-0 !bg-transparent !shadow-none text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
       </div>

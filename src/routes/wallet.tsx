@@ -29,7 +29,7 @@ export const Route = createFileRoute("/wallet")({
 
 const STATUS: Record<string, [string, string]> = {
   pending: ["En attente de validation", "bg-fg-amber text-ink"],
-  reviewing: ["En cours de vérification", "bg-fg-blue/15 text-ink"],
+  reviewing: ["En cours de vérification", "bg-fg-blue/15 text-foreground"],
   approved: ["Validé", "bg-fg-green text-ink"],
   rejected: ["Refusé", "bg-fg-red/15 text-loss"],
   credited: ["Crédité", "bg-fg-green text-ink"],
@@ -37,11 +37,11 @@ const STATUS: Record<string, [string, string]> = {
 };
 
 const OP_COLORS: Record<string, string> = {
-  Wave: "bg-op-wave/20 text-ink",
+  Wave: "bg-op-wave/20 text-foreground",
   MTN: "bg-op-mtn text-ink",
-  Orange: "bg-op-orange/20 text-ink",
-  "Orange Money": "bg-op-orange/20 text-ink",
-  Moov: "bg-op-moov/20 text-ink",
+  Orange: "bg-op-orange/20 text-foreground",
+  "Orange Money": "bg-op-orange/20 text-foreground",
+  Moov: "bg-op-moov/20 text-foreground",
 };
 
 type Req = {
@@ -75,11 +75,11 @@ function RequestCard({ request, compact = false }: { request: Req; compact?: boo
 
   return (
     <article className={cn(
-      compact ? "border-b-2 border-ink/10 p-4 last:border-0" : "ink-card p-4 sm:p-5",
+      compact ? "border-b-2 border-edge/10 p-4 last:border-0" : "ink-card p-4 sm:p-5",
     )}>
       <div className="flex items-start gap-3">
         <span className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink",
+          "flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge",
           isDep ? "bg-fg-green text-ink" : "bg-cream text-ink",
         )}>
           <Icon className="size-5" />
@@ -89,7 +89,7 @@ function RequestCard({ request, compact = false }: { request: Req; compact?: boo
             <h3 className="font-display text-sm font-bold leading-snug">{request.k}</h3>
             <div className={cn(
               "num break-words text-lg font-bold leading-tight",
-              isDep ? "text-gain" : "text-ink",
+              isDep ? "text-gain" : "text-foreground",
             )}>
               {isDep ? "+" : "−"}{fmtF(request.amount)}
             </div>
@@ -106,7 +106,7 @@ function RequestCard({ request, compact = false }: { request: Req; compact?: boo
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className={cn(
-          "inline-flex max-w-full rounded-full border-2 border-ink px-2.5 py-1 text-[10px] font-bold",
+          "inline-flex max-w-full rounded-full border-2 border-edge px-2.5 py-1 text-[10px] font-bold",
           badgeColor,
         )}>
           {cleanMethod}
@@ -138,7 +138,7 @@ function WagerProgress({ deposited, wagered }: { deposited: number; wagered: num
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-muted-foreground">
-          <span className="num font-bold text-ink">×{WAGER_MULTIPLIER}</span> les dépôts
+          <span className="num font-bold text-foreground">×{WAGER_MULTIPLIER}</span> les dépôts
         </span>
         <span className="num font-bold">
           {fmtF(Math.min(wagered, required))} / {fmtF(required)}
@@ -151,7 +151,7 @@ function WagerProgress({ deposited, wagered }: { deposited: number; wagered: num
         aria-valuemax={100}
         aria-valuenow={progress}
         aria-valuetext={remaining > 0 ? `Encore ${fmtF(remaining)} à miser` : "Condition remplie"}
-        className="mt-2 h-4 overflow-hidden rounded-full border-2 border-ink bg-cream"
+        className="mt-2 h-4 overflow-hidden rounded-full border-2 border-edge bg-cream"
       >
         <div
           className={cn("h-full rounded-full", remaining > 0 ? "bg-fg-amber" : "bg-fg-green")}
@@ -160,7 +160,7 @@ function WagerProgress({ deposited, wagered }: { deposited: number; wagered: num
       </div>
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
         {remaining > 0
-          ? <>Encore <span className="num font-bold text-ink">{fmtF(remaining)}</span> à miser avant de retirer les fonds déposés.</>
+          ? <>Encore <span className="num font-bold text-foreground">{fmtF(remaining)}</span> à miser avant de retirer les fonds déposés.</>
           : "Condition remplie : vos gains sont retirables."}
       </p>
     </section>
@@ -230,7 +230,7 @@ function Wallet() {
         <div className="eyebrow mb-2">Votre espace financier</div>
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-display font-extrabold">Mon portefeuille</h1>
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream text-ink">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream text-ink">
             <Layers className="size-5" />
           </span>
         </div>
@@ -270,7 +270,7 @@ function Wallet() {
       {section === "wallet" ? (
         <div id="wallet-panel" role="tabpanel" aria-labelledby="wallet-tab" className="space-y-7">
           <section
-            className="crossmarks mx-4 overflow-hidden rounded-[28px] border-2 border-ink bg-ink text-cream"
+            className="crossmarks mx-4 overflow-hidden rounded-[28px] border-2 border-edge bg-ink text-cream"
             style={{ boxShadow: "0 6px 0 var(--fg-red)" }}
             aria-label="Solde du compte de jeu"
           >
@@ -346,7 +346,7 @@ function Wallet() {
             <div className="eyebrow mb-1">Un petit plus</div>
             <h2 className="mb-4 font-display text-lg font-extrabold">Votre code promo</h2>
             <PromoInput className="mb-4" />
-            <div className="grid gap-3 border-t-2 border-ink/10 pt-4 sm:grid-cols-2">
+            <div className="grid gap-3 border-t-2 border-edge/10 pt-4 sm:grid-cols-2">
               <div>
                 <div className="text-xs font-bold">Dépôt dès <span className="num">{fmtF(MIN_DEPOSIT)}</span></div>
                 <p className="mt-1 text-[11px] text-muted-foreground">Commission <span className="num">15 %</span></p>
@@ -361,7 +361,7 @@ function Wallet() {
           </section>
 
           <Link to="/invest" className="press ink-card mx-4 flex items-center gap-3 p-4 sm:p-5">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream text-ink">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream text-ink">
               <TrendingUp className="size-6" />
             </span>
             <span className="min-w-0 flex-1">
@@ -385,7 +385,7 @@ function Wallet() {
               <button
                 type="button"
                 onClick={() => setSection("requests")}
-                className="press flex min-h-11 shrink-0 items-center gap-1 rounded-full border-2 border-ink bg-cream px-3 text-xs font-bold"
+                className="press flex min-h-11 shrink-0 items-center gap-1 rounded-full border-2 border-edge bg-cream px-3 text-xs font-bold"
               >
                 Tout voir <ChevronRight className="size-4" />
               </button>
@@ -417,7 +417,7 @@ function Wallet() {
             ) : (
               <div className="ink-card overflow-hidden">
                 {txs.slice(0, 30).map((t) => (
-                  <div key={t.id} className="flex flex-col gap-2 border-b-2 border-ink/10 p-4 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                  <div key={t.id} className="flex flex-col gap-2 border-b-2 border-edge/10 p-4 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div className="min-w-0">
                       <div className="break-words text-sm font-bold">{t.label}</div>
                       <div className="num mt-1 text-[10px] text-muted-foreground">
@@ -454,7 +454,7 @@ function Wallet() {
                   onClick={() => setFilter(k)}
                   aria-pressed={filter === k}
                   className={cn(
-                    "press min-h-11 rounded-full border-2 border-ink px-4 text-xs font-bold",
+                    "press min-h-11 rounded-full border-2 border-edge px-4 text-xs font-bold",
                     filter === k ? "bg-ink text-cream" : "bg-cream text-ink",
                   )}
                 >

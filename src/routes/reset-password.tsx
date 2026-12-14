@@ -60,9 +60,9 @@ function Reset() {
       <h1 className="font-display text-2xl font-bold">Nouveau mot de passe</h1>
       <form onSubmit={save} className="ink-card mt-6 space-y-6 p-5 sm:p-8">
         <label className="block text-sm font-bold">Nouveau mot de passe
-          <input type="password" autoComplete="new-password" minLength={8} required value={pwd} onChange={(e) => setPwd(e.target.value)} className="ink-card num mt-3 min-h-13 w-full bg-cream px-4 outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4" /></label>
+          <input type="password" autoComplete="new-password" minLength={8} required value={pwd} onChange={(e) => setPwd(e.target.value)} className="ink-card num mt-3 min-h-13 w-full bg-cream px-4 outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-4" /></label>
         <label className="block text-sm font-bold">Confirmer le mot de passe
-          <input type="password" autoComplete="new-password" minLength={8} required value={pwd2} onChange={(e) => setPwd2(e.target.value)} className="ink-card num mt-3 min-h-13 w-full bg-cream px-4 outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4" /></label>
+          <input type="password" autoComplete="new-password" minLength={8} required value={pwd2} onChange={(e) => setPwd2(e.target.value)} className="ink-card num mt-3 min-h-13 w-full bg-cream px-4 outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-4" /></label>
         <button disabled={busy} className="ink-btn w-full bg-fg-yellow text-ink disabled:opacity-60">{busy && <Loader2 className="size-4 animate-spin" />}Enregistrer</button>
       </form>
     </div>

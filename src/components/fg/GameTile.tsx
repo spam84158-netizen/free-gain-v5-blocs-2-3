@@ -26,7 +26,7 @@ export const GameTile = memo(function GameTile({ g, size = "md" }: { g: Game; si
   const tick = useTick(g.slug);
   const line = tileLine(g.slug, tick);
   return (
-    <Link to="/casino/$slug" params={{ slug: g.slug }} className={cn("fg-game-tile press", size === "lg" ? "w-44 shrink-0" : "")}>
+    <Link to="/casino/$slug" params={{ slug: g.slug }} className={cn("fg-game-tile press", size === "lg" ? "w-36 shrink-0 sm:w-44" : "")}>
       <div className="fg-game-art">
         <img src={g.img} alt={g.name} loading="lazy" decoding="async" width={200} height={174} />
         {g.badge && <span className="fg-game-badge">{g.badge}</span>}

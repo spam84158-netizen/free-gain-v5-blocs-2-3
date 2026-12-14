@@ -29,7 +29,7 @@ export function PromoInput({ className }: { className?: string }) {
   };
 
   return (
-    <div className={cn("space-y-3 text-ink", className)}>
+    <div className={cn("space-y-3 text-foreground", className)}>
       <div className="eyebrow flex items-center gap-2"><Tag className="size-3" />Code promo</div>
       <div className={cn(
         "ink-card flex min-h-16 items-center gap-2 bg-cream p-2 pl-4 transition-colors",
@@ -43,7 +43,7 @@ export function PromoInput({ className }: { className?: string }) {
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           onKeyDown={(e) => { if (e.key === "Enter") void apply(); }}
-          className="num min-h-11 min-w-0 flex-1 rounded-lg bg-transparent text-base tracking-widest outline-hidden focus-visible:ring-2 focus-visible:ring-ink placeholder:normal-case placeholder:tracking-normal placeholder:font-sans sm:text-sm"
+          className="num min-h-11 min-w-0 flex-1 rounded-lg bg-transparent text-base tracking-widest outline-hidden focus-visible:ring-2 focus-visible:ring-edge placeholder:normal-case placeholder:tracking-normal placeholder:font-sans sm:text-sm"
           maxLength={20}
           disabled={busy}
         />

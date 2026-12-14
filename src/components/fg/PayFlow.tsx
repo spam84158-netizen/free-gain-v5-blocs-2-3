@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { NETWORKS, useSettings, type NetworkId } from "@/lib/settings";
-import { MIN_DEPOSIT, MIN_WITHDRAW, CONFIRM_WITHDRAW_ABOVE, WELCOME_BONUS, WELCOME_MIN_DEPOSIT, depositFee, depositNet, depositReviewLevel, needsExtraVerification, withdrawFee, withdrawNet } from "@/lib/rules";
+import { INVEST_DEFAULT_DURATION, INVEST_DURATIONS, investDurationLabel, type InvestDuration, MIN_DEPOSIT, MIN_WITHDRAW, CONFIRM_WITHDRAW_ABOVE, WELCOME_BONUS, WELCOME_MIN_DEPOSIT, depositFee, depositNet, depositReviewLevel, needsExtraVerification, withdrawFee, withdrawNet } from "@/lib/rules";
 import { PayLogo } from "./PayLogo";
 import { Amount } from "./Amount";
 import { KycForm } from "./KycForm";
@@ -33,7 +33,7 @@ export type Purpose = "wallet" | "battery" | "invest";
 const PURPOSE_NAME: Record<Purpose, string> = { wallet: "Compte de jeu", battery: "Recharge batterie", invest: "Investissement" };
 export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode: "dep" | "wd"; onClose: () => void; available: number; purpose?: Purpose }) {
   const dep = mode === "dep";
-  const [dur, setDur] = useState<30 | 90 | 180>(90);
+  const [dur, setDur] = useState<InvestDuration>(INVEST_DEFAULT_DURATION);
   const settings = useSettings();
   const { session, profile, kyc, refresh } = useAuth();
   const { debit, credit } = useStore();
@@ -183,12 +183,12 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={dep ? "Dépôt" : "Retrait"} className="fg-payflow fixed inset-0 z-[100] mx-auto overflow-hidden bg-cream text-ink">
     <div ref={scroller} className="flex h-full flex-col overflow-y-auto overscroll-contain">
-      <div className="relative shrink-0 border-b-2 border-ink bg-ink px-5 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
+      <div className="relative shrink-0 border-b-2 border-edge bg-ink px-5 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))] text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
         <div className="flex items-center justify-between">
           {step !== "network" && step !== "done" ? <button aria-label="Retour" onClick={back} className="press ink-card flex size-11 items-center justify-center !rounded-full bg-cream text-ink"><ArrowLeft className="size-5" /></button> : <span />}
           <button aria-label="Fermer" onClick={onClose} className="press ink-card flex size-11 items-center justify-center !rounded-full bg-cream text-ink"><X className="size-5" /></button>
         </div>
-        <div className="mt-5 flex gap-1.5" aria-label={`Étape ${stepNo} sur ${total}`}>{Array.from({ length: total }).map((_, i) => <span key={i} className={cn("h-3 flex-1 rounded-full border-2 border-ink transition-colors", i < stepNo ? "bg-fg-yellow" : "bg-cream/25")} />)}</div>
+        <div className="mt-5 flex gap-1.5" aria-label={`Étape ${stepNo} sur ${total}`}>{Array.from({ length: total }).map((_, i) => <span key={i} className={cn("h-3 flex-1 rounded-full border-2 border-edge transition-colors", i < stepNo ? "bg-fg-yellow" : "bg-cream/25")} />)}</div>
         <div className="mt-4 text-[10px] font-bold uppercase tracking-widest text-cream/75">{dep ? "Dépôt" : "Retrait"} · {PURPOSE_NAME[purpose]} · étape {stepNo}/{total}</div>
         <h2 className="mt-2 font-display text-[clamp(26px,7vw,34px)] font-extrabold leading-[1.08] tracking-tight rise" key={step}>{title}</h2>
       </div>
@@ -199,9 +199,9 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           return (
             <button key={n.id} disabled={!on} onClick={() => { setNet(n.id); setStep("number"); }} style={{ animationDelay: `${i * 50}ms` }}
               aria-pressed={net === n.id} className={cn("press rise ink-card grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-4 text-left", net === n.id && "ring-4", net === n.id && networkAccent[n.id], !on && "opacity-50")}>
-              <span className="overflow-hidden rounded-full border-2 border-ink bg-cream"><PayLogo id={n.id} size={56} /></span>
+              <span className="overflow-hidden rounded-full border-2 border-edge bg-cream"><PayLogo id={n.id} size={56} /></span>
               <span className="min-w-0"><span className="block font-display text-lg font-extrabold">{n.name}</span><span className={cn("block truncate text-sm", on ? "text-muted-foreground" : "text-loss")}>{on ? (dep ? `Payer depuis ${n.name}` : `Recevoir sur ${n.name}`) : "Indisponible"}</span></span>
-              <ChevronRight className="size-6 text-ink" />
+              <ChevronRight className="size-6 text-foreground" />
             </button>
           );
         })}
@@ -212,11 +212,11 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           {filtered.map((c) => <ContactRow key={c.phone} c={c} onClick={() => pick(c)} onRemove={() => remove(c.phone)} />)}
           <div className="ink-card space-y-4 p-4">
             <div className="flex items-center gap-2 font-display text-base font-bold"><Plus className="size-4" />{me ? "Utiliser un autre numéro" : "Votre numéro mobile money"}</div>
-            <div className="flex items-center gap-2 rounded-2xl border-2 border-ink bg-cream p-2">
-              <span className="num flex min-h-11 shrink-0 items-center rounded-full border-2 border-ink bg-fg-yellow px-3 text-sm font-bold">+225</span>
+            <div className="flex items-center gap-2 rounded-2xl border-2 border-edge bg-cream p-2">
+              <span className="num flex min-h-11 shrink-0 items-center rounded-full border-2 border-edge bg-fg-yellow px-3 text-sm font-bold">+225</span>
               <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanPhone(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder="07 00 00 00 00" className="num h-12 w-full min-w-0 !border-0 !bg-transparent px-1 !shadow-none text-base font-bold outline-hidden" />
             </div>
-            {!dep && me && <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Nom du bénéficiaire" aria-label="Nom du bénéficiaire" className="ink-card h-12 w-full bg-cream px-3 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-ink" />}
+            {!dep && me && <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Nom du bénéficiaire" aria-label="Nom du bénéficiaire" className="ink-card h-12 w-full bg-cream px-3 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-edge" />}
           </div>
           <div className={footerClass}><button onClick={submitTyped} className={actionClass}>Suivant<ChevronRight className="size-5" /></button></div>
         </>}
@@ -224,12 +224,12 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
         {step === "amount" && <>
           <div className="ink-card p-4">
             <div className="eyebrow">Montant (min {fmtF(min)})</div>
-            <div className="mt-3 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 !rounded-none !border-0 !bg-transparent !p-0 text-[clamp(36px,10vw,52px)] font-bold leading-tight !shadow-none outline-hidden" /><span className="num text-2xl font-bold text-ink">F</span></div>
+            <div className="mt-3 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 !rounded-none !border-0 !bg-transparent !p-0 text-[clamp(36px,10vw,52px)] font-bold leading-tight !shadow-none outline-hidden" /><span className="num text-2xl font-bold text-foreground">F</span></div>
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">{(dep ? [3000, 5000, 10000, 20000] : [2000, 5000, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} aria-pressed={amt === v} className={cn("press ink-chip num min-h-11 px-2 text-xs font-bold", amt === v ? "bg-ink text-cream" : "bg-cream text-ink")}>{fmtF(v)}</button>)}</div>
-            {dep && purpose === "invest" && <div className="mt-4 grid grid-cols-3 gap-2">{([30, 90, 180] as const).map((d) => <button key={d} onClick={() => setDur(d)} aria-pressed={dur === d} className={cn("press ink-chip num min-h-11 text-xs font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>{d} jours</button>)}</div>}
+            {dep && purpose === "invest" && <div className="mt-4 grid grid-cols-2 gap-2">{INVEST_DURATIONS.map((d) => <button key={d} onClick={() => setDur(d)} aria-pressed={dur === d} className={cn("press ink-chip num min-h-11 text-xs font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>{investDurationLabel(d)}</button>)}</div>}
             {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible : <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
           </div>
-          <div className="ink-card divide-y-2 divide-ink/15 overflow-hidden text-sm">
+          <div className="ink-card divide-y-2 divide-edge/15 overflow-hidden text-sm">
             <Row k="Réseau" v={<span className="flex items-center gap-2">{net && <PayLogo id={net} size={22} />}{netName}</span>} />
             <Row k={dep ? "Numéro débité" : "Numéro destinataire"} v={<span className="num">{who ? showPhone(who.phone) : ""}</span>} />
             {!dep && <Row k="Bénéficiaire" v={who?.name ?? ""} />}
@@ -238,7 +238,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <Row k={dep ? `Commission${feeTag(settings.fees.deposit)}` : `Frais${amt >= settings.fees.withdraw.from ? feeTag(settings.fees.withdraw) : ""}`} v={<span className="num text-amber">− {fmtF(fee)}</span>} />
             <Row k={dep ? "Montant crédité" : "Montant net reçu"} v={<span className="num font-bold text-gain">{fmtF(nett)}</span>} />
           </div>
-          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${dur} jours), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
+          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${investDurationLabel(dur)}), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
           {amtErr && <p role="alert" className="rounded-2xl border-2 border-fg-red bg-fg-red/10 p-3 text-sm font-bold text-loss">{amtErr}</p>}
           <div className={footerClass}>
           <button disabled={busy || !!amtErr} onClick={() => void toRecap()} className={actionClass}>{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>
@@ -248,7 +248,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
         {step === "confirm" && <div className="space-y-4 rise">
           <div className="ink-card bg-fg-amber/15 p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-3">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-amber text-ink">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-amber text-ink">
                 <ShieldCheck className="size-6" />
               </span>
               <div>
@@ -259,7 +259,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <div className="ink-card space-y-3 bg-cream p-3 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Montant</span><span className="num font-bold">{fmtF(amt)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Frais</span><span className="num text-amber">-{fmtF(withdrawFee(amt, settings.fees))}</span></div>
-              <div className="flex justify-between gap-2 border-t-2 border-ink/15 pt-3"><span className="font-semibold">Vous recevrez</span><span className="num font-bold text-gain">{fmtF(withdrawNet(amt, settings.fees))}</span></div>
+              <div className="flex justify-between gap-2 border-t-2 border-edge/15 pt-3"><span className="font-semibold">Vous recevrez</span><span className="num font-bold text-gain">{fmtF(withdrawNet(amt, settings.fees))}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Réseau</span><span className="font-semibold">{netName}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Bénéficiaire</span><span className="num font-semibold">{who?.phone ?? ""}</span></div>
             </div>
@@ -280,7 +280,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
 
         {step === "identity" && <>
           <div className="ink-card flex gap-3 bg-fg-amber/15 p-4">
-            <ShieldCheck className="size-6 shrink-0 text-ink" />
+            <ShieldCheck className="size-6 shrink-0 text-foreground" />
             <div><div className="text-sm font-semibold">Une vérification uniquement pour ce montant</div><p className="mt-1 text-xs text-muted-foreground">Cette tentative dépasse le plafond sans vérification. Tant que votre identité n’est pas validée, tous les autres retraits sont également bloqués, même ceux de 1 000 ou 2 000 F.</p></div>
           </div>
           <KycForm onSubmitted={sendWithdrawal} submitLabel="Envoyer la pièce et le retrait" />
@@ -289,21 +289,21 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
 
         {step === "pay" && acc && <>
           <div className="ink-card crossmarks rise p-5 text-center">
-            <span className="mx-auto block w-fit overflow-hidden rounded-full border-2 border-ink bg-cream"><PayLogo id={net!} size={64} /></span>
+            <span className="mx-auto block w-fit overflow-hidden rounded-full border-2 border-edge bg-cream"><PayLogo id={net!} size={64} /></span>
             <div className="mt-3 text-sm text-muted-foreground">Envoyez exactement</div>
             <Amount value={amt} className="num text-[clamp(32px,9vw,48px)] font-bold" />
             <div className="mt-3 text-sm text-muted-foreground">depuis votre compte {netName} au numéro</div>
             <button onClick={() => { void (navigator.clipboard?.writeText(acc.number) ?? Promise.reject()).then(() => toast.success("Numéro copié"), () => toast.error("Copie impossible : recopiez le numéro à la main")); }} className="press ink-chip num mx-auto mt-3 flex min-h-12 max-w-full items-center gap-2 bg-fg-yellow px-3 py-2 text-lg font-bold"><span>{acc.number}</span><Copy className="size-4" /></button>
             {acc.name && <div className="mt-1 text-sm">{acc.name}</div>}
           </div>
-          <ol className="ink-card list-decimal space-y-3 p-5 pl-9 text-sm leading-relaxed text-muted-foreground marker:font-bold marker:text-ink">
+          <ol className="ink-card list-decimal space-y-3 p-5 pl-9 text-sm leading-relaxed text-muted-foreground marker:font-bold marker:text-foreground">
             <li>Ouvrez votre application {netName} et faites le transfert.</li>
             <li>Notez la référence de la transaction.</li>
             <li>Faites une capture d'écran de la confirmation.</li>
             <li>Revenez ici et envoyez-les ci-dessous.</li>
           </ol>
-          <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de transaction" aria-label="Référence de transaction" className="ink-card num h-14 w-full px-4 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-ink" />
-          <label className={cn("press ink-card flex min-h-20 cursor-pointer items-center justify-center gap-2 border-dashed p-4 text-center text-sm font-bold focus-within:ring-2 focus-within:ring-ink", proof ? "bg-fg-green/15 text-gain" : "bg-cream text-ink")}>
+          <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de transaction" aria-label="Référence de transaction" className="ink-card num h-14 w-full px-4 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-edge" />
+          <label className={cn("press ink-card flex min-h-20 cursor-pointer items-center justify-center gap-2 border-dashed p-4 text-center text-sm font-bold focus-within:ring-2 focus-within:ring-edge", proof ? "bg-fg-green/15 text-gain" : "bg-cream text-ink")}>
             {proof ? <Check className="size-4" /> : <ImageUp className="size-4" />}{proof ? proof.name.slice(0, 28) : "Ajouter la capture d'écran"}
             <input type="file" accept="image/*" aria-label="Capture du paiement" className="sr-only" onChange={(e) => { const input = e.target; const f = input.files?.[0]; if (!f) return; void pickProof(f).finally(() => { input.value = ""; }); }} />
           </label>
@@ -327,7 +327,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           </div>
 
           {/* Récapitulatif */}
-          <div className="ink-card divide-y-2 divide-ink/15 overflow-hidden">
+          <div className="ink-card divide-y-2 divide-edge/15 overflow-hidden">
             <div className="grid grid-cols-2 p-3.5">
               <span className="text-sm text-muted-foreground">Montant</span>
               <span className="num text-right font-bold">{fmtF(amt)}</span>
@@ -350,7 +350,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             </div>
             <div className="grid grid-cols-2 items-center p-3.5">
               <span className="text-sm text-muted-foreground">Statut</span>
-              <span className="ml-auto rounded-full border-2 border-ink bg-fg-amber px-2.5 py-1 text-xs font-bold text-ink">
+              <span className="ml-auto rounded-full border-2 border-edge bg-fg-amber px-2.5 py-1 text-xs font-bold text-ink">
                 {dep ? "En attente" : verification ? "En vérification" : "En traitement"}
               </span>
             </div>
@@ -379,11 +379,11 @@ function ContactRow({ c, me, onClick, onRemove }: { c: Contact; me?: boolean; on
   return (
     <div className="relative">
       <button onClick={onClick} className="press ink-card grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-4 pr-14 text-left">
-        <span className={cn("flex size-12 items-center justify-center rounded-full border-2 border-ink text-lg font-bold", me ? "bg-fg-yellow text-ink" : "bg-cream text-ink")}>{c.name.slice(0, 1).toUpperCase()}</span>
+        <span className={cn("flex size-12 items-center justify-center rounded-full border-2 border-edge text-lg font-bold", me ? "bg-fg-yellow text-ink" : "bg-cream text-ink")}>{c.name.slice(0, 1).toUpperCase()}</span>
         <span className="min-w-0"><span className="block truncate font-semibold">{c.name}</span><span className="num block text-sm text-muted-foreground">{showPhone(c.phone)}</span></span>
         {!onRemove && <ChevronRight className="size-5 text-muted-foreground" />}
       </button>
-      {onRemove && <button aria-label={`Supprimer ${c.name}`} onClick={onRemove} className="press absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-cream text-ink"><X className="size-4" /></button>}
+      {onRemove && <button aria-label={`Supprimer ${c.name}`} onClick={onRemove} className="press absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-edge bg-cream text-ink"><X className="size-4" /></button>}
     </div>
   );
 }

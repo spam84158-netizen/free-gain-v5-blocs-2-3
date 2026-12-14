@@ -36,7 +36,7 @@ function BetCard({ b }: { b: Bet }) {
 
   return (
     <article className="ink-card min-w-0 overflow-hidden">
-      <div className={`h-2 border-b-2 border-ink ${status.tone}`} />
+      <div className={`h-2 border-b-2 border-edge ${status.tone}`} />
       <div className="p-4 sm:p-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -47,15 +47,15 @@ function BetCard({ b }: { b: Bet }) {
               {b.id}
             </div>
           </div>
-          <span className={`shrink-0 rounded-full border-2 border-ink px-3 py-1 text-xs font-bold ${status.tone}`}>
+          <span className={`shrink-0 rounded-full border-2 border-edge px-3 py-1 text-xs font-bold ${status.tone}`}>
             {status.label}
           </span>
         </header>
 
-        <ul className="my-4 divide-y-2 divide-ink/10 border-y-2 border-ink/10">
+        <ul className="my-4 divide-y-2 divide-edge/10 border-y-2 border-edge/10">
           {b.selections.map((s, i) => (
             <li key={s.id} className="flex items-start gap-3 py-3">
-              <span className="num flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream text-[11px] font-bold">
+              <span className="num flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream text-[11px] font-bold">
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
@@ -82,7 +82,7 @@ function BetCard({ b }: { b: Bet }) {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-ink bg-cream p-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-edge bg-cream p-3">
           <span className="text-xs font-bold">
             {b.status === "open" ? "Gain potentiel" : "Montant du coupon"}
           </span>
@@ -139,7 +139,7 @@ function CouponCode() {
   return (
     <section className="ink-card p-4 sm:p-5" aria-labelledby="coupon-code-title">
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream">
           <Search className="size-5" />
         </span>
         <div>
@@ -160,7 +160,7 @@ function CouponCode() {
           onKeyDown={(e) => { if (e.key === "Enter") void search(); }}
           placeholder="Ex. FGAB12CD34"
           aria-label="Code coupon"
-          className="ink-card num h-12 min-w-0 w-full !bg-cream px-4 text-sm uppercase outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+          className="ink-card num h-12 min-w-0 w-full !bg-cream px-4 text-sm uppercase outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-2"
         />
         <button
           onClick={() => void search()}
@@ -173,11 +173,11 @@ function CouponCode() {
       </div>
 
       {found && (
-        <div className="mt-5 border-t-2 border-ink pt-4">
+        <div className="mt-5 border-t-2 border-edge pt-4">
           <div className="num break-words text-xs font-bold">
             Coupon {found.id} · {found.selections.length} match{found.selections.length > 1 ? "s" : ""}
           </div>
-          <ul className="mt-2 divide-y-2 divide-ink/10">
+          <ul className="mt-2 divide-y-2 divide-edge/10">
             {found.selections.map((s) => (
               <li key={s.id} className="flex items-start justify-between gap-3 py-3">
                 <div className="min-w-0 text-sm">
@@ -230,7 +230,7 @@ function Bets() {
             Vos sélections. Vos mises. Tous vos résultats.
           </p>
         </div>
-        <span className="flex size-14 shrink-0 -rotate-6 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink shadow-card">
+        <span className="flex size-14 shrink-0 -rotate-6 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink shadow-card">
           <Ticket className="size-6" />
         </span>
       </header>
@@ -240,7 +240,7 @@ function Bets() {
       <section aria-label="Vos coupons" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-extrabold">Mes coupons</h2>
-          <span className="num rounded-full border-2 border-ink bg-cream px-3 py-1 text-xs font-bold">
+          <span className="num rounded-full border-2 border-edge bg-cream px-3 py-1 text-xs font-bold">
             {shown.length}
           </span>
         </div>

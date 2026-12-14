@@ -43,7 +43,7 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
   return (
     <div className="ink-card space-y-4 p-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink" style={{ boxShadow: "0 3px 0 var(--ink)" }}>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink" style={{ boxShadow: "0 3px 0 var(--edge-shadow)" }}>
           <ShieldCheck className="size-5" strokeWidth={2.2} />
         </span>
         <div className="min-w-0">
@@ -53,7 +53,7 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
       </div>
 
       {kyc === "rejected" && (
-        <p className="flex items-start gap-2 rounded-2xl border-2 border-ink bg-fg-red/10 p-3 text-xs font-semibold text-loss">
+        <p className="flex items-start gap-2 rounded-2xl border-2 border-edge bg-fg-red/10 p-3 text-xs font-semibold text-loss">
           <XCircle className="size-4 shrink-0" />Votre dernière pièce a été refusée. Envoyez des photos nettes.
         </p>
       )}
@@ -62,11 +62,11 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
         {(["front", "back"] as Side[]).map((side) => {
           const f = files[side];
           return (
-            <div key={side} className={cn("overflow-hidden rounded-2xl border-2 border-ink bg-card", f ? "shadow-[0_4px_0_var(--fg-green)]" : "shadow-[0_4px_0_var(--ink)]")}>
+            <div key={side} className={cn("overflow-hidden rounded-2xl border-2 border-edge bg-card", f ? "shadow-[0_4px_0_var(--fg-green)]" : "shadow-[0_4px_0_var(--edge-shadow)]")}>
               <div className="relative flex aspect-[1.58] items-center justify-center bg-muted">
                 {f ? <img src={URL.createObjectURL(f)} alt={side === "front" ? "Recto" : "Verso"} className="size-full object-cover" /> : <span className="eyebrow">{side === "front" ? "Recto" : "Verso"}</span>}
               </div>
-              <div className="grid grid-cols-2 divide-x divide-line border-t-2 border-ink text-[11px] font-bold">
+              <div className="grid grid-cols-2 divide-x divide-line border-t-2 border-edge text-[11px] font-bold">
                 <label className="press flex cursor-pointer items-center justify-center gap-1 py-2.5"><Camera className="size-3.5" />Photo
                   <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => pick(side, e.target.files?.[0])} /></label>
                 <label className="press flex cursor-pointer items-center justify-center gap-1 py-2.5"><ImageUp className="size-3.5" />Galerie
@@ -87,7 +87,7 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
 function Status({ icon: I, tone, title, text }: { icon: typeof Clock; tone: string; title: string; text: string }) {
   return (
     <div className="ink-card flex items-start gap-3 p-4">
-      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink text-ink", tone)} style={{ boxShadow: "0 3px 0 var(--ink)" }}>
+      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge text-foreground", tone)} style={{ boxShadow: "0 3px 0 var(--edge-shadow)" }}>
         <I className="size-5" strokeWidth={2.2} />
       </span>
       <div className="min-w-0">

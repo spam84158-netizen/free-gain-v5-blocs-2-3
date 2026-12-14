@@ -13,6 +13,7 @@ import { BetSync } from "./BetSync";
 import { SoundToggle } from "./SoundToggle";
 import { NotifyPrompt } from "./NotifyPrompt";
 import { cn } from "@/lib/utils";
+import { Garland, useFestive } from "./Festive";
 
 const dock = [
   { to: "/", label: "Accueil", icon: Home },
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  const festive = useFestive();
   const router = useRouter();
   useEffect(() => {
     const go = (e: Event) => { if ((e as CustomEvent<string>).detail === "/wallet") void router.navigate({ to: "/wallet", search: { tab: "dep" } }); };
@@ -81,9 +83,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link key={n.to} to={n.to} aria-current={isActive(path, n.to) ? "page" : undefined}><n.icon className="size-5" />{n.label}</Link>
         ))}
         {isAdmin && <Link to="/admin" aria-current={path.startsWith("/admin") ? "page" : undefined}><Crown className="size-5" />Administration</Link>}
-        <button type="button" onClick={() => setSlipOpen(true)} className="mt-auto !justify-between !border-ink bg-fg-red !text-white" style={{ boxShadow: "0 4px 0 var(--ink)" }}>
+        <button type="button" onClick={() => setSlipOpen(true)} className="mt-auto !justify-between !border-edge bg-fg-red !text-white" style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }}>
           <span className="flex items-center gap-3"><Ticket className="size-5" />Coupon</span>
-          <span key={bump} className={cn("num flex min-w-7 justify-center rounded-full border-2 border-ink bg-fg-yellow px-1.5 text-sm font-bold text-ink", bump && "fg-bump")}>{slip.length}</span>
+          <span key={bump} className={cn("num flex min-w-7 justify-center rounded-full border-2 border-edge bg-fg-yellow px-1.5 text-sm font-bold text-ink", bump && "fg-bump")}>{slip.length}</span>
         </button>
       </aside>
 
@@ -92,9 +94,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           {path !== "/" ? (
             <button onClick={() => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: "/" }); }} aria-label="Retour" className="fg-iconbtn"><ArrowLeft className="size-5" /></button>
           ) : (
-            <Link to="/" aria-label="Free Gain — Accueil" className="fg-header-logo-m flex shrink-0 items-center gap-1.5"><Logo size={38} /><span className="fg-wordmark hidden min-[440px]:inline">FREE<span>GAIN</span></span></Link>
+            <Link to="/" aria-label="Free Gain — Accueil" className="fg-header-logo-m flex shrink-0 items-center gap-1.5"><Logo size={34} /><span className="fg-wordmark hidden min-[440px]:inline">FREE<span>GAIN</span></span></Link>
           )}
-          <button onClick={() => set({ hidden: !hidden })} aria-label={hidden ? "Afficher le solde" : "Masquer le solde"} className="ml-auto flex h-11 min-w-0 items-center gap-2 rounded-full bg-ink px-3 text-cream">
+          <button onClick={() => set({ hidden: !hidden })} aria-label={hidden ? "Afficher le solde" : "Masquer le solde"} className="ml-auto flex h-10 min-w-0 items-center gap-2 rounded-full bg-strong px-3 text-strong-foreground">
             <span className="fg-live-dot shrink-0" />
             <span className="num truncate text-[13px] font-bold">{hidden || !ready ? (ready ? "••••• F" : "… F") : <Amount value={balance} />}</span>
             {hidden ? <EyeOff className="size-4 shrink-0 opacity-70" /> : <Eye className="size-4 shrink-0 opacity-70" />}
@@ -102,9 +104,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="hidden sm:block"><SoundToggle /></div>
           <button type="button" onClick={() => setAiOpen(true)} aria-label="Assistant" className="fg-iconbtn fg-assist-m" style={{ background: "var(--fg-green)", color: "var(--ink)" }}><MessageCircle className="size-5" /></button>
           <span className="hidden min-[420px]:contents"><Link to="/wallet" search={{ tab: "wd" }} onClick={(e) => handleWalletGate(e, "wd")} aria-label="Retirer" className="fg-iconbtn"><ArrowUpRight className="size-5" /></Link></span>
-          <Link to="/wallet" search={{ tab: "dep" }} onClick={(e) => handleWalletGate(e, "dep")} aria-label="Déposer" className="ink-btn !min-h-11 shrink-0 bg-fg-red !px-3.5 text-sm text-white"><Plus className="size-4" strokeWidth={3} />Dépôt</Link>
+          <Link to="/wallet" search={{ tab: "dep" }} onClick={(e) => handleWalletGate(e, "dep")} aria-label="Déposer" className="ink-btn !min-h-10 shrink-0 bg-fg-red !px-3 text-sm text-white"><Plus className="size-4" strokeWidth={3} />Dépôt</Link>
           <span className="hidden lg:contents"><Link to="/wallet" aria-label="Portefeuille" className="fg-iconbtn"><Wallet className="size-5" /></Link></span>
         </div>
+        {festive && <Garland />}
       </header>
 
       <div className="fg-shell-body">

@@ -33,3 +33,11 @@ use the editor.
 - Shared "Maquis" component classes (fg-dock, fg-rail, fg-odd, fg-match, fg-tab, ink-card, ink-btn) live in src/styles.css; reuse them instead of per-page styles. Why: one coherent look across all pages.
 - Unlayered fg-* classes beat Tailwind utilities; toggle their visibility with a wrapper (`hidden lg:contents`), not on the element.
 - The coupon opens from any page via `window.dispatchEvent(new Event("fg:open-slip"))`. Why: AppShell owns the slip drawer.
+- App colours are `data-theme` values on `<html>`, listed in src/lib/theme.ts and defined as token blocks in src/styles.css; add a colour in both. Why: one switch recolours every page.
+- `--ink`/`--cream` never change with the theme (text on bright or dark fixed surfaces). Outlines use `border-edge` / `var(--edge)`, hard shadows `var(--edge-shadow)`, inverted pills `bg-strong text-strong-foreground`; never `border-ink`. Why: ink outlines vanish on dark themes.
+- Text on a theme surface (page, bg-card, ink-card) uses `text-foreground`, never `text-ink`. Fixed-colour surfaces (bg-fg-yellow, bg-cream, bg-ink, bg-fg-red…) re-scope `--foreground`, `--muted-foreground` and `--edge` in the base layer of src/styles.css. Why: keeps every block readable in all themes.
+- In CSS write `var(--foreground)`, not `var(--color-foreground)`. Why: the `--color-*` aliases ignore that re-scoping.
+- Fixed or sticky chrome offsets by `var(--safe-top|bottom|left|right)`. Why: notches, gesture bars and bottom-button phones.
+- Seasonal decor comes from src/components/fg/Festive.tsx and is date-gated by `isFestiveSeason`. Why: it must disappear by itself after the holidays.
+- Game sounds go through src/lib/sfx.ts (`sfx`, `startFlyLoop`); never create an AudioContext elsewhere. Why: it owns the mobile unlock-on-first-touch and resume logic.
+- This project imports an app whose backend is the owner's existing Supabase; do not enable Lovable Cloud, add migrations or change business/financial rules unless the user asks. Why: explicit owner constraint.

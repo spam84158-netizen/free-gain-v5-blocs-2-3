@@ -4,7 +4,17 @@ type Kind = "play" | "win" | "lose" | "tick" | "cash" | "fly" | "cashout" | "cra
 let ctx: AudioContext | null = null;
 // Toutes les sorties passent par un seul gain principal : on peut tout couper d'un coup en quittant un jeu.
 let master: GainNode | null = null;
-const out = (): AudioNode => { if (!master) { master = ctx!.createGain(); master.connect(ctx!.destination); } return master; };
+let limiter: DynamicsCompressorNode | null = null;
+/** Volume général : les haut-parleurs de téléphone restituent mal les sons faibles ou graves. */
+const MASTER_GAIN = 2.4;
+const out = (): AudioNode => {
+  if (!master) {
+    // Limiteur partagé : permet un volume plus fort sans saturation.
+    if (!limiter) { limiter = ctx!.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.15; limiter.connect(ctx!.destination); }
+    master = ctx!.createGain(); master.gain.value = MASTER_GAIN; master.connect(limiter);
+  }
+  return master;
+};
 const loops = new Set<() => void>();
 /** Coupe tous les sons en cours ou programmés (boucle de vol comprise). */
 export function stopAllSfx() {
@@ -13,9 +23,52 @@ export function stopAllSfx() {
   try { master?.disconnect(); } catch { /* déjà coupé */ }
   master = null;
 }
+
+type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
+/** Crée le moteur audio (préfixe Safari compris). Renvoie null si le navigateur n'en a pas. */
+function ensureCtx(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (ctx && ctx.state !== "closed") return ctx;
+  const Ctor = window.AudioContext ?? (window as AudioWindow).webkitAudioContext;
+  if (!Ctor) return null;
+  try { ctx = new Ctor(); master = null; limiter = null; } catch { ctx = null; }
+  return ctx;
+}
+/** Vrai quand le navigateur laisse réellement sortir le son. */
+export const audioRunning = () => ctx?.state === "running";
+
+/**
+ * Les navigateurs mobiles (Chrome Android, Safari iPhone) bloquent le son tant que l'utilisateur
+ * n'a pas touché l'écran, et le remettent en pause quand l'application passe en arrière-plan.
+ * On débloque donc au premier geste, puis à chaque retour sur l'application.
+ */
+function unlockAudio() {
+  const c = ensureCtx();
+  if (!c) return;
+  if (c.state !== "running") void c.resume().catch(() => { /* nouveau geste nécessaire */ });
+  try {
+    // Un échantillon muet joué pendant le geste : nécessaire pour Safari iPhone.
+    const src = c.createBufferSource();
+    src.buffer = c.createBuffer(1, 1, 22050);
+    src.connect(c.destination);
+    src.start(0);
+  } catch { /* rien */ }
+}
+if (typeof window !== "undefined") {
+  const opts = { capture: true, passive: true } as const;
+  (["pointerdown", "touchend", "mousedown", "keydown", "click"] as const).forEach((ev) => window.addEventListener(ev, unlockAudio, opts));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ctx && ctx.state !== "running") void ctx.resume().catch(() => {}); });
+}
+/** Lance `play` dès que le son peut sortir (tout de suite si déjà débloqué). */
+function whenRunning(play: () => void) {
+  const c = ensureCtx();
+  if (!c) return;
+  if (c.state === "running") { play(); return; }
+  void c.resume().then(() => { if (c.state === "running") play(); }).catch(() => { /* en attente d'un geste */ });
+}
 const KEY = "fg-sound";
-export const soundOn = () => typeof window !== "undefined" && localStorage.getItem(KEY) !== "off";
-export const setSoundOn = (on: boolean) => localStorage.setItem(KEY, on ? "on" : "off");
+export const soundOn = () => { try { return typeof window !== "undefined" && localStorage.getItem(KEY) !== "off"; } catch { return true; } };
+export const setSoundOn = (on: boolean) => { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* stockage indisponible */ } if (on) unlockAudio(); };
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = "sine", gain = 0.18, slideTo?: number) {
   if (!ctx) return;
@@ -46,10 +99,7 @@ function noise(start: number, dur: number, gain = 0.08) {
 
 export function sfx(kind: Kind) {
   if (typeof window === "undefined" || !soundOn()) return;
-  try {
-    ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
-
+  whenRunning(() => { try {
     switch (kind) {
       // Bet placed / game start
       case "play":
@@ -123,24 +173,31 @@ export function sfx(kind: Kind) {
         tone(880, 0, 0.05, "square", 0.06);
         break;
     }
-  } catch { /* audio unavailable */ }
+  } catch { /* audio unavailable */ } });
 }
 
 /** Aviator flight oscillator — returns a stop function */
 export function startFlyLoop(): () => void {
   if (typeof window === "undefined" || !soundOn()) return () => {};
-  try {
-    ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
-    const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator();
-    const g = ctx.createGain();
-    o1.type = "sawtooth"; o1.frequency.value = 78;
-    o2.type = "square"; o2.frequency.value = 156;
-    g.gain.value = 0.04;
-    o1.connect(g); o2.connect(g); g.connect(out());
-    o1.start(); o2.start();
-    const stop = () => { loops.delete(stop); try { g.gain.exponentialRampToValueAtTime(0.0001, (ctx?.currentTime ?? 0) + 0.3); setTimeout(() => { try { o1.stop(); o2.stop(); } catch {} }, 350); } catch {} };
-    loops.add(stop);
-    return stop;
-  } catch { return () => {}; }
+  let stopped = false;
+  let halt = () => {};
+  const stop = () => { stopped = true; loops.delete(stop); halt(); };
+  loops.add(stop);
+  whenRunning(() => {
+    if (stopped || !ctx) return;
+    try {
+      const c = ctx;
+      const o1 = c.createOscillator(); const o2 = c.createOscillator(); const o3 = c.createOscillator();
+      const g = c.createGain();
+      // 78 Hz seul est inaudible sur un haut-parleur de téléphone : on ajoute des harmoniques.
+      o1.type = "sawtooth"; o1.frequency.value = 78;
+      o2.type = "square"; o2.frequency.value = 156;
+      o3.type = "triangle"; o3.frequency.value = 312;
+      g.gain.value = 0.045;
+      o1.connect(g); o2.connect(g); o3.connect(g); g.connect(out());
+      o1.start(); o2.start(); o3.start();
+      halt = () => { try { g.gain.setValueAtTime(g.gain.value, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.3); setTimeout(() => { try { o1.stop(); o2.stop(); o3.stop(); } catch { /* déjà arrêté */ } }, 350); } catch { /* rien */ } };
+    } catch { /* audio indisponible */ }
+  });
+  return stop;
 }

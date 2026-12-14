@@ -82,7 +82,7 @@ export function InstallGate() {
     return (
       <div className="ink-card fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[70] mx-auto max-w-md bg-cream p-4 text-ink">
         <div className="flex flex-wrap items-center gap-3">
-          <img src={fox} alt="" className="size-12 shrink-0 rounded-full border-2 border-ink object-cover" />
+          <img src={fox} alt="" className="size-12 shrink-0 rounded-full border-2 border-edge object-cover" />
           <div className="min-w-0 flex-1 basis-36">
             <div className="font-display text-base font-extrabold">Installer Free Gain</div>
             <p className="text-xs leading-relaxed text-muted-foreground">{kind === "ios" ? "Sur iPhone : Partager puis « Sur l'écran d'accueil »." : "Plein écran, accès rapide, notifications."}</p>
@@ -102,13 +102,13 @@ export function InstallGate() {
     window.location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.replace(":", "")};package=com.android.chrome;end`;
   };
   const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
-    <li className="ink-card flex items-start gap-3 bg-card p-4 text-sm leading-relaxed text-ink"><span className="num flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-sm font-bold text-ink">{n}</span><span className="pt-0.5">{children}</span></li>
+    <li className="ink-card flex items-start gap-3 bg-card p-4 text-sm leading-relaxed text-foreground"><span className="num flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-sm font-bold text-ink">{n}</span><span className="pt-0.5">{children}</span></li>
   );
 
   const bigBtn = "ink-btn mt-6 min-h-14 w-full gap-2 whitespace-normal bg-fg-yellow px-4 py-3 text-center text-base text-ink";
   let body: React.ReactNode;
   if (done) {
-    body = <div className="ink-card mt-6 bg-fg-green p-5 text-center text-sm leading-relaxed text-ink"><CheckCircle2 className="mx-auto mb-3 size-10 text-ink" />Application installée. Ouvre <b>Free Gain</b> depuis ton écran d'accueil.</div>;
+    body = <div className="ink-card mt-6 bg-fg-green p-5 text-center text-sm leading-relaxed text-ink"><CheckCircle2 className="mx-auto mb-3 size-10 text-foreground" />Application installée. Ouvre <b>Free Gain</b> depuis ton écran d'accueil.</div>;
   } else if (inApp) {
     body = <>
       <div className="ink-card mt-6 bg-fg-yellow p-4 text-center text-sm font-semibold leading-relaxed text-ink">Tu es dans le navigateur de WhatsApp, Facebook ou d'une autre appli. L'installation y est bloquée.</div>
@@ -126,7 +126,7 @@ export function InstallGate() {
     body = !waited ? (
       <button disabled className={bigBtn + " opacity-70"}><Download className="size-5 animate-pulse" />Préparation de l'installation…</button>
     ) : <>
-      <div className="mt-6 text-center text-sm text-muted-foreground">Touche les 3 points en haut à droite <ArrowUp className="inline size-4 animate-bounce text-ink" /></div>
+      <div className="mt-6 text-center text-sm text-muted-foreground">Touche les 3 points en haut à droite <ArrowUp className="inline size-4 animate-bounce text-foreground" /></div>
       <ol className="mt-3 space-y-3">
         <Step n={1}>Ouvre ce site dans <b>Chrome</b> (pas dans une autre appli).</Step>
         <Step n={2}>Touche le menu <MoreVertical className="inline size-4" /> en haut à droite.</Step>
@@ -136,7 +136,7 @@ export function InstallGate() {
   } else if (kind === "ios") {
     body = <ol className="mt-6 space-y-3">
       {iosOther && <li className="ink-card bg-fg-yellow p-4 text-center text-sm font-semibold leading-relaxed text-ink">Sur iPhone, utilise <b>Safari</b> : copie le lien et colle-le dans Safari.</li>}
-      <Step n={1}>Touche le bouton <b>Partager</b> <Share className="inline size-4 text-ink" /> tout en bas de l'écran (la flèche en dessous le montre).</Step>
+      <Step n={1}>Touche le bouton <b>Partager</b> <Share className="inline size-4 text-foreground" /> tout en bas de l'écran (la flèche en dessous le montre).</Step>
       <Step n={2}>Descends dans la liste et choisis <b>« Sur l'écran d'accueil »</b> <PlusSquare className="inline size-4" />.</Step>
       <Step n={3}>Touche <b>Ajouter</b> en haut à droite. L'icône Free Gain apparaît sur ton écran.</Step>
     </ol>;
@@ -150,19 +150,19 @@ export function InstallGate() {
   return (
     <div role="dialog" aria-modal="true" aria-label="Installer l'application" className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-cream text-ink">
       <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-4 pb-[max(7rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="crossmarks flex flex-col items-center rounded-[28px] border-2 border-ink bg-ink px-5 py-6 text-center text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
+        <div className="crossmarks flex flex-col items-center rounded-[28px] border-2 border-edge bg-ink px-5 py-6 text-center text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
           <img src={fox} alt="" className="size-20 rounded-full border-2 border-cream object-cover" />
-          <div className="mt-4 rounded-full border-2 border-ink bg-fg-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ink">Étape obligatoire</div>
+          <div className="mt-4 rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ink">Étape obligatoire</div>
           <h1 className="mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">Installe l'application Free Gain</h1>
           <p className="mt-3 text-sm leading-relaxed text-cream/75">Gratuite, légère, sans Play Store. Ça prend 10 secondes et l'appli s'ouvre ensuite en plein écran.</p>
         </div>
 
         {body}
 
-        <div className="mt-6 grid grid-cols-3 gap-2 text-center text-[11px] font-semibold text-ink">
-          <div className="rounded-2xl border-2 border-ink bg-card p-3"><Smartphone className="mx-auto mb-1 size-4 text-ink" />Plein écran</div>
-          <div className="rounded-2xl border-2 border-ink bg-card p-3"><Download className="mx-auto mb-1 size-4 text-ink" />Gratuit</div>
-          <div className="rounded-2xl border-2 border-ink bg-card p-3"><CheckCircle2 className="mx-auto mb-1 size-4 text-ink" />Accès rapide</div>
+        <div className="mt-6 grid grid-cols-3 gap-2 text-center text-[11px] font-semibold text-foreground">
+          <div className="rounded-2xl border-2 border-edge bg-card p-3"><Smartphone className="mx-auto mb-1 size-4 text-foreground" />Plein écran</div>
+          <div className="rounded-2xl border-2 border-edge bg-card p-3"><Download className="mx-auto mb-1 size-4 text-foreground" />Gratuit</div>
+          <div className="rounded-2xl border-2 border-edge bg-card p-3"><CheckCircle2 className="mx-auto mb-1 size-4 text-foreground" />Accès rapide</div>
         </div>
 
         {!done && <button onClick={() => { later(); setShow(false); }} className="ink-btn mt-5 w-full bg-cream px-4 text-xs text-ink">Plus tard</button>}
@@ -171,8 +171,8 @@ export function InstallGate() {
 
       {kind === "ios" && !inApp && !done && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[101] flex flex-col items-center pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <div className="rounded-full border-2 border-ink bg-fg-yellow px-3 py-2 text-xs font-bold text-ink shadow-card">Touche Partager ici</div>
-          <ArrowDown className="size-8 animate-bounce text-ink" />
+          <div className="rounded-full border-2 border-edge bg-fg-yellow px-3 py-2 text-xs font-bold text-ink shadow-card">Touche Partager ici</div>
+          <ArrowDown className="size-8 animate-bounce text-foreground" />
         </div>
       )}
     </div>

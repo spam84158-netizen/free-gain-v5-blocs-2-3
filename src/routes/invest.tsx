@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { Amount } from "@/components/fg/Amount";
 import { PayFlow } from "@/components/fg/PayFlow";
-import { INVEST_DURATIONS, INVEST_MAX, INVEST_MIN, INVEST_WITHDRAW_MIN, canWithdrawInvest, investAccrued, investAccruedExact, investPerSecond, investAvailable, investDailyRatePpm, validInvestAmount } from "@/lib/rules";
+import { INVEST_DEFAULT_DURATION, INVEST_DURATIONS, investDurationLabel, type InvestDuration, INVEST_MAX, INVEST_MIN, INVEST_WITHDRAW_MIN, canWithdrawInvest, investAccrued, investAccruedExact, investPerSecond, investAvailable, investDailyRatePpm, validInvestAmount } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/invest")({
@@ -37,7 +37,7 @@ function Invest() {
   const [flow, setFlow] = useState(false);
   const qc = useQueryClient();
   const [amt, setAmt] = useState(5000);
-  const [dur, setDur] = useState<(typeof INVEST_DURATIONS)[number]>(90);
+  const [dur, setDur] = useState<InvestDuration>(INVEST_DEFAULT_DURATION);
   const [accept, setAccept] = useState(false);
   const list = useQuery({ enabled: !!session, queryKey: ["investments", session?.user.id], queryFn: async () => {
     const { data, error } = await db.from("investments").select("*").order("created_at", { ascending: false });
@@ -83,7 +83,7 @@ function Invest() {
   return (
     <div className="fg-content-page fg-stagger space-y-6 p-4 pb-10">
       <section
-        className="crossmarks rounded-[28px] border-2 border-ink bg-ink p-5 text-cream sm:p-7"
+        className="crossmarks rounded-[28px] border-2 border-edge bg-ink p-5 text-cream sm:p-7"
         style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
       >
         <div className="flex items-center justify-between gap-4">
@@ -109,14 +109,14 @@ function Invest() {
         </p>
       </section>
 
-      <div className="flex gap-3 rounded-2xl border-2 border-ink bg-cream p-4 text-xs leading-relaxed">
-        <AlertTriangle className="size-5 shrink-0 text-ink" />
+      <div className="flex gap-3 rounded-2xl border-2 border-edge bg-cream p-4 text-xs leading-relaxed">
+        <AlertTriangle className="size-5 shrink-0 text-foreground" />
         <p>Les rendements affichés sont <b>indicatifs et non garantis</b>. Le capital est bloqué jusqu'à la fin de la durée choisie ; les gains acquis se retirent librement. Les petits montants progressent lentement. N'investissez que ce que vous pouvez vous permettre d'immobiliser.</p>
       </div>
 
       {!session ? (
         <div className="ink-card p-5 text-sm">
-          Connectez-vous pour investir. <Link to="/login" className="font-bold text-ink underline underline-offset-4">Se connecter</Link>
+          Connectez-vous pour investir. <Link to="/login" className="font-bold text-foreground underline underline-offset-4">Se connecter</Link>
         </div>
       ) : <>
         <button onClick={() => {
@@ -130,28 +130,28 @@ function Invest() {
 
         <section className="ink-card space-y-5 p-5">
           <label className="block text-sm font-bold">Montant (max {fmtF(INVEST_MAX)})
-            <input inputMode="numeric" value={amt} onChange={(e) => setAmt(Math.min(INVEST_MAX, Number(e.target.value.replace(/\D/g, "")) || 0))} className="num mt-2 min-h-12 w-full rounded-2xl border-2 border-ink bg-cream px-4 text-lg outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2" />
+            <input inputMode="numeric" value={amt} onChange={(e) => setAmt(Math.min(INVEST_MAX, Number(e.target.value.replace(/\D/g, "")) || 0))} className="num mt-2 min-h-12 w-full rounded-2xl border-2 border-edge bg-cream px-4 text-lg outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-2" />
           </label>
 
           <div className="grid grid-cols-5 gap-2">
             {[500, 1000, 5000, 50000, 500000].map((v) => (
-              <button key={v} aria-pressed={amt === v} onClick={() => setAmt(v)} className={cn("press num min-h-11 rounded-full border-2 border-ink text-[11px] font-bold", amt === v ? "bg-fg-yellow text-ink" : "bg-cream text-ink")}>
+              <button key={v} aria-pressed={amt === v} onClick={() => setAmt(v)} className={cn("press num min-h-11 rounded-full border-2 border-edge text-[11px] font-bold", amt === v ? "bg-fg-yellow text-ink" : "bg-cream text-ink")}>
                 {v >= 1000 ? `${v / 1000}k` : v}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {INVEST_DURATIONS.map((d) => (
-              <button key={d} aria-pressed={dur === d} onClick={() => setDur(d)} className={cn("press num min-h-12 rounded-full border-2 border-ink text-sm font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>
-                {d} jours
+              <button key={d} aria-pressed={dur === d} onClick={() => setDur(d)} className={cn("press num min-h-12 rounded-full border-2 border-edge text-sm font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>
+                {investDurationLabel(d)}
               </button>
             ))}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-2xl border-2 border-ink bg-cream p-3"><div className="eyebrow">Taux indicatif</div><div className="num font-semibold">{(rate / 10000).toFixed(2)} % / jour</div></div>
-            <div className="rounded-2xl border-2 border-ink bg-cream p-3"><div className="eyebrow">Estimation fin</div><Amount value={amt + est} className="font-semibold" animate={false} /></div>
+            <div className="rounded-2xl border-2 border-edge bg-cream p-3"><div className="eyebrow">Taux indicatif</div><div className="num font-semibold">{(rate / 10000).toFixed(2)} % / jour</div></div>
+            <div className="rounded-2xl border-2 border-edge bg-cream p-3"><div className="eyebrow">Estimation fin</div><Amount value={amt + est} className="font-semibold" animate={false} /></div>
           </div>
 
           <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5 accent-[var(--color-primary)]" />J'ai compris les risques, la durée de blocage et que le rendement n'est pas garanti.</label>
@@ -173,15 +173,15 @@ function Invest() {
               return (
                 <div key={i.id} className="ink-card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 text-xs sm:p-5">
                   <Amount value={i.amount} className="num text-2xl font-bold" animate={false} />
-                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Clock className="size-3" />{i.duration_days} j</span>
-                  <div className="col-span-2 mt-4 h-3 overflow-hidden rounded-full border-2 border-ink bg-cream"><div className="h-full bg-fg-yellow" style={{ width: `${pct}%` }} /></div>
+                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Clock className="size-3" />{investDurationLabel(i.duration_days)}</span>
+                  <div className="col-span-2 mt-4 h-3 overflow-hidden rounded-full border-2 border-edge bg-cream"><div className="h-full bg-fg-yellow" style={{ width: `${pct}%` }} /></div>
                   {d < i.duration_days && <div className="col-span-2 mt-2 text-[11px] text-muted-foreground">Gain actuel : <span className="num font-semibold text-gain">+{dec(perSec)}</span> chaque seconde (taux réel, {(i.rate_ppm / 10000).toFixed(2)} % / jour)</div>}
                   <div className="col-span-2 mt-5 grid grid-cols-3 gap-2 text-[11px]">
                     <div className="min-w-0"><div className="text-muted-foreground">Acquis (en direct)</div><span className="num block truncate text-gain">{dec(live)}</span></div>
                     <div className="min-w-0"><div className="text-muted-foreground">Retiré</div><Amount value={i.withdrawn} animate={false} /></div>
                     <div className="min-w-0"><div className="text-muted-foreground">Disponible</div><Amount value={avail} className="font-semibold" animate={false} /></div>
                   </div>
-                  <div className="col-span-2 mt-5 space-y-3 border-t-2 border-ink pt-4">
+                  <div className="col-span-2 mt-5 space-y-3 border-t-2 border-edge pt-4">
                     <InvestWithdraw avail={avail} kycOk={kyc === "approved"} pending={withdraw.isPending} onWithdraw={(amount) => withdraw.mutate({ inv: i, amount })} />
                   </div>
                 </div>
@@ -215,7 +215,7 @@ function InvestWithdraw({ avail, kycOk, pending, onWithdraw }: { avail: number; 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-        <input inputMode="numeric" aria-label="Montant à retirer" value={v} placeholder={`Montant (max ${fmtF(avail)})`} onChange={(e) => setV(String(Math.min(avail, Number(e.target.value.replace(/\D/g, "")) || 0) || ""))} className="num min-h-12 min-w-0 rounded-2xl border-2 border-ink bg-cream px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ink" />
+        <input inputMode="numeric" aria-label="Montant à retirer" value={v} placeholder={`Montant (max ${fmtF(avail)})`} onChange={(e) => setV(String(Math.min(avail, Number(e.target.value.replace(/\D/g, "")) || 0) || ""))} className="num min-h-12 min-w-0 rounded-2xl border-2 border-edge bg-cream px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-edge" />
         <button onClick={() => setV(String(avail))} className="ink-btn bg-cream px-4 text-xs text-ink">Tout</button>
       </div>
       <button disabled={!ok} onClick={() => { onWithdraw(n); setV(""); }} className="ink-btn num w-full bg-ink text-sm text-cream disabled:opacity-40">

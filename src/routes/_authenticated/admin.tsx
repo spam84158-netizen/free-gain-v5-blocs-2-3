@@ -62,14 +62,14 @@ function Admin() {
   return (
     <div className="fg-content-page fg-stagger pb-10">
       <div className="ink-card crossmarks mx-3 mb-6 mt-3 flex items-center gap-4 !bg-ink p-5 text-cream sm:p-6" style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}>
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink"><Crown className="size-5" /></span>
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"><Crown className="size-5" /></span>
         <div className="min-w-0"><div className="eyebrow opacity-70">Administration privée</div><h1 className="mt-1 !text-3xl font-extrabold tracking-tight">Le poste de contrôle.</h1><div className="mt-2 truncate text-xs opacity-70">{session?.user.email}</div></div>
       </div>
       <div className="fg-admin-layout">
       <nav aria-label="Sections administrateur" className="fg-admin-nav !gap-3 !border-0 !bg-transparent !p-0 !pb-2 !shadow-none">
-        {tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("ink-card press flex shrink-0 flex-col items-center gap-2 !rounded-full px-4 py-3 text-xs font-bold", tab === k ? "!bg-fg-yellow text-ink" : "text-muted-foreground hover:text-ink")}><I className="size-4" />{l}</button>)}
+        {tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("ink-card press flex shrink-0 flex-col items-center gap-2 !rounded-full px-4 py-3 text-xs font-bold", tab === k ? "!bg-fg-yellow text-ink" : "text-muted-foreground hover:text-foreground")}><I className="size-4" />{l}</button>)}
       </nav>
-      <div className="fg-admin-content space-y-4"><div className="flex items-center justify-between gap-3 border-b-2 border-ink pb-4"><h2 className="font-display text-2xl font-extrabold tracking-tight">{tabs.find(([k]) => k === tab)?.[1]}</h2><span className="ink-chip bg-cream px-3 py-1 text-[10px] font-bold uppercase tracking-widest">Gestion</span></div><TabBoundary key={tab} name={tab}>
+      <div className="fg-admin-content space-y-4"><div className="flex items-center justify-between gap-3 border-b-2 border-edge pb-4"><h2 className="font-display text-2xl font-extrabold tracking-tight">{tabs.find(([k]) => k === tab)?.[1]}</h2><span className="ink-chip bg-cream px-3 py-1 text-[10px] font-bold uppercase tracking-widest">Gestion</span></div><TabBoundary key={tab} name={tab}>
         {tab === "dash" && <Dashboard go={setTab} />}
         {tab === "users" && <UsersList />}
         {tab === "games" && <GamesSettings />}
@@ -107,7 +107,7 @@ const nameOf = (ps: P[] | undefined, id: string) => { const p = ps?.find((x) => 
 const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En vérification", approved: "Accepté", paid: "Payé", rejected: "Refusé", visible: "Publié", hidden: "Masqué", active: "Actif", open: "En cours", won: "Payés", lost: "Perdus", cashout: "Cash-out", refunded: "Remboursés", refused: "Refusés" };
 const Badge = ({ s }: { s: string }) => <span className={cn("ink-chip shrink-0 px-2.5 py-1 text-[10px] font-bold", s === "pending" ? "bg-fg-yellow text-ink" : s === "reviewing" ? "bg-fg-blue/15 text-sky" : s === "rejected" || s === "hidden" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>{LABELS[s] ?? s}</span>;
 const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="fg-empty ink-card !m-0 p-8 text-center text-sm text-muted-foreground">{t}</div>;
-const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("ink-card min-w-0 p-4 sm:p-5 [&>div+div]:border-t [&>div+div]:border-ink/15 [&>div+div]:pt-3", className)}>{children}</div>;
+const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cn("ink-card min-w-0 p-4 sm:p-5 [&>div+div]:border-t [&>div+div]:border-edge/15 [&>div+div]:pt-3", className)}>{children}</div>;
 const Btn = ({ onClick, children, primary, danger, disabled }: { onClick: () => void; children: ReactNode; primary?: boolean; danger?: boolean; disabled?: boolean }) =>
   <button onClick={onClick} disabled={disabled} className={cn("ink-btn min-h-12 gap-2 px-4 text-xs font-bold disabled:opacity-40", primary ? "bg-fg-yellow text-ink" : danger ? "bg-card text-loss" : "bg-cream text-ink")}>{children}</button>;
 
@@ -168,7 +168,7 @@ function Deposits() {
 }
 
 function Filter({ value, set, opts }: { value: string; set: (v: string) => void; opts: string[] }) {
-  return <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">{opts.map((o) => <button key={o} onClick={() => set(o)} className={cn("ink-btn shrink-0 px-4 text-xs", value === o ? "bg-fg-yellow text-ink" : "bg-card text-ink")}>{o === "all" ? "Tous" : LABELS[o] ?? o}</button>)}</div>;
+  return <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">{opts.map((o) => <button key={o} onClick={() => set(o)} className={cn("ink-btn shrink-0 px-4 text-xs", value === o ? "bg-fg-yellow text-ink" : "bg-card text-foreground")}>{o === "all" ? "Tous" : LABELS[o] ?? o}</button>)}</div>;
 }
 
 type Wd = { id: string; user_id: string; amount: number; fee: number; net: number; recipient_name: string | null; method: string; account: string | null; status: string; created_at: string; reviewed_at: string | null; source: string; extra_verification: boolean };
@@ -296,7 +296,7 @@ function Notifications() {
     <div className="flex gap-2 overflow-x-auto pb-2">
       {(["all", "dep", "wd"] as const).map((t) => (
         <button key={t} onClick={() => setTab(t)}
-          className={cn("ink-btn shrink-0 px-4 text-xs", tab === t ? "bg-fg-yellow text-ink" : "bg-card text-ink")}>
+          className={cn("ink-btn shrink-0 px-4 text-xs", tab === t ? "bg-fg-yellow text-ink" : "bg-card text-foreground")}>
           {{all: "Toutes", dep: "Dépôts", wd: "Retraits"}[t]}
         </button>
       ))}
@@ -438,7 +438,7 @@ function SettingsAdmin() {
     <div className="eyebrow px-1">Telegram</div>
     <Card className="space-y-2">
       <SettingToggles k="telegram" fields={[["enabled", "Carte Telegram visible"]]} />
-      {(["name", "url", "description"] as const).map((f) => <input key={f} value={t[f]} onChange={(e) => setTg({ ...t, [f]: e.target.value })} className="h-10 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary" />)}
+      {(["name", "url", "description"] as const).map((f) => <input key={f} value={t[f]} onChange={(e) => setTg({ ...t, [f]: e.target.value })} className="h-10 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-3 text-sm outline-hidden focus:border-primary" />)}
       <Btn primary onClick={() => { if (!/^https:\/\/t\.me\//.test(t.url)) { toast.error("Lien t.me invalide"); return; } save.mutate({ key: "telegram", value: t }); }}>Enregistrer</Btn>
     </Card>
     <div className="eyebrow px-1">Notifications administrateur</div>
@@ -462,8 +462,8 @@ function AccountsAdmin() {
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"><PayLogo id={n.id} size={28} /><span className="truncate text-sm font-semibold">{n.name}</span>
           <label className="flex items-center gap-1.5 text-[11px]">Disponible<input type="checkbox" checked={a[n.id]?.enabled !== false} onChange={(e) => set(n.id, { enabled: e.target.checked })} className="size-4 accent-[var(--color-primary)]" /></label></div>
         <div className="grid grid-cols-2 gap-1.5">
-          <input aria-label={`Numéro ${n.name}`} value={a[n.id]?.number ?? ""} onChange={(e) => set(n.id, { number: e.target.value.replace(/[^\d +]/g, "").slice(0, 20) })} placeholder="Numéro" className="num h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs outline-hidden" />
-          <input aria-label={`Bénéficiaire ${n.name}`} value={a[n.id]?.name ?? ""} onChange={(e) => set(n.id, { name: e.target.value.slice(0, 60) })} placeholder="Nom du bénéficiaire" className="h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs outline-hidden" />
+          <input aria-label={`Numéro ${n.name}`} value={a[n.id]?.number ?? ""} onChange={(e) => set(n.id, { number: e.target.value.replace(/[^\d +]/g, "").slice(0, 20) })} placeholder="Numéro" className="num h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-xs outline-hidden" />
+          <input aria-label={`Bénéficiaire ${n.name}`} value={a[n.id]?.name ?? ""} onChange={(e) => set(n.id, { name: e.target.value.slice(0, 60) })} placeholder="Nom du bénéficiaire" className="h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-xs outline-hidden" />
         </div>
       </div>
     ))}
@@ -492,7 +492,7 @@ function CreditAdmin() {
   return <>
     <Card className="space-y-2">
       <div className="eyebrow">1 · Retrouver le compte par e-mail</div>
-      <input value={term} onChange={(e) => { setTerm(e.target.value); setWho(null); setConfirm(false); }} type="email" autoComplete="off" placeholder="adresse@email.com" aria-label="E-mail de l'utilisateur" className="h-11 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary" />
+      <input value={term} onChange={(e) => { setTerm(e.target.value); setWho(null); setConfirm(false); }} type="email" autoComplete="off" placeholder="adresse@email.com" aria-label="E-mail de l'utilisateur" className="h-11 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-3 text-sm outline-hidden focus:border-primary" />
       {t.length >= 3 && !found.length && <p className="text-xs text-muted-foreground">Aucun compte trouvé.</p>}
       {!who && found.map((p) => (
         <button key={p.id} onClick={() => { setWho(p); setTerm(p.email ?? ""); }} className="press flex w-full items-center justify-between gap-2 rounded-lg border p-2 text-left">
@@ -504,7 +504,7 @@ function CreditAdmin() {
     </Card>
     <Card className="space-y-2">
       <div className="eyebrow">2 · Montant à créditer (F CFA)</div>
-      <input value={amt} onChange={(e) => { setAmt(e.target.value.replace(/\D/g, "").slice(0, 7)); setConfirm(false); }} inputMode="numeric" placeholder="ex. 5000" aria-label="Montant à créditer" disabled={!who} className="num h-11 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary disabled:opacity-50" />
+      <input value={amt} onChange={(e) => { setAmt(e.target.value.replace(/\D/g, "").slice(0, 7)); setConfirm(false); }} inputMode="numeric" placeholder="ex. 5000" aria-label="Montant à créditer" disabled={!who} className="num h-11 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-3 text-sm outline-hidden focus:border-primary disabled:opacity-50" />
       {!confirm
         ? <Btn primary onClick={() => { if (valid) setConfirm(true); }}>Vérifier avant de créditer</Btn>
         : <div className="space-y-2 rounded-lg border border-amber/40 bg-amber/10 p-3 text-sm">
@@ -533,10 +533,10 @@ function FeesAdmin() {
     <div key={k} className="space-y-1.5">
       <div className="text-sm font-semibold">{title}</div>
       <div className="grid grid-cols-2 gap-1.5">
-        <select aria-label={`Type de frais ${title}`} value={f[k].mode} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], mode: e.target.value as "percent" | "fixed" } })} className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs">
+        <select aria-label={`Type de frais ${title}`} value={f[k].mode} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], mode: e.target.value as "percent" | "fixed" } })} className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-xs">
           <option value="percent">Pourcentage (%)</option><option value="fixed">Montant fixe (F CFA)</option>
         </select>
-        <input aria-label={`Valeur ${title}`} inputMode="numeric" value={f[k].value} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], value: num(e.target.value) } })} className="num h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs" />
+        <input aria-label={`Valeur ${title}`} inputMode="numeric" value={f[k].value} onChange={(e) => setDraft({ ...f, [k]: { ...f[k], value: num(e.target.value) } })} className="num h-9 min-w-0 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-xs" />
       </div>
     </div>
   );
@@ -544,7 +544,7 @@ function FeesAdmin() {
     {row("Frais de dépôt", "deposit")}
     {row("Frais de retrait", "withdraw")}
     <label className="flex items-center justify-between gap-2 text-xs">Frais de retrait à partir de (F CFA)
-      <input inputMode="numeric" value={f.withdraw.from} onChange={(e) => setDraft({ ...f, withdraw: { ...f.withdraw, from: num(e.target.value) } })} className="num h-9 w-28 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-right" /></label>
+      <input inputMode="numeric" value={f.withdraw.from} onChange={(e) => setDraft({ ...f, withdraw: { ...f.withdraw, from: num(e.target.value) } })} className="num h-9 w-28 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-right" /></label>
     <Btn primary onClick={() => {
       const bad = (r: { mode: string; value: number }) => r.mode === "percent" && r.value > 50;
       if (bad(f.deposit) || bad(f.withdraw)) { toast.error("Un pourcentage ne peut pas dépasser 50 %"); return; }
@@ -608,7 +608,7 @@ function UsersList() {
   const t = term.trim().toLowerCase();
   const list = t ? ps.data.filter((p) => (p.email ?? "").toLowerCase().includes(t) || (p.display_name ?? "").toLowerCase().includes(t)) : ps.data;
   return <>
-    <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Rechercher par e-mail ou nom…" aria-label="Rechercher un utilisateur" className="h-10 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-sm outline-hidden focus:border-primary" />
+    <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Rechercher par e-mail ou nom…" aria-label="Rechercher un utilisateur" className="h-10 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-3 text-sm outline-hidden focus:border-primary" />
     {!list.length && <Empty t="Aucun compte ne correspond." />}
     {list.map((p) => (
     <div key={p.id} className="ink-card">
@@ -717,7 +717,7 @@ function UserDetail({ p }: UserDetailProps) {
         <div className="flex flex-wrap gap-1.5">
           <input inputMode="numeric" placeholder="Montant à créditer (F)"
             value={creditAmt} onChange={(e) => setCreditAmt(e.target.value.replace(/\D/g, ""))}
-            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden focus:border-primary" />
+            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden focus:border-primary" />
           <button disabled={!Number(creditAmt) || credit.isPending}
             onClick={() => credit.mutate({ n: Number(creditAmt), label: "Crédit administrateur" })}
             className="ink-btn min-h-12 bg-fg-yellow text-ink flex h-9 items-center gap-1 px-3 text-xs font-bold disabled:opacity-40">
@@ -728,7 +728,7 @@ function UserDetail({ p }: UserDetailProps) {
         <div className="flex flex-wrap gap-1.5">
           <input inputMode="numeric" placeholder="Montant à débiter (F)"
             value={debitAmt} onChange={(e) => setDebitAmt(e.target.value.replace(/\D/g, ""))}
-            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden focus:border-primary" />
+            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden focus:border-primary" />
           <button disabled={!Number(debitAmt) || credit.isPending}
             onClick={() => credit.mutate({ n: -Number(debitAmt), label: "Débit administrateur" })}
             className="ink-btn min-h-12 flex h-9 items-center gap-1 border border-loss/40 px-3 text-xs font-bold text-loss disabled:opacity-40">
@@ -739,7 +739,7 @@ function UserDetail({ p }: UserDetailProps) {
         <div className="flex flex-wrap gap-1.5">
           <input inputMode="numeric" placeholder="Bonus à offrir (F)"
             value={bonusAmt} onChange={(e) => setBonusAmt(e.target.value.replace(/\D/g, ""))}
-            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden focus:border-primary" />
+            className="num h-9 min-w-0 flex-1 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden focus:border-primary" />
           <button disabled={!Number(bonusAmt) || credit.isPending}
             onClick={() => credit.mutate({ n: Number(bonusAmt), label: "Bonus administrateur" })}
             className="ink-btn min-h-12 flex h-9 items-center gap-1 border border-amber/40 px-3 text-xs font-bold text-amber disabled:opacity-40">
@@ -754,10 +754,10 @@ function UserDetail({ p }: UserDetailProps) {
         <div className="flex flex-wrap gap-1.5">
           <input placeholder="VIPUSER50" value={newPromo}
             onChange={(e) => setNewPromo(e.target.value.toUpperCase())}
-            className="min-w-0 flex-1 h-8 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs font-mono tracking-widest outline-hidden" />
+            className="min-w-0 flex-1 h-8 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-xs font-mono tracking-widest outline-hidden" />
           <input inputMode="numeric" placeholder="Utilisations" value={promoUses}
             onChange={(e) => setPromoUses(e.target.value.replace(/\D/g, ""))}
-            className="num w-20 h-8 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-xs outline-hidden" />
+            className="num w-20 h-8 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-xs outline-hidden" />
           <button disabled={!newPromo.trim() || createPromo.isPending}
             onClick={() => createPromo.mutate()}
             className="ink-btn min-h-12 bg-primary/20 text-primary h-8 px-2 text-xs font-semibold disabled:opacity-40">
@@ -780,7 +780,7 @@ function UserDetail({ p }: UserDetailProps) {
         <div className="space-y-1">
           <div className="eyebrow text-[9px]">Dernières transactions</div>
           {txQ.data.map((tx: { id: string; kind: string; amount: number; status: string; note: string | null; created_at: string }) => (
-            <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/20 px-1 py-3 text-xs">
+            <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-edge/20 px-1 py-3 text-xs">
               <span className="text-muted-foreground capitalize">{tx.kind}</span>
               <span className="num font-semibold">{tx.amount > 0 ? "+" : ""}{fmtF(tx.amount)}</span>
               <Badge s={tx.status} />
@@ -930,9 +930,9 @@ function PromoAdmin() {
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
           <input placeholder="FREEGAIN50" value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
-            className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm font-mono tracking-widest outline-hidden" />
+            className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm font-mono tracking-widest outline-hidden" />
           <select value={form.kind} onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
-            className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden">
+            className="h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden">
             <option value="bonus">Bonus (F)</option>
             <option value="cashback">Cashback (%)</option>
             <option value="freespin">Tours gratuits</option>
@@ -941,14 +941,14 @@ function PromoAdmin() {
         </div>
         <div className="grid grid-cols-3 gap-2">
           <input inputMode="numeric" placeholder="Montant (F)" value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
+            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden" />
           <input inputMode="numeric" placeholder="Max utilisations" value={form.max_uses} onChange={(e) => setForm((f) => ({ ...f, max_uses: e.target.value }))}
-            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
+            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden" />
           <input inputMode="numeric" placeholder="Dépôt min (F)" value={form.min_deposit} onChange={(e) => setForm((f) => ({ ...f, min_deposit: e.target.value }))}
-            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
+            className="num h-9 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden" />
         </div>
         <input type="date" value={form.expires_at} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value }))}
-          className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm outline-hidden" />
+          className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm outline-hidden" />
         <Btn primary onClick={() => void create()} disabled={busy}><Plus className="size-3.5" />Créer le code</Btn>
       </div>
     </Card>
@@ -994,12 +994,12 @@ function PromoAdmin() {
             <div className="grid grid-cols-3 gap-2">
               {([["Montant (F)", "amount"], ["Max utilisations", "max_uses"], ["Dépôt min (F)", "min_deposit"]] as const).map(([l, k]) => (
                 <label key={k} className="text-[10px] text-muted-foreground">{l}
-                  <input inputMode="numeric" value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value.replace(/[^\d]/g, "") })} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground outline-hidden" />
+                  <input inputMode="numeric" value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value.replace(/[^\d]/g, "") })} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm text-foreground outline-hidden" />
                 </label>
               ))}
             </div>
             <label className="block text-[10px] text-muted-foreground">Expire le (vide = jamais)
-              <input type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} className="mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground outline-hidden" />
+              <input type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} className="mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm text-foreground outline-hidden" />
             </label>
             <div className="flex justify-end gap-1.5"><Btn onClick={() => setEdit(null)}>Annuler</Btn><Btn primary onClick={() => void saveEdit()}><Check className="size-3.5" />Enregistrer</Btn></div>
           </div>
@@ -1040,7 +1040,7 @@ function BetsAdmin() {
   const list = q.data.filter((r) => (f === "all" || r.status === f) && (!s || r.id.toLowerCase().includes(s) || nameOf(ps.data, r.user_id).toLowerCase().includes(s)));
   return <>
     <Filter value={f} set={setF} opts={["open", "won", "lost", "refunded", "refused", "cashout", "all"]} />
-    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Joueur ou n° de coupon" className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-xs outline-hidden" />
+    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Joueur ou n° de coupon" className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-3 text-xs outline-hidden" />
     {!list.length && <Empty t="Aucun coupon dans ce filtre." />}
     {list.map((r) => (
       <Card key={r.id}>
@@ -1082,7 +1082,7 @@ function OddsAdmin() {
       <div className="text-sm font-semibold">Cotes par défaut (matchs sans cotes)</div>
       <p className="text-[11px] text-muted-foreground">Appliquées seulement aux matchs que la source ne cote pas. Attention : des cotes fixes identiques pour tous les matchs peuvent être exploitées par les joueurs (ex. toujours parier sur le favori). Laissez désactivé si vous n'êtes pas sûr.</p>
       <div className="grid grid-cols-3 gap-1.5">{(["1", "X", "2"] as const).map((l, k) => (
-        <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={dd[k]} onChange={(e) => setDd(dd.map((v, i) => (i === k ? e.target.value : v)) as [string, string, string])} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground" /></label>
+        <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={dd[k]} onChange={(e) => setDd(dd.map((v, i) => (i === k ? e.target.value : v)) as [string, string, string])} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm text-foreground" /></label>
       ))}</div>
       <label className="flex items-center justify-between text-sm"><span>Activer les cotes par défaut</span>
         <input type="checkbox" checked={!!dflt.enabled} onChange={(e) => {
@@ -1091,7 +1091,7 @@ function OddsAdmin() {
         }} className="size-5 accent-[var(--color-primary)]" /></label>
       {dflt.enabled && <button onClick={() => valid(dd) ? save.mutate({ key: "default_odds", value: { enabled: true, odds: dd.map((v) => capOdd(parse(v))) } }) : toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`)} className="ink-btn min-h-12 h-9 w-full border text-xs">Enregistrer ces cotes</button>}
     </Card>
-    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un match" className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-3 text-xs outline-hidden" />
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un match" className="h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-3 text-xs outline-hidden" />
     {!shown.length && <Empty t="Aucun match chargé." />}
     {shown.map((m) => {
       const cur = draft[m.id] ?? (m.odds ?? ["", "", ""]).map(String) as [string, string, string];
@@ -1100,7 +1100,7 @@ function OddsAdmin() {
         <Card key={m.id} className="space-y-2">
           <div className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate font-medium">{m.home.name} – {m.away.name}</span><span className="shrink-0 text-[10px] text-muted-foreground">{manual[m.id] ? "cotes admin" : m.oddsFrom === "source" ? "source" : m.odds ? "défaut" : "sans cote"}</span></div>
           <div className="grid grid-cols-3 gap-1.5">{(["1", "X", "2"] as const).map((l, k) => (
-            <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={cur[k]} onChange={(e) => set(k, e.target.value)} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink px-2 text-sm text-foreground" /></label>
+            <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={cur[k]} onChange={(e) => set(k, e.target.value)} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm text-foreground" /></label>
           ))}</div>
           <div className="flex flex-wrap gap-1.5">
             <button onClick={() => { if (!valid(cur)) { toast.error(`Chaque cote doit être entre ${MIN_ODD} et ${MAX_ODD}`); return; } setManual({ ...manual, [m.id]: cur.map((v) => capOdd(parse(v))) as [number, number, number] }); }} className="ink-btn min-h-12 h-9 flex-1 bg-fg-yellow text-xs font-bold text-ink">Enregistrer</button>

@@ -72,7 +72,7 @@ function MatchHeader({
 
   return (
     <header
-      className="overflow-hidden rounded-[1.5rem] border-2 border-ink bg-ink text-cream"
+      className="overflow-hidden rounded-[1.5rem] border-2 border-edge bg-ink text-cream"
       style={{ boxShadow: "0 6px 0 var(--fg-red)" }}
     >
       <div className="flex items-center justify-between gap-3 border-b-2 border-cream/20 p-3 sm:px-5">
@@ -170,7 +170,7 @@ function StatGauge({
       <div
         role="img"
         aria-label={`${label} : ${home} à ${away}`}
-        className="flex h-4 gap-1 overflow-hidden rounded-full border-2 border-ink bg-muted"
+        className="flex h-4 gap-1 overflow-hidden rounded-full border-2 border-edge bg-muted"
       >
         <div
           className="bg-fg-red"
@@ -274,7 +274,7 @@ function MatchView({ m }: { m: Match }) {
               .filter((x) => g === "Tous" || x.group === g)
               .map((mk) => (
                 <section key={mk.key} className="ink-card overflow-hidden">
-                  <div className="border-b-2 border-ink bg-cream px-4 py-3">
+                  <div className="border-b-2 border-edge bg-cream px-4 py-3">
                     <div className="eyebrow mb-1 text-muted-foreground">
                       {mk.group}
                     </div>
@@ -344,13 +344,13 @@ function MatchView({ m }: { m: Match }) {
 
           {d?.events.length ? (
             <section className="ink-card overflow-hidden">
-              <h2 className="border-b-2 border-ink bg-cream px-4 py-3 font-display text-lg font-extrabold">
+              <h2 className="border-b-2 border-edge bg-cream px-4 py-3 font-display text-lg font-extrabold">
                 Fil du match
               </h2>
-              <div className="divide-y-2 divide-ink/10">
+              <div className="divide-y-2 divide-edge/10">
                 {d.events.map((e, i) => (
                   <div key={i} className="flex items-start gap-3 p-4">
-                    <span className="num shrink-0 rounded-full border-2 border-ink bg-cream px-2 py-1 text-xs font-bold">
+                    <span className="num shrink-0 rounded-full border-2 border-edge bg-cream px-2 py-1 text-xs font-bold">
                       {e.minute}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -405,7 +405,7 @@ function MatchView({ m }: { m: Match }) {
                         <span
                           key={i}
                           className={cn(
-                            "num flex size-9 items-center justify-center rounded-full border-2 border-ink text-xs font-bold",
+                            "num flex size-9 items-center justify-center rounded-full border-2 border-edge text-xs font-bold",
                             r === "W"
                               ? "bg-fg-green text-ink"
                               : r === "D"
@@ -466,7 +466,7 @@ function MatchView({ m }: { m: Match }) {
         d &&
         (d.h2h.length ? (
           <section className="ink-card overflow-hidden">
-            <div className="border-b-2 border-ink bg-cream px-4 py-4">
+            <div className="border-b-2 border-edge bg-cream px-4 py-4">
               <div className="eyebrow mb-1 text-muted-foreground">
                 Face à face
               </div>
@@ -474,7 +474,7 @@ function MatchView({ m }: { m: Match }) {
                 Dernières confrontations
               </h2>
             </div>
-            <div className="divide-y-2 divide-ink/10">
+            <div className="divide-y-2 divide-edge/10">
               {d.h2h.map((x, i) => (
                 <div key={i} className="p-4">
                   <div className="num mb-3 text-xs text-muted-foreground">
@@ -482,7 +482,7 @@ function MatchView({ m }: { m: Match }) {
                   </div>
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-xs sm:text-sm">
                     <span className="break-words font-semibold">{x.home}</span>
-                    <span className="num rounded-full border-2 border-ink bg-ink px-3 py-2 font-bold text-cream">
+                    <span className="num rounded-full border-2 border-edge bg-ink px-3 py-2 font-bold text-cream">
                       {x.score}
                     </span>
                     <span className="break-words text-right font-semibold">

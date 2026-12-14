@@ -127,16 +127,16 @@ function Login() {
   };
 
   const Header = (
-    <header className="grid grid-cols-[auto_1fr_auto] border-b-2 border-ink bg-cream text-ink">
-      <Link to="/" className="flex min-h-14 items-center border-r-2 border-ink px-4 py-4"><Logo size={34} /></Link>
+    <header className="grid grid-cols-[auto_1fr_auto] border-b-2 border-edge bg-card text-foreground">
+      <Link to="/" className="flex min-h-14 items-center border-r-2 border-edge px-4 py-4"><Logo size={34} /></Link>
       <span className="flex items-center justify-center gap-1.5 text-sm"><Globe className="size-4" />Français</span>
-      <button onClick={() => toast("Assistance : utilisez le bouton assistant dans l'application")} className="min-h-14 border-l-2 border-ink px-4 text-sm font-bold">Assistance</button>
+      <button onClick={() => toast("Assistance : utilisez le bouton assistant dans l'application")} className="min-h-14 border-l-2 border-edge px-4 text-sm font-bold">Assistance</button>
     </header>
   );
 
   if (gateStep !== "auth") {
     return (
-      <div className="fg-login bg-cream pb-10 text-ink">
+      <div className="fg-login bg-background pb-10 text-foreground">
         {Header}
 
         <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
@@ -144,7 +144,7 @@ function Login() {
           <div className="min-w-0 flex-1">
             <div className="eyebrow">Bienvenue</div>
             <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">
-              {gateStep === "phone" ? <>Entrez votre <span className="text-ink underline decoration-2 underline-offset-4">numéro.</span></> : <>Validation du <span className="text-ink underline decoration-2 underline-offset-4">code.</span></>}
+              {gateStep === "phone" ? <>Entrez votre <span className="text-foreground underline decoration-2 underline-offset-4">numéro.</span></> : <>Validation du <span className="text-foreground underline decoration-2 underline-offset-4">code.</span></>}
             </h1>
             <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
               {["Accès direct", "Paiements mobiles", "Free Gain"].map((t) => (
@@ -164,9 +164,9 @@ function Login() {
               <form onSubmit={continueFromPhone} className="space-y-5">
                 <label className="block">
                   <span className="mb-1.5 block text-xs text-muted-foreground">Numéro mobile (Wave / MTN / Moov / Orange)</span>
-                  <div className="ink-card flex min-h-14 items-center gap-3 px-4 focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-4">
+                  <div className="ink-card flex min-h-14 items-center gap-3 px-4 focus-within:ring-2 focus-within:ring-edge focus-within:ring-offset-4">
                     <Phone className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="num border-r-2 border-ink pr-3 text-sm font-bold">+225</span>
+                    <span className="num border-r-2 border-edge pr-3 text-sm font-bold">+225</span>
                     <input
                       type="tel"
                       inputMode="numeric"
@@ -187,7 +187,7 @@ function Login() {
             </>
           ) : (
             <div className="space-y-4 text-center">
-              <div className="mx-auto flex size-14 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink">
+              <div className="mx-auto flex size-14 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink">
                 <Phone className="size-6" />
               </div>
               <div>
@@ -199,7 +199,7 @@ function Login() {
                   <span key={index} className="ink-card num flex h-12 min-w-0 flex-1 items-center justify-center bg-cream text-xl font-bold">{digit}</span>
                 ))}
               </div>
-              <div className="flex items-center justify-center gap-2 text-sm font-bold text-ink" role="status">
+              <div className="flex items-center justify-center gap-2 text-sm font-bold text-foreground" role="status">
                 <CheckCircle2 className="size-4" /> Code saisi automatiquement
               </div>
               <button type="button" onClick={() => { setGateStep("phone"); setAutoCode(""); }}
@@ -214,14 +214,14 @@ function Login() {
   }
 
   return (
-    <div className="fg-login bg-cream pb-10 text-ink">
+    <div className="fg-login bg-background pb-10 text-foreground">
       {Header}
 
       <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
         <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last !h-20 !w-20 sm:!h-28 sm:!w-28" />
         <div className="min-w-0 flex-1">
           <div className="eyebrow">Dernière étape</div>
-          <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">Choisissez votre <span className="text-ink underline decoration-2 underline-offset-4">compte.</span></h1>
+          <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">Choisissez votre <span className="text-foreground underline decoration-2 underline-offset-4">compte.</span></h1>
           <p className="mt-2 text-xs text-muted-foreground">Numéro +225 {phoneNumber} · votre solde est enregistré sur votre compte.</p>
         </div>
       </section>
@@ -262,33 +262,33 @@ function Login() {
           <ArrowLeft className="size-3.5" /> Changer de numéro
         </button>
 
-        <p className="border-t-2 border-ink pt-5 text-center text-xs leading-relaxed text-muted-foreground">
+        <p className="border-t-2 border-edge pt-5 text-center text-xs leading-relaxed text-muted-foreground">
           En continuant, vous acceptez les <Link to="/terms" className="underline">conditions d'utilisation</Link> · <Link to="/privacy-policy" className="underline">confidentialité</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
         </p>
 
         {/* Accès discret Administrateur */}
-        <div className="mt-6 border-t-2 border-ink pt-4">
+        <div className="mt-6 border-t-2 border-edge pt-4">
           <button
             type="button"
             onClick={() => setShowAdminLogin(!showAdminLogin)}
-            className="flex min-h-11 w-full items-center justify-between text-sm font-bold text-ink"
+            className="flex min-h-11 w-full items-center justify-between text-sm font-bold text-foreground"
           >
             <span className="flex items-center gap-1.5"><Lock className="size-3.5" /> Espace Administrateur</span>
             <ChevronDown className={cn("size-4 transition-transform", showAdminLogin && "rotate-180")} />
           </button>
 
           {showAdminLogin && (
-            <form onSubmit={submitAdmin} className="mt-4 space-y-5 rounded-2xl border-2 border-ink bg-cream p-4">
+            <form onSubmit={submitAdmin} className="mt-4 space-y-5 rounded-2xl border-2 border-edge bg-cream p-4">
               <label className="block text-xs">
                 <span className="mb-1 block text-muted-foreground">Email administrateur</span>
-                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-ink">
+                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-edge">
                   <Mail className="size-4 text-muted-foreground" />
                   <input type="email" required value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="admin@gmail.com" className="!min-h-0 min-w-0 w-full !border-0 bg-transparent !p-0 text-sm !shadow-none outline-none" />
                 </div>
               </label>
               <label className="block text-xs">
                 <span className="mb-1 block text-muted-foreground">Mot de passe</span>
-                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-ink">
+                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-edge">
                   <input type={showPwd ? "text" : "password"} required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} placeholder="••••••••" className="!min-h-0 min-w-0 w-full !border-0 bg-transparent !p-0 text-sm !shadow-none outline-none" />
                   <button type="button" onClick={() => setShowPwd(!showPwd)} aria-label={showPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground">
                     {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

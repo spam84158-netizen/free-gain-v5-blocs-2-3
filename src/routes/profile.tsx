@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { User, Wallet, Gift, Users, Shield, Moon, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown, TrendingUp } from "lucide-react";
+import { User, Wallet, Gift, Users, Shield, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown, TrendingUp } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +8,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { fmtF } from "@/lib/format";
 import { TelegramCard } from "@/components/fg/TelegramCard";
 import { cn } from "@/lib/utils";
+import { THEMES } from "@/lib/theme";
+import { Check, Palette } from "lucide-react";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
@@ -43,7 +45,7 @@ function AccountRow({
   const content = (
     <>
       <span className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink text-ink",
+        "flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge text-foreground",
         danger ? "bg-cream" : tone,
       )}>
         <Icon className="size-5" strokeWidth={2} />
@@ -60,7 +62,7 @@ function AccountRow({
     </>
   );
   const className = cn(
-    "ink-card press flex min-h-20 w-full items-center gap-3 p-3.5 text-left",
+    "ink-card press flex min-h-16 w-full items-center gap-3 p-3 text-left",
     danger && "!bg-fg-red !text-cream",
   );
   return to
@@ -91,20 +93,20 @@ function Profile() {
   const name = profile?.display_name ?? "Joueur";
 
   return (
-    <div className="fg-content-page fg-stagger space-y-7 px-4 pb-10 pt-4">
+    <div className="fg-content-page fg-stagger space-y-5 px-4 pb-8 pt-3">
       <section
-        className="rounded-[28px] border-2 border-ink bg-ink p-5 text-cream"
+        className="rounded-[24px] border-2 border-edge bg-ink p-4 text-cream"
         style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
         aria-labelledby="account-title"
       >
         <div className="flex items-center justify-between gap-3">
           <span className="eyebrow">Votre espace personnel</span>
-          <span className="flex items-center gap-1.5 rounded-full border-2 border-ink bg-fg-yellow px-3 py-1 text-[10px] font-bold text-ink">
+          <span className="flex items-center gap-1.5 rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-[10px] font-bold text-ink">
             <Crown className="size-3.5" />Niveau Bronze
           </span>
         </div>
-        <div className="mt-5 flex items-center gap-4">
-          <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-ink bg-fg-yellow font-display text-3xl font-extrabold text-ink">
+        <div className="mt-4 flex items-center gap-3.5">
+          <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-edge bg-fg-yellow font-display text-2xl font-extrabold text-ink">
             {profile?.avatar_url
               ? <img src={profile.avatar_url} alt="" className="size-full object-cover" />
               : name[0]}
@@ -144,8 +146,24 @@ function Profile() {
           <div className="eyebrow">À votre façon</div>
           <h2 id="preferences-menu" className="font-display text-xl font-extrabold">Préférences & aide</h2>
         </div>
+        <div className="ink-card mb-3 p-3.5" role="group" aria-labelledby="theme-title">
+          <div className="mb-3 flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-pink text-ink"><Palette className="size-5" /></span>
+            <span className="min-w-0">
+              <span id="theme-title" className="block font-display text-sm font-bold leading-snug">Couleur de l'application</span>
+              <span className="block text-xs text-muted-foreground">Choisissez celle qui vous convient</span>
+            </span>
+          </div>
+          <div className="fg-theme-grid">
+            {THEMES.map((t) => (
+              <button key={t.id} type="button" className="fg-theme-swatch" aria-pressed={theme === t.id} aria-label={`Couleur ${t.label}`} onClick={() => set({ theme: t.id })}>
+                <span style={{ background: t.swatch, color: t.dark ? "#fff" : "#1a1512" }}>{theme === t.id && <Check className="size-5" strokeWidth={3} />}</span>
+                <span className="truncate">{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <AccountRow icon={Moon} label="Thème" right={theme === "dark" ? "Sombre" : "Clair"} tone="bg-fg-pink" onClick={() => set({ theme: theme === "dark" ? "light" : "dark" })} />
           <AccountRow icon={Shield} label="Jeu responsable" right="Limites, pause" tone="bg-cream" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
           <AccountRow icon={LifeBuoy} label="FAQ" tone="bg-cream" to="/faq" />
           <AccountRow icon={Shield} label="Conditions d'utilisation" tone="bg-cream" to="/terms" />

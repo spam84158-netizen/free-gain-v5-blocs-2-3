@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS,
-  depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, INVEST_MAX, validInvestAmount,
+  depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, INVEST_MAX, INVEST_DURATIONS, investDurationLabel, validInvestAmount,
   investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, ADMIN_EMAILS, isAdminEmail, roundOutcome,
   QUIZ_MIN_STAKE, rechargeFreeRounds, rechargeSpins, BATTERY_RECHARGE_MIN, acceptsBonus,
 } from "@/lib/rules";
@@ -60,6 +60,11 @@ describe("wallet rules", () => {
 });
 
 describe("investments", () => {
+  it("offers 1, 2, 3 weeks or 1 month", () => {
+    expect([...INVEST_DURATIONS]).toEqual([7, 14, 21, 30]);
+    expect(INVEST_DURATIONS.map(investDurationLabel)).toEqual(["1 semaine", "2 semaines", "3 semaines", "1 mois"]);
+    expect(investDurationLabel(90)).toBe("90 jours");
+  });
   it("caps at 500 000 F", () => { expect(INVEST_MAX).toBe(500000); expect(validInvestAmount(500000)).toBe(true); expect(validInvestAmount(500001)).toBe(false); expect(validInvestAmount(400)).toBe(false); });
   it("small amounts grow slower", () => expect(investDailyRatePpm(500)).toBeLessThan(investDailyRatePpm(5000)));
   it("withdraws any amount up to what is available", () => {

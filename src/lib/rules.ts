@@ -48,7 +48,12 @@ export const needsExtraVerification = (amount: number) => amount > EXTRA_VERIFIC
 export const INVEST_MIN = 500;
 export const INVEST_MAX = 500_000;
 export const INVEST_WITHDRAW_MIN = 100;
-export const INVEST_DURATIONS = [30, 90, 180] as const;
+/** Durées proposées : 1, 2 ou 3 semaines, ou 1 mois (en jours). Les anciens placements de 90 / 180 jours restent valables. */
+export const INVEST_DURATIONS = [7, 14, 21, 30] as const;
+export type InvestDuration = (typeof INVEST_DURATIONS)[number];
+export const INVEST_DEFAULT_DURATION: InvestDuration = 30;
+export const investDurationLabel = (days: number) =>
+  days === 30 ? "1 mois" : days % 7 === 0 && days <= 21 ? `${days / 7} semaine${days > 7 ? "s" : ""}` : `${days} jours`;
 /** Indicative daily rate in parts per million, mirrors public.invest_rate_ppm(). */
 export const investDailyRatePpm = (amount: number) => (amount < 1000 ? 100 : amount < 5000 ? 200 : amount < 50_000 ? 400 : amount < 500_000 ? 600 : 700);
 export const validInvestAmount = (amount: number) => Number.isInteger(amount) && amount >= INVEST_MIN && amount <= INVEST_MAX;

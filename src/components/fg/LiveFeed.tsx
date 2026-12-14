@@ -41,14 +41,14 @@ export function LiveFeed({ rows = 5 }: { rows?: number }) {
     return () => clearTimeout(t);
   }, [rows, playing]);
   return (
-    <div className="ink-card overflow-hidden text-ink">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink bg-cream p-4">
-        <span className="eyebrow">Activité simulée</span><button type="button" onClick={() => setPlaying((v) => !v)} className="ink-btn bg-fg-yellow px-3 text-xs text-ink">{playing ? "Mettre l’activité en pause" : "Reprendre l’activité"}</button><span className="rounded-full border-2 border-ink bg-card px-2.5 py-1 text-[10px] font-bold text-muted-foreground">Exemples fictifs</span>
+    <div className="ink-card overflow-hidden text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-edge bg-cream p-4">
+        <span className="eyebrow">Activité simulée</span><button type="button" onClick={() => setPlaying((v) => !v)} className="ink-btn bg-fg-yellow px-3 text-xs text-ink">{playing ? "Mettre l’activité en pause" : "Reprendre l’activité"}</button><span className="rounded-full border-2 border-edge bg-card px-2.5 py-1 text-[10px] font-bold text-muted-foreground">Exemples fictifs</span>
       </div>
       {evs.map((e) => (
-        <div key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b-2 border-ink/15 px-4 py-3 text-xs last:border-0 animate-[feedin_.4s_ease-out] motion-reduce:animate-none">
+        <div key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b-2 border-edge/15 px-4 py-3 text-xs last:border-0 animate-[feedin_.4s_ease-out] motion-reduce:animate-none">
           <span className="min-w-0 leading-relaxed"><span className="font-bold">{e.who}</span> <span className={cn("num", e.tone === "gain" ? "text-gain" : e.tone === "loss" ? "text-loss" : "text-muted-foreground")}>{e.text}</span></span>
-          <span className="num rounded-full border border-ink/20 bg-cream px-2 py-1 text-[10px] text-muted-foreground">{e.code}</span>
+          <span className="num rounded-full border border-edge/20 bg-cream px-2 py-1 text-[10px] text-muted-foreground">{e.code}</span>
         </div>
       ))}
     </div>

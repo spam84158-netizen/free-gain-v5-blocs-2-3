@@ -26,7 +26,7 @@ export function DailyBonus() {
   };
   return (
     <div className="ink-card mx-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink" style={{ boxShadow: "0 3px 0 var(--ink)" }}>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink" style={{ boxShadow: "0 3px 0 var(--edge-shadow)" }}>
         <CalendarCheck className="size-5" strokeWidth={2.2} />
       </span>
       <div className="min-w-0 flex-1">
@@ -37,7 +37,7 @@ export function DailyBonus() {
         <button onClick={claim} disabled={busy || done} className="ink-btn shrink-0 bg-fg-green text-ink text-xs">
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : done ? "Récupéré" : "Récupérer"}
         </button>
-      ) : <Link to="/login" className="ink-btn shrink-0 bg-card text-ink text-xs">Se connecter</Link>}
+      ) : <Link to="/login" className="ink-btn shrink-0 bg-card text-foreground text-xs">Se connecter</Link>}
     </div>
   );
 }

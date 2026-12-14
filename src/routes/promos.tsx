@@ -32,10 +32,10 @@ function PromotionCard({ promo }: { promo: (typeof promos)[number] }) {
   return (
     <article className="ink-card flex flex-col p-5">
       <div className="flex items-start justify-between gap-3">
-        <span className="flex size-12 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink">
+        <span className="flex size-12 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink">
           <Icon className="size-6" strokeWidth={2} />
         </span>
-        <span className="num rounded-full border-2 border-ink px-3 py-1 text-xs font-bold">
+        <span className="num rounded-full border-2 border-edge px-3 py-1 text-xs font-bold">
           {promo.p} %
         </span>
       </div>
@@ -48,7 +48,7 @@ function PromotionCard({ promo }: { promo: (typeof promos)[number] }) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={promo.p}
-          className="h-4 overflow-hidden rounded-full border-2 border-ink bg-muted"
+          className="h-4 overflow-hidden rounded-full border-2 border-edge bg-muted"
         >
           <div className="h-full rounded-full bg-fg-yellow" style={{ width: `${promo.p}%` }} />
         </div>
@@ -74,8 +74,8 @@ function Promos() {
       </header>
 
       <section
-        className="crossmarks rounded-[28px] border-2 border-ink bg-fg-yellow p-5 text-ink"
-        style={{ boxShadow: "0 5px 0 var(--ink)" }}
+        className="crossmarks rounded-[28px] border-2 border-edge bg-fg-yellow p-5 text-ink"
+        style={{ boxShadow: "0 5px 0 var(--edge-shadow)" }}
         aria-labelledby="daily-bonus-title"
       >
         <div className="flex items-center gap-2">
@@ -119,8 +119,8 @@ function Promos() {
           {missions.map((mission, i) => {
             const completed = done.includes(i);
             return (
-              <div key={mission.t} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-ink" : ""}`}>
-                <span className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-ink text-ink ${completed ? "bg-fg-green" : "bg-cream"}`}>
+              <div key={mission.t} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-edge" : ""}`}>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-edge text-ink ${completed ? "bg-fg-green" : "bg-cream"}`}>
                   {completed ? <Check className="size-4" /> : <Target className="size-4" />}
                 </span>
                 <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{mission.t}</span>
@@ -132,7 +132,7 @@ function Promos() {
                     credit(mission.r, `Mission : ${mission.t}`, "bonus");
                     setDone([...done, i]);
                   }}
-                  className="press num flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-ink bg-fg-yellow px-3 text-xs font-bold text-ink disabled:cursor-not-allowed disabled:bg-fg-green"
+                  className="press num flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-edge bg-fg-yellow px-3 text-xs font-bold text-ink disabled:cursor-not-allowed disabled:bg-fg-green"
                 >
                   {completed ? <Check className="size-4" /> : `+${fmtF(mission.r)}`}
                 </button>
@@ -143,7 +143,7 @@ function Promos() {
       </section>
 
       <Link to="/referral" className="ink-card press flex items-center gap-3 p-5">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-yellow text-ink">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink">
           <Users className="size-6" />
         </span>
         <span className="min-w-0 flex-1">

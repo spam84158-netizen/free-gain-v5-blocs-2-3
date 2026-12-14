@@ -43,7 +43,7 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
       <DrawerContent className="mx-auto max-h-[92dvh] max-w-lg bg-background">
         <DrawerTitle className="sr-only">Coupon de paris</DrawerTitle>
         <div className="flex items-center gap-3 px-5 pb-3 pt-2">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-fg-red text-white" style={{ boxShadow: "0 3px 0 var(--ink)" }}><Ticket className="size-6" /></span>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-red text-white" style={{ boxShadow: "0 3px 0 var(--edge-shadow)" }}><Ticket className="size-6" /></span>
           <div className="min-w-0 flex-1">
             <div className="font-display text-2xl font-extrabold leading-none tracking-tight">Mon coupon</div>
             <div className="mt-1 text-sm text-muted-foreground"><span key={slip.length} className="num fg-sel-in inline-block font-bold text-foreground">{slip.length}</span> sélection{slip.length > 1 ? "s" : ""}</div>
@@ -56,7 +56,7 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="px-5 pb-3">
-              <div role="tablist" className="relative grid grid-cols-2 rounded-full border-2 border-ink bg-card p-1">
+              <div role="tablist" className="relative grid grid-cols-2 rounded-full border-2 border-edge bg-card p-1">
                 <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-ink transition-transform duration-300" style={{ transform: effMode === "combi" ? "translateX(100%)" : "none", transitionTimingFunction: "var(--ease-spring)" }} />
                 {(["single", "combi"] as const).map((k) => (
                   <button key={k} role="tab" aria-selected={effMode === k} disabled={k === "combi" && slip.length < 2} onClick={() => setMode(k)}
@@ -82,30 +82,30 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
                         <div className="mt-1 truncate font-display text-[15px] font-bold leading-tight">{home}</div>
                         <div className="truncate font-display text-[15px] font-bold leading-tight">{away ?? ""}</div>
                       </div>
-                      <button aria-label={`Retirer ${s.matchName}`} onClick={() => remove(s)} className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-card"><X className="size-4" /></button>
+                      <button aria-label={`Retirer ${s.matchName}`} onClick={() => remove(s)} className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-card"><X className="size-4" /></button>
                     </div>
                     <div className="mt-3 flex items-center gap-2 rounded-2xl bg-muted px-3 py-2">
                       <div className="min-w-0 flex-1"><div className="truncate text-[11px] text-muted-foreground">{s.market}</div><div className="truncate text-sm font-bold">{s.label}</div></div>
-                      <span className="num rounded-full border-2 border-ink bg-fg-yellow px-3 py-1 text-sm font-bold text-ink">{s.odd.toFixed(2)}</span>
+                      <span className="num rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-sm font-bold text-ink">{s.odd.toFixed(2)}</span>
                     </div>
                     <Link to="/match/$id" params={{ id: s.matchId }} onClick={() => onOpenChange(false)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold underline-offset-2 hover:underline"><BarChart3 className="size-3.5" />Direct, stats et confrontations</Link>
                   </li>
                 );
               })}
             </ul>
-            <div className="space-y-3 border-t-2 border-ink bg-card px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
+            <div className="space-y-3 border-t-2 border-edge bg-card px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-2xl bg-muted px-3 py-2"><div className="text-[11px] text-muted-foreground">Cote totale</div><div key={totalOdd(odds).toFixed(2)} className="num fg-sel-in text-xl font-bold">{totalOdd(odds).toFixed(2)}</div></div>
-                <div className="rounded-2xl border-2 border-ink bg-fg-green px-3 py-2 text-ink"><div className="text-[11px] font-semibold">Gain potentiel</div><div key={win} className="num fg-sel-in truncate text-xl font-bold">{fmtF(win)}</div></div>
+                <div className="rounded-2xl border-2 border-edge bg-fg-green px-3 py-2 text-ink"><div className="text-[11px] font-semibold">Gain potentiel</div><div key={win} className="num fg-sel-in truncate text-xl font-bold">{fmtF(win)}</div></div>
               </div>
               <p className="text-[11px] text-muted-foreground">Chaque cote : {MIN_ODD.toFixed(2)} à {MAX_ODD}{effMode === "single" && slip.length > 1 ? " · en simple, seule la 1re sélection est jouée" : ""}</p>
               <label className="block text-xs font-semibold">Mise (F)
                 <input inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
-                  className="num mt-1 h-12 w-full rounded-2xl border-2 border-ink bg-background px-4 text-lg font-bold outline-none focus:shadow-[0_3px_0_var(--fg-yellow)]" />
+                  className="num mt-1 h-12 w-full rounded-2xl border-2 border-edge bg-background px-4 text-lg font-bold outline-none focus:shadow-[0_3px_0_var(--fg-yellow)]" />
               </label>
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                 {([["+500", () => setStake(stake + 500)], ["+1 000", () => setStake(stake + 1000)], ["+5 000", () => setStake(stake + 5000)], ["½", () => setStake(Math.floor(stake / 2))], ["Max", () => setStake(Math.floor(balance))]] as const).map(([l, f]) => (
-                  <button key={l} onClick={f} className="press num h-9 shrink-0 rounded-full border-2 border-ink bg-background px-3 text-xs font-bold">{l}</button>
+                  <button key={l} onClick={f} className="press num h-9 shrink-0 rounded-full border-2 border-edge bg-background px-3 text-xs font-bold">{l}</button>
                 ))}
               </div>
               <button onClick={() => void submit()} disabled={busy} className="ink-btn h-14 w-full bg-fg-red text-base text-white">{busy ? "Vérification…" : `Placer le pari · ${fmtF(stake)}`}</button>
