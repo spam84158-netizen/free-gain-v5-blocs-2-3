@@ -5,12 +5,15 @@ import { useStore } from "@/lib/store";
 import { loyaltyLevel } from "@/lib/rules";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/client";
+import { clearSessionBackup } from "@/lib/session-backup";
 import { useQueryClient } from "@tanstack/react-query";
 import { fmtF } from "@/lib/format";
 import { TelegramCard } from "@/components/fg/TelegramCard";
 import { cn } from "@/lib/utils";
 import { THEMES } from "@/lib/theme";
-import { Check, Palette, Volume2, VolumeX } from "lucide-react";
+import { Check, Palette, Volume2, VolumeX, Pencil, Smartphone, PanelTop } from "lucide-react";
+import { isInstalledApp } from "@/lib/install";
+import { useNoticeSetting } from "@/components/fg/NoticeBar";
 import { useSoundSetting } from "@/lib/use-sound";
 import { sfx } from "@/lib/sfx";
 
@@ -24,7 +27,7 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 
-type AccountLink = "/admin" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/assistant" | "/terms" | "/privacy-policy";
+type AccountLink = "/admin" | "/verification" | "/edit-profile" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/assistant" | "/terms" | "/privacy-policy";
 
 function AccountRow({
   icon: Icon,
@@ -80,12 +83,15 @@ function Profile() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const { volume, setVolume } = useSoundSetting();
+  const { shown: noticeShown, setShown: setNoticeShown } = useNoticeSetting();
+  const installed = typeof window !== "undefined" && isInstalledApp();
   const signOut = async () => {
     await qc.cancelQueries();
     qc.clear();
     try {
       ["fg-user-phone", "fg-phone-confirmed", "fg-pending-phone"].forEach((k) => localStorage.removeItem(k));
     } catch { /* ignore */ }
+    await clearSessionBackup();
     await supabase.auth.signOut();
     nav({ to: "/login", replace: true });
   };
@@ -117,11 +123,14 @@ function Profile() {
           <p className="mt-1 text-[11px] opacity-80">{loyalty.next ? `Encore ${fmtF(loyalty.remaining)} de mises pour le niveau ${loyalty.next}` : "Niveau maximum atteint"}</p>
         </div>
         <div className="mt-4 flex items-center gap-3.5">
-          <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-edge bg-fg-yellow font-display text-2xl font-extrabold text-ink">
-            {profile?.avatar_url
-              ? <img src={profile.avatar_url} alt="" className="size-full object-cover" />
-              : name[0]}
-          </span>
+          <Link to={session ? "/edit-profile" : "/login"} aria-label="Modifier ma photo de profil" className="relative shrink-0">
+            <span className="flex size-16 items-center justify-center overflow-hidden rounded-full border-2 border-edge bg-fg-yellow font-display text-2xl font-extrabold text-ink">
+              {profile?.avatar_url
+                ? <img src={profile.avatar_url} alt="" className="size-full object-cover" />
+                : name[0]}
+            </span>
+            {session && <span className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full border-2 border-edge bg-fg-red text-white"><Pencil className="size-3" /></span>}
+          </Link>
           <div className="min-w-0">
             <h1 id="account-title" className="truncate font-display font-extrabold">
               {session ? name : "Non connecté"}
@@ -133,6 +142,7 @@ function Profile() {
             </div>
           </div>
         </div>
+        {session && <Link to="/edit-profile" className="ink-btn press mt-4 w-full bg-fg-yellow text-sm text-ink"><Pencil className="size-4" />Modifier mon profil</Link>}
       </section>
 
       <section aria-labelledby="account-menu">
@@ -145,7 +155,7 @@ function Profile() {
           <AccountRow icon={Wallet} label="Portefeuille" right={fmtF(balance)} numeric to="/wallet" />
           <AccountRow icon={TrendingUp} label="Investissement" right="500 F – 500 000 F" numeric tone="bg-fg-green" to="/invest" />
           <AccountRow icon={Gift} label="Quiz foot" tone="bg-fg-green" to="/daily" />
-          <AccountRow icon={ShieldCheck} label="Vérification d'identité" right={kycLabel} tone="bg-cream" to="/wallet" />
+          <AccountRow icon={ShieldCheck} label="Vérification d'identité" right={kycLabel} tone="bg-cream" to="/verification" />
           {isAdmin && <AccountRow icon={Crown} label="Panneau administrateur" right="Privé" to="/admin" />}
           <AccountRow icon={Gift} label="Promotions & missions" to="/promos" />
           <AccountRow icon={Users} label="Parrainage" to="/referral" />
@@ -187,6 +197,28 @@ function Profile() {
             className="mt-3 h-8 w-full accent-[var(--color-primary)]"
           />
         </div>
+        <div className="ink-card mb-3 p-3.5">
+          <button type="button" role="switch" aria-checked={noticeShown} onClick={() => setNoticeShown(!noticeShown)} className="flex w-full items-center gap-3 text-left">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"><PanelTop className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-sm font-bold leading-snug">Bandeau d'infos en haut</span>
+              <span className="block text-xs text-muted-foreground">{noticeShown ? "Affiché — touchez pour le réduire" : "Masqué — touchez pour l'afficher"}</span>
+            </span>
+            <span aria-hidden="true" className={cn("flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-edge px-0.5 transition-colors", noticeShown ? "bg-fg-green justify-end" : "bg-muted justify-start")}><span className="size-5 rounded-full border-2 border-edge bg-cream" /></span>
+          </button>
+        </div>
+        {!installed && (
+          <div className="ink-card mb-3 p-3.5">
+            <button type="button" onClick={() => window.dispatchEvent(new Event("fg:open-install"))} className="flex w-full items-center gap-3 text-left">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-green text-ink"><Smartphone className="size-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-sm font-bold leading-snug">Installer l'application</span>
+                <span className="block text-xs text-muted-foreground">Plein écran, sans la barre du navigateur</span>
+              </span>
+              <ChevronRight className="size-5 shrink-0" />
+            </button>
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <AccountRow icon={Shield} label="Jeu responsable" right="Limites, pause" tone="bg-cream" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
           <AccountRow icon={LifeBuoy} label="FAQ" tone="bg-cream" to="/faq" />

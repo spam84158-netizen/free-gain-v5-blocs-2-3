@@ -26,6 +26,17 @@ if (typeof window !== "undefined") {
   const DONE = "fg-update-done";
   const isDone = (t: string) => { try { return (JSON.parse(localStorage.getItem(DONE) ?? "[]") as string[]).includes(t); } catch { return false; } };
   let running = false;
+  // Avant tout rechargement : on laisse finir un éventuel renouvellement de la connexion (sinon le jeton
+  // renouvelé pouvait être perdu au rechargement et le joueur se retrouvait déconnecté). 3 s maximum.
+  const settleAuth = async () => {
+    try {
+      const { supabase, supabaseConfigured } = await import("./supabase/client");
+      if (!supabaseConfigured) return;
+      const { saveSessionBackup } = await import("./session-backup");
+      const { data } = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000))]);
+      saveSessionBackup(data.session?.refresh_token);
+    } catch { /* on recharge quand même */ }
+  };
   const wipe = async () => {
     try { const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? []; await Promise.all(regs.map((r) => r.update().catch(() => undefined))); } catch { /* ignore */ }
     try { if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } } catch { /* ignore */ }
@@ -46,6 +57,7 @@ if (typeof window !== "undefined") {
       // Pas de rechargement automatique pendant une partie (la mise en jeu serait perdue) : on affiche seulement le bandeau.
       if (window.location.pathname.startsWith("/casino/")) { window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } })); return; }
       sessionStorage.setItem(KEY, version);
+      await settleAuth();
       await wipe();
       window.location.reload();
     } catch { /* hors ligne : on réessaiera */ } finally { running = false; }

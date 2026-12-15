@@ -39,15 +39,18 @@ export function InstallGate() {
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
     const framed = window.self !== window.top;
-    if (standalone || framed || installSkipped()) return;
+    if (standalone || framed) return;
     const ua = navigator.userAgent;
     const k: Kind = /iphone|ipad|ipod/i.test(ua) ? "ios" : /android/i.test(ua) ? "android" : "desktop";
     setKind(k);
     setInApp(/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|musical_ly|Snapchat|Telegram|; wv\)/i.test(ua));
     setIosOther(k === "ios" && /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua));
-    // navigation web libre
     const onSaved = (e: BIP | null) => setEvt(e);
     listeners.add(onSaved);
+    // Ouverture voulue par le joueur (Profil → Installer l'application) : marche même s'il avait choisi « Plus tard ».
+    const onOpen = () => { setDone(false); setShow(true); setTimeout(() => setWaited(true), 1500); };
+    window.addEventListener("fg:open-install", onOpen);
+    if (installSkipped()) return () => { listeners.delete(onSaved); window.removeEventListener("fg:open-install", onOpen); };
     const onInstalled = () => { setDone(true); };
     window.addEventListener("appinstalled", onInstalled);
     const onRequire = () => setShow(true);
@@ -57,7 +60,7 @@ export function InstallGate() {
     let later = 0;
     try { later = Number(localStorage.getItem(LATER) ?? 0); } catch { /* ignore */ }
     const t3 = k !== "desktop" && Date.now() - later > 6 * 3600_000 ? setTimeout(() => setBanner(true), 2500) : undefined;
-    return () => { listeners.delete(onSaved); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener("fg:require-install", onRequire); clearTimeout(t1); if (t3) clearTimeout(t3); };
+    return () => { listeners.delete(onSaved); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener("fg:require-install", onRequire); window.removeEventListener("fg:open-install", onOpen); clearTimeout(t1); if (t3) clearTimeout(t3); };
   }, []);
 
   useEffect(() => {

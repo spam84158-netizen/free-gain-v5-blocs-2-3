@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "@/lib/supabase/client";
+import { clearSessionBackup, readSessionBackup, saveSessionBackup } from "@/lib/session-backup";
 
 export type Profile = { id: string; display_name: string | null; avatar_url: string | null; email: string | null; status: string; welcome_bonus: boolean; withdraw_verification_required?: boolean };
 export type Kyc = "none" | "pending" | "approved" | "rejected";
@@ -9,6 +10,15 @@ type Ctx = {
   welcome: number; dismissWelcome: () => void; refresh: () => Promise<void>;
 };
 const C = createContext<Ctx | null>(null);
+
+/** Vrai seulement si le serveur a vraiment refusé le jeton (et pas une panne de réseau). */
+function isRejection(err: unknown): boolean {
+  const e = err as { name?: string; status?: number; message?: string } | null;
+  if (!e) return false;
+  if (e.name === "AuthRetryableFetchError") return false;
+  if (typeof e.status === "number" && e.status >= 500) return false;
+  return e.status === 400 || e.status === 401 || e.status === 403 || e.status === 422 || /invalid.*refresh|refresh.*token.*(not found|already used|revoked)/i.test(e.message ?? "");
+}
 
 /**
  * État du compte (profil, rôle, identité). Les crédits validés (dépôts, bonus, remboursements) sont
@@ -37,15 +47,85 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setKyc(((k.data?.[0]?.status as Kyc | undefined) ?? "none"));
   }, []);
 
+  // --- Connexion qui ne lâche jamais le joueur ---
+  // Reprise depuis la copie de secours. Ne déconnecte QUE si le serveur refuse vraiment le jeton ;
+  // réseau coupé ou lent = on réessaie, on ne renvoie jamais le joueur sur /login pour ça.
+  const recovering = useRef(false);
+  const needRecover = useRef(false);
+  const recover = useCallback(async (): Promise<boolean> => {
+    if (recovering.current) return false;
+    recovering.current = true;
+    try {
+      const rt = await readSessionBackup();
+      if (!rt) { needRecover.current = false; setSession(null); void load(null); return true; }
+      // Un autre onglet (ou le client lui-même) a peut-être déjà repris la session.
+      const live = (await supabase.auth.getSession()).data.session;
+      if (live) { needRecover.current = false; setSession(live); void load(live); return true; }
+      for (let i = 0; i < 3; i++) {
+        const { data, error } = await supabase.auth.refreshSession({ refresh_token: rt }).catch((e: unknown) => ({ data: { session: null }, error: e }));
+        if (data.session) {
+          needRecover.current = false;
+          saveSessionBackup(data.session.refresh_token);
+          setSession(data.session); void load(data.session);
+          return true;
+        }
+        if (isRejection(error)) {
+          const again = (await supabase.auth.getSession()).data.session;
+          if (again) { needRecover.current = false; setSession(again); void load(again); return true; }
+          needRecover.current = false;
+          await clearSessionBackup();
+          setSession(null); void load(null);
+          return true;
+        }
+        await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
+      }
+      needRecover.current = true; // réseau absent : on réessaiera
+      return false;
+    } finally { recovering.current = false; }
+  }, [load]);
+
   useEffect(() => {
     // Aperçu sans base : pas de compte, le site reste consultable.
     if (!supabaseConfigured) { setReady(true); return; }
+    let alive = true;
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "SIGNED_OUT") {
+        // Déconnexion voulue : la copie de secours est déjà effacée, on déconnecte. Sinon (jeton perdu pendant une mise à jour,
+        // course entre deux onglets…) on reprend la session au lieu de renvoyer le joueur sur /login.
+        setTimeout(() => { void recover().then((done) => { if (done && alive) setReady(true); }); }, 0);
+        return;
+      }
       setSession(s);
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") setTimeout(() => void load(s), 0);
+      // Copie de secours à chaque nouveau jeton : la connexion survit à un vidage du stockage du navigateur.
+      if (s?.refresh_token) saveSessionBackup(s.refresh_token);
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") setTimeout(() => void load(s), 0);
     });
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); void load(data.session); });
-    return () => sub.subscription.unsubscribe();
+    void (async () => {
+      const { data: { session: s } } = await supabase.auth.getSession();
+      if (s) { saveSessionBackup(s.refresh_token); setSession(s); setReady(true); void load(s); return; }
+      // Session absente (stockage vidé, mise à jour…) : reprise depuis la copie de secours avant de dire « déconnecté ».
+      const done = await recover();
+      if (alive && done) setReady(true);
+      // Pas de réseau : on reste sur « Connexion en cours… » et on réessaie (ci-dessous), sans jamais déconnecter.
+    })();
+    const retry = () => {
+      if (!alive || document.visibilityState === "hidden") return;
+      if (needRecover.current || (!sessionRef.current && !recovering.current)) {
+        void readSessionBackup().then((rt) => { if (rt) void recover().then((done) => { if (done && alive) setReady(true); }); });
+      }
+    };
+    const timer = setInterval(() => { if (needRecover.current) retry(); }, 4000);
+    document.addEventListener("visibilitychange", retry);
+    window.addEventListener("online", retry);
+    window.addEventListener("focus", retry);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", retry);
+      window.removeEventListener("online", retry);
+      window.removeEventListener("focus", retry);
+      sub.subscription.unsubscribe();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

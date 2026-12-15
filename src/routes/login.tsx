@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Logo } from "@/components/fg/Logo";
 import { lovable } from "@/lib/supabase/lovable-oauth";
 import { useAuth } from "@/lib/auth";
+import { clearSessionBackup } from "@/lib/session-backup";
+import { isNewAccount } from "@/lib/welcome";
 import { hasFrenchVoice, setVoiceWanted, speak, stopSpeaking, voiceAvailable, voiceWanted } from "@/lib/voice-guide";
 
 export const Route = createFileRoute("/login")({
@@ -127,6 +129,8 @@ function Login() {
   useEffect(() => {
     // Retour de Google/GitHub : on ne rejoue pas l'accueil pendant que le numéro est vérifié.
     if (session && gateStep === "phone") return;
+    // Nouveau compte : la page de bienvenue prend la parole, le guide de connexion se tait.
+    if (gateStep === "done" && isNewAccount(session)) return;
     say(SAY[gateStep]);
   }, [gateStep, say, session]);
 
@@ -158,6 +162,7 @@ function Login() {
         claimedRef.current = false;
         const m = /phone_taken/.test(error.message) ? "Ce numéro est déjà utilisé par un autre compte." : /phone_mismatch/.test(error.message) ? "Ce compte est lié à un autre numéro de téléphone." : "Numéro refusé, réessayez.";
         toast.error(m);
+        await clearSessionBackup();
         await supabase.auth.signOut();
         setGateStep("phone");
         window.setTimeout(() => say(m + " Entrez un autre numéro."), 400);
@@ -169,9 +174,9 @@ function Login() {
 
   useEffect(() => {
     if (gateStep !== "done") return;
-    const t = window.setTimeout(() => nav({ to: "/" }), 2400);
+    const t = window.setTimeout(() => nav({ to: "/" }), isNewAccount(session) ? 900 : 2400);
     return () => window.clearTimeout(t);
-  }, [gateStep, nav]);
+  }, [gateStep, nav, session]);
 
   useEffect(() => {
     if (gateStep !== "code") return;

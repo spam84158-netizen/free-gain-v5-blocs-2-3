@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowUp, History, Headset, Plus } from "lucide-react";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { ArrowLeft, ArrowUp, History, Headset, Plus, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { askAssistant } from "@/lib/assistant.functions";
@@ -33,6 +33,10 @@ function AssistantPage() {
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  // Page plein écran : on fige le défilement de la page derrière.
+  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef<number | null>(null);
 
@@ -115,66 +119,74 @@ function AssistantPage() {
   const fresh = async () => { if (ticket && ticket.status === "ai") await db.rpc("support_close_mine", { _ticket: ticket.id }); setTicketId(null); setHistory(false); refresh(); };
   const canWrite = status !== "closed";
 
-  return (
-    <div className="mx-auto flex h-[calc(100dvh-13rem)] min-h-[440px] w-full max-w-xl flex-col overflow-hidden rounded-2xl border-2 border-edge bg-cream text-ink">
-      <div className="flex shrink-0 items-center gap-3 border-b-2 border-edge bg-ink px-3 py-3 text-cream">
-        <Link to="/profile" aria-label="Retour" className="flex size-10 shrink-0 items-center justify-center rounded-full"><ArrowLeft className="size-5" /></Link>
-        <AnimatedCloud size={56} className="shrink-0" />
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-display text-base font-extrabold">{status === "active" && ticket?.agent_name ? ticket.agent_name : "Assistance"}</div>
-          <div className="truncate text-xs text-cream/75">{ticket ? statusLabel(ticket) : "Assistant IA"}</div>
-        </div>
-        <button type="button" aria-label="Historique des conversations" onClick={() => setHistory(true)} className="flex size-11 shrink-0 items-center justify-center rounded-full"><History className="size-5" /></button>
-      </div>
-
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4">
-        <Bubble who="ai" body={GREETING} />
-        {msgs.map((m) => <Bubble key={m.id} who={m.sender} body={m.body} agent={ticket?.agent_name} />)}
-        {status === "waiting" && waitedMs >= WAIT_NOTICE_MS && <Bubble who="system" body={WAIT_TEXT} />}
-        {busy && <div className="flex gap-1 py-2">{[0, 1, 2].map((d) => <span key={d} className="size-2 animate-bounce rounded-full bg-ink motion-reduce:animate-none" style={{ animationDelay: `${d * 120}ms` }} />)}</div>}
-        {status === "closed" && <div className="text-center text-xs text-muted-foreground">Conversation terminée.</div>}
-        <div ref={end} />
-      </div>
-
-      <div className="flex shrink-0 gap-2 overflow-x-auto border-t-2 border-edge px-3 pb-1 pt-2">
-        {(status === "ai" || status === "closed") && <button type="button" onClick={status === "closed" ? () => void fresh() : toAgent} disabled={busy} className="press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-edge bg-fg-yellow px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">{status === "closed" ? <><Plus className="size-4" />Nouvelle conversation</> : <><Headset className="size-4" />Parler à un agent</>}</button>}
-        {status === "ai" && ["Comment déposer ?", "Comment retirer ?", "Mon bonus"].map((s) => <button key={s} type="button" onClick={() => setInput(s)} className="press min-h-11 shrink-0 rounded-full border-2 border-edge bg-card px-3 py-2 text-xs font-semibold text-foreground">{s}</button>)}
-        {(status === "waiting" || status === "active") && <button type="button" onClick={() => void finish()} className="press min-h-11 shrink-0 rounded-full border-2 border-edge bg-card px-3 py-2 text-xs font-semibold text-foreground">Terminer la conversation</button>}
-      </div>
-      <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex shrink-0 items-end gap-2 p-3">
-        <textarea rows={1} value={input} disabled={!canWrite} onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-          aria-label="Votre message" placeholder={canWrite ? "Écrivez votre message…" : "Conversation terminée"}
-          className="max-h-28 min-h-12 min-w-0 flex-1 resize-none rounded-2xl border-2 border-edge bg-card px-3 py-3 text-base outline-none focus-visible:ring-2 disabled:opacity-50" />
-        <button type="submit" disabled={busy || !input.trim() || !canWrite} aria-label="Envoyer" className="ink-btn size-12 shrink-0 bg-fg-yellow !p-0 text-ink disabled:opacity-40"><ArrowUp className="size-5" /></button>
-      </form>
-
-      <Drawer open={history} onOpenChange={setHistory}>
-        <DrawerContent className="mx-auto flex max-h-[80dvh] w-full max-w-xl flex-col rounded-t-[28px] border-2 border-edge bg-cream text-ink">
-          <DrawerTitle className="px-4 pt-4 font-display text-lg font-extrabold">Mes conversations</DrawerTitle>
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3">
-            <button type="button" onClick={() => void fresh()} className="press ink-card flex min-h-12 w-full items-center gap-2 p-3 text-sm font-bold"><Plus className="size-4" />Nouvelle conversation</button>
-            {list.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Aucune conversation pour le moment.</p>}
-            {list.map((t) => (
-              <button key={t.id} type="button" onClick={() => { setTicketId(t.id); setHistory(false); }} className={`press ink-card block w-full p-3 text-left ${t.id === ticketId ? "!bg-fg-yellow" : ""}`}>
-                <div className="truncate text-sm font-bold">{t.subject ?? "Conversation"}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">{new Date(t.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {statusLabel(t)}</div>
-              </button>
-            ))}
+  const page = (
+    <div role="main" aria-label="Assistance" className="fixed inset-0 z-[80] flex justify-center bg-ink text-ink">
+      <div className="relative flex h-full w-full max-w-2xl flex-col bg-cream text-ink sm:border-x-2 sm:border-edge">
+        <div className="flex shrink-0 items-center gap-3 border-b-2 border-edge bg-ink px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-cream">
+          <Link to="/profile" aria-label="Retour" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cream/10"><ArrowLeft className="size-5" /></Link>
+          <AnimatedCloud size={52} className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-display text-lg font-extrabold leading-tight">{status === "active" && ticket?.agent_name ? ticket.agent_name : "Assistance"}</div>
+            <div className="truncate text-sm text-cream/75">{ticket ? statusLabel(ticket) : "Assistant IA · réponse immédiate"}</div>
           </div>
-        </DrawerContent>
-      </Drawer>
+          <button type="button" aria-label="Historique des conversations" onClick={() => setHistory(true)} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cream/10"><History className="size-5" /></button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5">
+          <Bubble who="ai" body={GREETING} />
+          {msgs.map((m) => <Bubble key={m.id} who={m.sender} body={m.body} agent={ticket?.agent_name} />)}
+          {status === "waiting" && waitedMs >= WAIT_NOTICE_MS && <Bubble who="system" body={WAIT_TEXT} />}
+          {busy && <div className="flex gap-1 py-2">{[0, 1, 2].map((d) => <span key={d} className="size-2 animate-bounce rounded-full bg-ink motion-reduce:animate-none" style={{ animationDelay: `${d * 120}ms` }} />)}</div>}
+          {status === "closed" && <div className="text-center text-xs text-muted-foreground">Conversation terminée.</div>}
+          <div ref={end} />
+        </div>
+
+        <div className="flex shrink-0 gap-2 overflow-x-auto border-t-2 border-edge bg-cream px-3 pb-1 pt-2.5">
+          {(status === "ai" || status === "closed") && <button type="button" onClick={status === "closed" ? () => void fresh() : toAgent} disabled={busy} className="press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 border-edge bg-fg-yellow px-4 py-2 text-sm font-bold text-ink disabled:opacity-50">{status === "closed" ? <><Plus className="size-4" />Nouvelle conversation</> : <><Headset className="size-4" />Parler à un agent</>}</button>}
+          {status === "ai" && ["Comment déposer ?", "Comment retirer ?", "Mon bonus"].map((q) => <button key={q} type="button" onClick={() => setInput(q)} className="press min-h-11 shrink-0 rounded-full border-2 border-edge bg-card px-4 py-2 text-sm font-semibold text-foreground">{q}</button>)}
+          {(status === "waiting" || status === "active") && <button type="button" onClick={() => void finish()} className="press min-h-11 shrink-0 rounded-full border-2 border-edge bg-card px-4 py-2 text-sm font-semibold text-foreground">Terminer la conversation</button>}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex shrink-0 items-end gap-2 bg-cream px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+          <textarea rows={1} value={input} disabled={!canWrite} onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+            aria-label="Votre message" placeholder={canWrite ? "Écrivez votre message…" : "Conversation terminée"}
+            className="max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-2xl border-2 border-edge bg-card px-4 py-3 text-base text-foreground outline-none focus-visible:ring-2 disabled:opacity-50" />
+          <button type="submit" disabled={busy || !input.trim() || !canWrite} aria-label="Envoyer" className="ink-btn size-12 shrink-0 bg-fg-yellow !p-0 text-ink disabled:opacity-40"><ArrowUp className="size-5" /></button>
+        </form>
+
+        {history && (
+          <div className="absolute inset-0 z-10 flex flex-col justify-end bg-black/55" onClick={() => setHistory(false)}>
+            <div role="dialog" aria-label="Mes conversations" onClick={(e) => e.stopPropagation()} className="flex max-h-[80%] flex-col rounded-t-[28px] border-2 border-edge bg-cream pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-center justify-between px-4 pt-4">
+                <h2 className="font-display text-lg font-extrabold">Mes conversations</h2>
+                <button type="button" aria-label="Fermer" onClick={() => setHistory(false)} className="flex size-10 items-center justify-center rounded-full"><X className="size-5" /></button>
+              </div>
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3">
+                <button type="button" onClick={() => void fresh()} className="press ink-card flex min-h-12 w-full items-center gap-2 p-3 text-sm font-bold"><Plus className="size-4" />Nouvelle conversation</button>
+                {list.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Aucune conversation pour le moment.</p>}
+                {list.map((t) => (
+                  <button key={t.id} type="button" onClick={() => { setTicketId(t.id); setHistory(false); }} className={`press ink-card block w-full p-3 text-left ${t.id === ticketId ? "!bg-fg-yellow" : ""}`}>
+                    <div className="truncate text-sm font-bold">{t.subject ?? "Conversation"}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{new Date(t.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} · {statusLabel(t)}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
+  return mounted ? createPortal(page, document.body) : null;
 }
 
 function Bubble({ who, body, agent }: { who: SupportMsg["sender"]; body: string; agent?: string | null }) {
-  if (who === "user") return <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm border-2 border-edge bg-ink px-4 py-3 text-sm leading-relaxed text-cream">{body}</div>;
+  if (who === "user") return <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm border-2 border-edge bg-ink px-4 py-3 text-[15px] leading-relaxed text-cream">{body}</div>;
   if (who === "system") return <div className="mx-auto max-w-[90%] rounded-xl bg-card px-3 py-2 text-center text-xs text-muted-foreground">{body}</div>;
   return (
     <div className="flex items-start gap-2">
-      {who === "ai" ? <img src={fox} alt="" className="mt-0.5 size-8 shrink-0 rounded-full border-2 border-edge object-cover" /> : <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-xs font-bold">{(agent ?? "A").slice(0, 1)}</span>}
-      <div className="min-w-0 max-w-[88%] break-words rounded-2xl rounded-tl-sm border-2 border-edge bg-card px-4 py-3 text-sm leading-relaxed text-foreground">
+      {who === "ai" ? <img src={fox} alt="" className="mt-0.5 size-9 shrink-0 rounded-full border-2 border-edge object-cover" /> : <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-xs font-bold">{(agent ?? "A").slice(0, 1)}</span>}
+      <div className="min-w-0 max-w-[90%] break-words rounded-2xl rounded-tl-sm border-2 border-edge bg-card px-4 py-3 text-[15px] leading-relaxed text-foreground">
         {who === "agent" && agent && <div className="mb-0.5 text-[11px] font-bold">{agent}</div>}
         <div className="prose prose-sm max-w-none"><ReactMarkdown>{body}</ReactMarkdown></div>
       </div>

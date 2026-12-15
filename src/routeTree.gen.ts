@@ -15,6 +15,7 @@ import { Route as AgentRouteImport } from './routes/agent'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BetsRouteImport } from './routes/bets'
 import { Route as DailyRouteImport } from './routes/daily'
+import { Route as EditProfileRouteImport } from './routes/edit-profile'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as InvestRouteImport } from './routes/invest'
 import { Route as LoginRouteImport } from './routes/login'
@@ -25,6 +26,7 @@ import { Route as ReferralRouteImport } from './routes/referral'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SportsRouteImport } from './routes/sports'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as CasinoIndexRouteImport } from './routes/casino.index'
@@ -62,6 +64,11 @@ const BetsRoute = BetsRouteImport.update({
 const DailyRoute = DailyRouteImport.update({
   id: '/daily',
   path: '/daily',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EditProfileRoute = EditProfileRouteImport.update({
+  id: '/edit-profile',
+  path: '/edit-profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FaqRoute = FaqRouteImport.update({
@@ -112,6 +119,11 @@ const SportsRoute = SportsRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerificationRoute = VerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WalletRoute = WalletRouteImport.update({
@@ -166,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
+  '/edit-profile': typeof EditProfileRoute
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
   '/login': typeof LoginRoute
@@ -176,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
   '/terms': typeof TermsRoute
+  '/verification': typeof VerificationRoute
   '/wallet': typeof WalletRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/casino/$slug': typeof CasinoSlugRoute
@@ -192,6 +206,7 @@ export interface FileRoutesByTo {
   '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
+  '/edit-profile': typeof EditProfileRoute
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
   '/login': typeof LoginRoute
@@ -202,6 +217,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
   '/terms': typeof TermsRoute
+  '/verification': typeof VerificationRoute
   '/wallet': typeof WalletRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/casino/$slug': typeof CasinoSlugRoute
@@ -220,6 +236,7 @@ export interface FileRoutesById {
   '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
+  '/edit-profile': typeof EditProfileRoute
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
   '/login': typeof LoginRoute
@@ -230,6 +247,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
   '/terms': typeof TermsRoute
+  '/verification': typeof VerificationRoute
   '/wallet': typeof WalletRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/casino/$slug': typeof CasinoSlugRoute
@@ -248,6 +266,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/bets'
     | '/daily'
+    | '/edit-profile'
     | '/faq'
     | '/invest'
     | '/login'
@@ -258,6 +277,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sports'
     | '/terms'
+    | '/verification'
     | '/wallet'
     | '/admin'
     | '/casino/$slug'
@@ -274,6 +294,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/bets'
     | '/daily'
+    | '/edit-profile'
     | '/faq'
     | '/invest'
     | '/login'
@@ -284,6 +305,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sports'
     | '/terms'
+    | '/verification'
     | '/wallet'
     | '/admin'
     | '/casino/$slug'
@@ -301,6 +323,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/bets'
     | '/daily'
+    | '/edit-profile'
     | '/faq'
     | '/invest'
     | '/login'
@@ -311,6 +334,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sports'
     | '/terms'
+    | '/verification'
     | '/wallet'
     | '/_authenticated/admin'
     | '/casino/$slug'
@@ -329,6 +353,7 @@ export interface RootRouteChildren {
   AssistantRoute: typeof AssistantRoute
   BetsRoute: typeof BetsRoute
   DailyRoute: typeof DailyRoute
+  EditProfileRoute: typeof EditProfileRoute
   FaqRoute: typeof FaqRoute
   InvestRoute: typeof InvestRoute
   LoginRoute: typeof LoginRoute
@@ -339,6 +364,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SportsRoute: typeof SportsRoute
   TermsRoute: typeof TermsRoute
+  VerificationRoute: typeof VerificationRoute
   WalletRoute: typeof WalletRoute
   CasinoSlugRoute: typeof CasinoSlugRoute
   MatchIdRoute: typeof MatchIdRoute
@@ -391,6 +417,13 @@ declare module '@tanstack/react-router' {
       path: '/daily'
       fullPath: '/daily'
       preLoaderRoute: typeof DailyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edit-profile': {
+      id: '/edit-profile'
+      path: '/edit-profile'
+      fullPath: '/edit-profile'
+      preLoaderRoute: typeof EditProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/faq': {
@@ -461,6 +494,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verification': {
+      id: '/verification'
+      path: '/verification'
+      fullPath: '/verification'
+      preLoaderRoute: typeof VerificationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wallet': {
@@ -547,6 +587,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssistantRoute: AssistantRoute,
   BetsRoute: BetsRoute,
   DailyRoute: DailyRoute,
+  EditProfileRoute: EditProfileRoute,
   FaqRoute: FaqRoute,
   InvestRoute: InvestRoute,
   LoginRoute: LoginRoute,
@@ -557,6 +598,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SportsRoute: SportsRoute,
   TermsRoute: TermsRoute,
+  VerificationRoute: VerificationRoute,
   WalletRoute: WalletRoute,
   CasinoSlugRoute: CasinoSlugRoute,
   MatchIdRoute: MatchIdRoute,

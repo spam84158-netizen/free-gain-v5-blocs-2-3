@@ -19,6 +19,7 @@ Supabase → SQL Editor → coller le fichier → Run. Chaque script peut être 
 | 8 | `008-mission-paris.sql` | Mission « 3 paris » : 100 F de bonus, une fois tous les 3 jours, vérifiée par la base | `bets`, `wallet_credits`, `profiles` existent |
 | 9 | `009-support-agents.sql` | Assistance : conversations, messages, agents humains (voir l'en-tête pour ajouter un agent) | `is_admin()`, `profiles` existent |
 | 10 | `010-blocage-anciennes-versions.sql` | Retraits et jeux du casino refusés (HTTP 426) pour une version sous `min_build` ; l'app affiche alors « Mise à jour disponible » | 006, SQL-V24 (`wallet_commit`), `withdrawals` existent |
+| 11 | `011-profil-modifiable.sql` | Le joueur peut changer son nom de profil et sa photo (fonction `update_my_profile`, rien d'autre n'est modifiable) | `profiles` existe |
 
 Une fois un script exécuté avec succès, déplacez-le dans `sql/executed/`.
 

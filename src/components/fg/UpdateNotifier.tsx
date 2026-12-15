@@ -48,6 +48,15 @@ export function UpdateNotifier() {
       localStorage.setItem("fg-update-done", JSON.stringify([...new Set([...prev, ...targets.current])].slice(-20)));
     } catch { /* stockage indisponible */ }
     try {
+      // La connexion est mise à l'abri avant le rechargement : la mise à jour ne déconnecte plus personne.
+      const { supabase, supabaseConfigured } = await import("@/lib/supabase/client");
+      if (supabaseConfigured) {
+        const { saveSessionBackup } = await import("@/lib/session-backup");
+        const { data } = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000))]);
+        saveSessionBackup(data.session?.refresh_token);
+      }
+    } catch { /* on continue */ }
+    try {
       const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
       await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
       if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }

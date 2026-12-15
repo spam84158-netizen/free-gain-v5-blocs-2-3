@@ -19,6 +19,7 @@ import { LoginGate } from "../components/fg/LoginGate";
 import { NoticeBar } from "../components/fg/NoticeBar";
 import { AccountScope } from "../components/fg/AccountScope";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
+import { NewAccountWelcome } from "../components/fg/NewAccountWelcome";
 import { InstallGate } from "../components/fg/InstallGate";
 import { UpdateNotifier } from "../components/fg/UpdateNotifier";
 import { RefClaim } from "../components/fg/RefClaim";
@@ -113,9 +114,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico?v=55", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.ico?v=57", type: "image/x-icon" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=55" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=57" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" },
@@ -156,6 +157,7 @@ function RootComponent() {
             <Outlet />
           </AppShell></LoginGate>
           <Festive />
+          <NewAccountWelcome />
           <LaunchScreen />
           <InstallGate />
           <UpdateNotifier />
