@@ -58,6 +58,11 @@ export default {
     if (new URL(request.url).pathname === "/api/min-build") {
       return new Response(JSON.stringify({ min: await getMinBuild() }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
     }
+    // Diagnostic technique (IA, Telegram, clés) : réservé à qui connaît DIAG_KEY.
+    if (new URL(request.url).pathname === "/api/diag") {
+      const { handleDiag } = await import("./lib/diag.server");
+      return handleDiag(request);
+    }
     // Mise à jour souple : un client dont le build est inférieur au minimum de la base n'accède plus à l'API.
     if (await isOutdatedClient(request)) {
       return new Response(JSON.stringify({ error: "update_required" }), { status: 426, headers: { "content-type": "application/json" } });

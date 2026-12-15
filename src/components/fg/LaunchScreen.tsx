@@ -8,8 +8,9 @@ import { SHOW_INTRO_EVENT } from "@/lib/welcome";
 const LAST_ACTIVE_KEY = "fg-last-active-time";
 /** Absent plus de 3 minutes : l'écran « Bon retour » s'affiche au retour (et à la toute première ouverture). */
 const INACTIVE_THRESHOLD_MS = 3 * 60 * 1000;
-/** Durée fixe de l'écran : 5 secondes, compte à rebours 5 → 1. */
-const SHOW_MS = 5000;
+/** Durée fixe de l'écran : 7 secondes, compte à rebours 7 → 1. */
+const SHOW_SECS = 7;
+const SHOW_MS = SHOW_SECS * 1000;
 const R = 47;
 const CIRC = 2 * Math.PI * R;
 
@@ -34,10 +35,11 @@ export function LaunchScreen() {
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [secs, setSecs] = useState(5);
+  const [secs, setSecs] = useState(SHOW_SECS);
   const [needTap, setNeedTap] = useState(false);
   const festive = useFestive();
   const tapRef = useRef<() => void>(() => {});
+  const shownRef = useRef(false);
   const half = Math.ceil(CLUBS.length / 2);
   const rows = useMemo(() => [CLUBS.slice(0, half), CLUBS.slice(half)], [half]);
 
@@ -52,7 +54,7 @@ export function LaunchScreen() {
       markActive();
       player?.stop(500); player = null;
       setLeaving(true);
-      endTimer = setTimeout(() => { setVisible(false); setLeaving(false); }, 480);
+      endTimer = setTimeout(() => { setVisible(false); setLeaving(false); shownRef.current = false; }, 480);
     };
 
     const shouldShow = () => {
@@ -62,9 +64,11 @@ export function LaunchScreen() {
       } catch { return false; }
     };
     const run = () => {
+      if (shownRef.current) return; // déjà à l'écran : pas de second départ
+      shownRef.current = true;
       stop();
       const id = runId;
-      setProgress(0); setLeaving(false); setSecs(5); setNeedTap(false); setVisible(true);
+      setProgress(0); setLeaving(false); setSecs(SHOW_SECS); setNeedTap(false); setVisible(true);
       // Musique : un morceau différent à chaque ouverture. Bloquée par le navigateur ? un toucher la lance.
       void startIntroSound().then((p) => {
         if (id !== runId) { p.stop(0); return; }

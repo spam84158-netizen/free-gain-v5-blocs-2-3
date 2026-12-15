@@ -8,6 +8,16 @@ import { compressImage } from "@/lib/image";
 
 type Side = "front" | "back";
 
+/** Traduit l'erreur du stockage en une phrase qui dit quoi faire. */
+function explainUpload(m: string): string {
+  if (/row-level security|policy|not allowed|unauthorized|403/i.test(m)) return "Droits d'envoi refusés par la base : l'administrateur doit exécuter sql/pending/012-kyc-envoi-photos.sql dans Supabase (SQL Editor). Détail : " + m;
+  if (/bucket.*not found|not found/i.test(m)) return "Le dossier « kyc » n'existe pas : exécutez sql/pending/012-kyc-envoi-photos.sql dans Supabase. Détail : " + m;
+  if (/mime|type/i.test(m)) return "Format de photo refusé : prenez une photo JPEG ou PNG. Détail : " + m;
+  if (/size|large|payload|413/i.test(m)) return "Photo trop lourde : reprenez-la en qualité normale. Détail : " + m;
+  if (/fetch|network|failed/i.test(m)) return "Connexion instable : réessayez dans un instant. Détail : " + m;
+  return m;
+}
+
 /** ID card upload (front + back), requested only for operations that require extra verification. */
 export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification" }: { onSubmitted?: () => void | Promise<void>; submitLabel?: string }) {
   const { session, kyc, refresh } = useAuth();
@@ -29,8 +39,14 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
     const paths: Record<Side, string> = { front: `${uid}/${t}-recto`, back: `${uid}/${t}-verso` };
     for (const side of ["front", "back"] as Side[]) {
       const img = await compressImage(files[side]!);
-      const { error } = await supabase.storage.from("kyc").upload(paths[side], img, { contentType: img.type, upsert: true });
-      if (error) { setBusy(false); toast.error("Envoi de la photo impossible.", { description: error.message }); return; }
+      const put = () => supabase.storage.from("kyc").upload(paths[side], img, { contentType: img.type || "image/jpeg", upsert: false });
+      let { error } = await put();
+      if (error) { // connexion renouvelée puis un second essai (jeton expiré, réseau instable)
+        await supabase.auth.refreshSession().catch(() => undefined);
+        await new Promise((r) => setTimeout(r, 600));
+        ({ error } = await put());
+      }
+      if (error) { setBusy(false); toast.error("Envoi de la photo impossible.", { description: explainUpload(error.message) }); return; }
     }
     const { error } = await supabase.from("kyc_requests").insert({ user_id: uid, front_path: paths.front, back_path: paths.back });
     if (error) { setBusy(false); toast.error("Envoi du dossier impossible.", { description: error.message }); return; }

@@ -2,6 +2,8 @@ import { useEffect, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/supabase/client";
+import { SHOW_INTRO_EVENT } from "@/lib/welcome";
+import { Logo } from "./Logo";
 
 // Pages visibles sans compte : connexion, réinitialisation du mot de passe, conditions, FAQ.
 // /admin affiche son propre formulaire de connexion (voir routes/_authenticated/route.tsx).
@@ -17,14 +19,17 @@ export function LoginGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (ready && !session && !open) void nav({ to: "/login", replace: true });
   }, [ready, session, open, nav]);
-  if (open || (ready && session)) return <>{children}</>;
+  const connecting = !(open || (ready && session));
+  // Pendant la connexion : plus de « Connexion en cours… », c'est l'écran d'intro (7 s, avec la musique) qui s'affiche par-dessus.
+  useEffect(() => {
+    if (!connecting) return;
+    const t = window.setTimeout(() => window.dispatchEvent(new Event(SHOW_INTRO_EVENT)), 60);
+    return () => window.clearTimeout(t);
+  }, [connecting]);
+  if (!connecting) return <>{children}</>;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground" aria-busy="true">
-      <div role="status" className="ink-card w-full max-w-xs space-y-3 p-6 text-center">
-        <span aria-hidden="true" className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow font-display text-lg font-extrabold text-ink">FG</span>
-        <p className="eyebrow">Free Gain</p>
-        <p className="text-sm font-semibold">Connexion en cours…</p>
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true">
+      <span className="animate-pulse opacity-60"><Logo size={56} /></span>
     </div>
   );
 }

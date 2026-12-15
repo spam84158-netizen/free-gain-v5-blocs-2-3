@@ -11,9 +11,8 @@ import { fmtF } from "@/lib/format";
 import { TelegramCard } from "@/components/fg/TelegramCard";
 import { cn } from "@/lib/utils";
 import { THEMES } from "@/lib/theme";
-import { Check, Palette, Volume2, VolumeX, Pencil, Smartphone, PanelTop } from "lucide-react";
+import { Check, Palette, Volume2, VolumeX, Pencil, Smartphone } from "lucide-react";
 import { isInstalledApp } from "@/lib/install";
-import { useNoticeSetting } from "@/components/fg/NoticeBar";
 import { useSoundSetting } from "@/lib/use-sound";
 import { sfx } from "@/lib/sfx";
 
@@ -83,7 +82,6 @@ function Profile() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const { volume, setVolume } = useSoundSetting();
-  const { shown: noticeShown, setShown: setNoticeShown } = useNoticeSetting();
   const installed = typeof window !== "undefined" && isInstalledApp();
   const signOut = async () => {
     await qc.cancelQueries();
@@ -196,16 +194,6 @@ function Profile() {
             onPointerUp={() => sfx("click")} onKeyUp={() => sfx("click")}
             className="mt-3 h-8 w-full accent-[var(--color-primary)]"
           />
-        </div>
-        <div className="ink-card mb-3 p-3.5">
-          <button type="button" role="switch" aria-checked={noticeShown} onClick={() => setNoticeShown(!noticeShown)} className="flex w-full items-center gap-3 text-left">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"><PanelTop className="size-5" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-sm font-bold leading-snug">Bandeau d'infos en haut</span>
-              <span className="block text-xs text-muted-foreground">{noticeShown ? "Affiché — touchez pour le réduire" : "Masqué — touchez pour l'afficher"}</span>
-            </span>
-            <span aria-hidden="true" className={cn("flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-edge px-0.5 transition-colors", noticeShown ? "bg-fg-green justify-end" : "bg-muted justify-start")}><span className="size-5 rounded-full border-2 border-edge bg-cream" /></span>
-          </button>
         </div>
         {!installed && (
           <div className="ink-card mb-3 p-3.5">
