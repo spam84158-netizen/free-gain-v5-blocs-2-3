@@ -1,18 +1,42 @@
 #!/usr/bin/env bash
-# Envoie les identifiants de IDENTIFIANTS-A-REMPLIR.env vers les secrets du Worker "free-gain".
-set -euo pipefail
+set -Eeuo pipefail
+
 F="IDENTIFIANTS-A-REMPLIR.env"
-[ -f "$F" ] || { echo "Fichier $F introuvable"; exit 1; }
-TMP=$(mktemp); trap 'rm -f "$TMP"' EXIT
-echo "{" > "$TMP"; first=1
-while IFS='=' read -r k v; do
-  [[ -z "$k" || "$k" =~ ^# ]] && continue
-  v="${v//$'\r'/}"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"   # retire retour à la ligne et espaces
-  v="${v#\"}"; v="${v%\"}"; v="${v#\'}"; v="${v%\'}"                              # retire les guillemets collés par erreur
-  v="${v//\"/\\\"}"; [ -z "$v" ] && continue
-  [ $first -eq 0 ] && echo "," >> "$TMP"; first=0
-  printf '"%s":"%s"' "$k" "$v" >> "$TMP"
+
+[ -f "$F" ] || {
+  echo "ERREUR : fichier $F introuvable."
+  exit 1
+}
+
+echo "Vérification des identifiants..."
+COUNT=0
+
+while IFS='=' read -r KEY VALUE || [[ -n "${KEY:-}" ]]; do
+  [[ -z "${KEY:-}" || "$KEY" =~ ^[[:space:]]*# ]] && continue
+  KEY="${KEY//$'\r'/}"
+  VALUE="${VALUE//$'\r'/}"
+  VALUE="${VALUE#"${VALUE%%[![:space:]]*}"}"
+  VALUE="${VALUE%"${VALUE##*[![:space:]]}"}"
+  VALUE="${VALUE#\"}"
+  VALUE="${VALUE%\"}"
+  VALUE="${VALUE#\'}"
+  VALUE="${VALUE%\'}"
+
+  [[ -z "$VALUE" ]] && continue
+
+  [[ "$KEY" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || {
+    echo "ERREUR : nom de variable invalide."
+    exit 1
+  }
+
+  COUNT=$((COUNT + 1))
 done < "$F"
-echo "}" >> "$TMP"
-npx wrangler secret bulk "$TMP"
-echo "OK : identifiants envoyés. Les valeurs vides ont été ignorées."
+
+[ "$COUNT" -gt 0 ] || {
+  echo "ERREUR : aucun identifiant renseigné."
+  exit 1
+}
+
+echo "$COUNT identifiant(s) vérifié(s)."
+echo "Configuration Cloudflare à effectuer via le Dashboard."
+echo "Aucun secret n'a été envoyé depuis Android."
