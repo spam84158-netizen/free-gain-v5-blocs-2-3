@@ -11,6 +11,8 @@ Supabase → SQL Editor → coller le fichier → Run. Chaque script peut être 
 |---|---|---|---|
 | 1 | `001-generateur-cotes.sql` | Réglages du générateur de cotes, historique, contrôle des limites dans `place_bet` | `app_settings`, `wallet_state`, `wallet_credits`, `bets`, `is_admin()`, `log_action()` existent (V12, V27/V28) |
 | 2 | `002-parrainage.sql` | Code de parrainage unique par compte, attribution du parrain, tableau de bord | `profiles`, `kyc_requests`, `wallet_credits` existent ; état réel de la table `referrals` (voir l'en-tête du script) |
+| 3 | `003-role-agent.sql` | Ajoute le rôle « agent » (support). À lancer seul, avant 004 | le type `app_role` existe |
+| 4 | `004-assistance.sql` | Tickets d'assistance, messages, relais vers un agent, agents anonymes, gestion des agents | `profiles`, `is_admin()`, `log_action()` existent |
 
 Une fois un script exécuté avec succès, déplacez-le dans `sql/executed/`.
 

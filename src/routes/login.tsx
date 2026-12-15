@@ -1,11 +1,11 @@
 import { db } from "@/lib/db";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Globe, Loader2, Phone, ArrowLeft, CheckCircle2, ChevronDown, Lock, Mail, Eye, EyeOff } from "lucide-react";
+import { Loader2, Phone, ArrowLeft, CheckCircle2, ChevronDown, Lock, Mail, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import fox from "@/assets/hero-fox.webp";
-import { Logo } from "@/components/fg/Logo";
+import { takePendingAgent } from "@/lib/support-pending";
 import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -53,8 +53,10 @@ function Login() {
   // Connecté : on lie le numéro saisi au compte (si besoin) puis on entre.
   useEffect(() => {
     if (!session) return;
+    // Lien d'agent reçu avant la connexion : on y retourne directement.
+    const enter = () => { const t = takePendingAgent(); if (t === null) void nav({ to: "/" }); else void nav({ to: "/agent", search: t ? { ticket: t } : {} }); };
     const p = safeGet("fg-pending-phone");
-    if (!p) { nav({ to: "/" }); return; }
+    if (!p) { enter(); return; }
     void db.rpc("claim_phone", { _phone: p }).then(async ({ error }) => {
       safeDel("fg-pending-phone");
       if (error) {
@@ -63,7 +65,7 @@ function Login() {
         setGateStep("phone");
         return;
       }
-      nav({ to: "/" });
+      enter();
     });
   }, [session, nav]);
 
@@ -126,18 +128,10 @@ function Login() {
     else { toast.success("Connexion administrateur réussie"); nav({ to: "/admin" }); }
   };
 
-  const Header = (
-    <header className="grid grid-cols-[auto_1fr_auto] border-b-2 border-edge bg-card text-foreground">
-      <Link to="/" className="flex min-h-14 items-center border-r-2 border-edge px-4 py-4"><Logo size={34} /></Link>
-      <span className="flex items-center justify-center gap-1.5 text-sm"><Globe className="size-4" />Français</span>
-      <button onClick={() => toast("Assistance : utilisez le bouton assistant dans l'application")} className="min-h-14 border-l-2 border-edge px-4 text-sm font-bold">Assistance</button>
-    </header>
-  );
 
   if (gateStep !== "auth") {
     return (
       <div className="fg-login bg-background pb-10 text-foreground">
-        {Header}
 
         <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
           <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last !h-20 !w-20 sm:!h-28 sm:!w-28" />
@@ -215,7 +209,6 @@ function Login() {
 
   return (
     <div className="fg-login bg-background pb-10 text-foreground">
-      {Header}
 
       <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
         <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last !h-20 !w-20 sm:!h-28 sm:!w-28" />

@@ -1,0 +1,11 @@
+Sons de Free Gain — tous issus des packs audio de Kenney (https://kenney.nl), licence Creative Commons Zero (CC0 1.0) :
+usage commercial libre, sans attribution obligatoire.
+
+win.mp3      Music Jingles — jingles_steel_2
+lose.mp3     Music Jingles — jingles_steel_14
+cashout.mp3  Digital Audio — power_up_8 + Interface Sounds — confirmation_002
+crash.mp3    Sci-Fi Sounds — explosion_crunch_000 + low_frequency_explosion_000
+click.mp3    Interface Sounds — click_002
+tick.mp3     Interface Sounds — click_004
+end.mp3      Interface Sounds — bong_001
+notify.mp3   Interface Sounds — confirmation_001

@@ -1,8 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useSoundSetting } from "@/lib/use-sound";
+import { SoundToggle } from "@/components/fg/SoundToggle";
 import { stopAllSfx } from "@/lib/sfx";
-import { ArrowLeft, Info, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { gameBySlug } from "@/lib/games";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
@@ -56,7 +56,6 @@ function GamePage() {
   const g = gameBySlug(slug)!;
   const { balance, gameNet, claimCashback } = useStore();
   const cb = cashbackAmount(gameNet[g.slug] ?? 0, g.cashback);
-  const { on: sound, toggle: toggleSound } = useSoundSetting();
   const { games: gameCfg } = useSettings();
   const enabled = gameCfg[g.slug]?.enabled !== false;
   const [rules, setRules] = useState(false);
@@ -66,20 +65,14 @@ function GamePage() {
 
   return (
     <div className="fg-content-page fg-stagger space-y-4 p-4 pb-8">
+      <div key={g.slug} className="fg-game-intro" aria-hidden="true"><img src={g.img} alt="" /><strong>{g.name}</strong></div>
       <nav className="flex items-center justify-between gap-2" aria-label="Navigation du jeu">
         <Link to="/casino" className="ink-btn !min-h-10 bg-card !px-3.5 text-sm text-foreground" aria-label="Retour au casino">
           <ArrowLeft className="size-4" />Casino
         </Link>
 
         <div className="flex gap-2">
-          <button
-            onClick={toggleSound}
-            aria-label={sound ? "Couper le son" : "Activer le son"}
-            aria-pressed={sound}
-            className="ink-btn !min-h-10 !w-10 !px-0 bg-card text-foreground"
-          >
-            {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
-          </button>
+          <SoundToggle />
           <button
             onClick={() => setRules(!rules)}
             aria-label="Règles"

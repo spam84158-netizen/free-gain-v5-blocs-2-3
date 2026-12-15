@@ -15,6 +15,8 @@ import { useMatches } from "@/lib/use-matches";
 import { DEFAULT_SETTINGS, NETWORKS, settingsQuery, type NetworkId, type Settings } from "@/lib/settings";
 import { PayLogo } from "@/components/fg/PayLogo";
 import { OddsEngineAdmin } from "@/components/fg/OddsEngineAdmin";
+import { AgentsAdmin } from "@/components/fg/AgentsAdmin";
+import { Headset } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administration — Free Gain" }, { name: "robots", content: "noindex" }] }),
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 const tabs = [
   ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
   ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["odds", "Cotes", Tag], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
-  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
+  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["agents", "Agents", Headset], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 type P = { id: string; display_name: string | null; email: string | null; status: string; created_at: string };
@@ -85,6 +87,7 @@ function Admin() {
         {tab === "notif" && <Notifications />}
         {tab === "set" && <SettingsAdmin />}
         {tab === "ref" && <ReferralAdmin />}
+        {tab === "agents" && <AgentsAdmin />}
         {tab === "promo" && <PromoAdmin />}
         {tab === "log" && <ActivityLog />}
         {tab === "sec" && <><SecurityInfo /><KycList /></>}

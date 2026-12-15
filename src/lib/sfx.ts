@@ -1,17 +1,73 @@
-// Game sound effects, synthesised with the Web Audio API (no audio files to load).
-// Extended for Aviator: separate sounds for flight, cashout, crash, win.
-type Kind = "play" | "win" | "lose" | "tick" | "cash" | "fly" | "cashout" | "crash_boom" | "quiz_correct" | "quiz_wrong" | "quiz_tick";
+// Sons de Free Gain : de vrais fichiers audio (public/sounds, packs Kenney CC0) joués par Web Audio.
+// Tant qu'un fichier n'est pas encore chargé (ou si le réseau le refuse), l'ancien son synthétisé prend le relais.
+export type SfxKind = "play" | "win" | "lose" | "tick" | "cash" | "fly" | "cashout" | "crash_boom" | "quiz_correct" | "quiz_wrong" | "quiz_tick" | "click" | "end" | "notify";
+type Kind = SfxKind;
+type FileId = "win" | "lose" | "cashout" | "crash" | "click" | "tick" | "end" | "notify";
+const FILES: FileId[] = ["win", "lose", "cashout", "crash", "click", "tick", "end", "notify"];
+/** Événement de jeu → fichier, volume relatif et vitesse de lecture. */
+const SAMPLE: Partial<Record<Kind, { file: FileId; gain: number; rate?: number }>> = {
+  play: { file: "click", gain: 0.9 },
+  click: { file: "click", gain: 0.8 },
+  tick: { file: "tick", gain: 0.55 },
+  quiz_tick: { file: "tick", gain: 0.8, rate: 1.25 },
+  cash: { file: "cashout", gain: 0.85 },
+  cashout: { file: "cashout", gain: 1 },
+  win: { file: "win", gain: 1 },
+  quiz_correct: { file: "cashout", gain: 0.9, rate: 1.12 },
+  lose: { file: "lose", gain: 0.9 },
+  quiz_wrong: { file: "lose", gain: 0.8, rate: 1.3 },
+  crash_boom: { file: "crash", gain: 1 },
+  end: { file: "end", gain: 0.9 },
+  notify: { file: "notify", gain: 0.9 },
+};
+const buffers = new Map<FileId, AudioBuffer>();
+let loading = false;
+/** Charge les fichiers une seule fois, après le premier geste (le moteur audio existe alors). */
+function preload() {
+  if (loading || !ctx || typeof fetch === "undefined") return;
+  loading = true;
+  const c = ctx;
+  FILES.forEach((id) => {
+    void fetch(`/sounds/${id}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((raw) => new Promise<AudioBuffer>((res, rej) => { void c.decodeAudioData(raw, res, rej); }))
+      .then((buf) => { buffers.set(id, buf); })
+      .catch(() => { /* le son synthétisé reste utilisé pour ce fichier */ });
+  });
+}
+function playSample(kind: Kind): boolean {
+  const m = SAMPLE[kind];
+  const buf = m && buffers.get(m.file);
+  if (!ctx || !m || !buf) return false;
+  const src = ctx.createBufferSource(); const g = ctx.createGain();
+  src.buffer = buf; src.playbackRate.value = m.rate ?? 1; g.gain.value = m.gain * SAMPLE_GAIN;
+  src.connect(g).connect(out()); src.start();
+  return true;
+}
 let ctx: AudioContext | null = null;
 // Toutes les sorties passent par un seul gain principal : on peut tout couper d'un coup en quittant un jeu.
 let master: GainNode | null = null;
 let limiter: DynamicsCompressorNode | null = null;
-/** Volume général : les haut-parleurs de téléphone restituent mal les sons faibles ou graves. */
+/** Volume général des sons synthétisés : les haut-parleurs de téléphone restituent mal les sons faibles ou graves. */
 const MASTER_GAIN = 2.4;
+/** Les fichiers sont déjà normalisés : on compense le gain principal pour qu'ils ne saturent pas. */
+const SAMPLE_GAIN = 0.42;
+const VOL_KEY = "fg-volume";
+const DEFAULT_VOLUME = 80;
+/** Volume choisi par le joueur, de 0 à 100 (enregistré sur l'appareil). */
+export const getVolume = () => {
+  try { const v = Number(localStorage.getItem(VOL_KEY) ?? DEFAULT_VOLUME); return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : DEFAULT_VOLUME; } catch { return DEFAULT_VOLUME; }
+};
+export const setVolume = (v: number) => {
+  const n = Math.min(100, Math.max(0, Math.round(v)));
+  try { localStorage.setItem(VOL_KEY, String(n)); } catch { /* stockage indisponible */ }
+  if (master && ctx) master.gain.setTargetAtTime(MASTER_GAIN * (n / 100), ctx.currentTime, 0.02);
+};
 const out = (): AudioNode => {
   if (!master) {
     // Limiteur partagé : permet un volume plus fort sans saturation.
     if (!limiter) { limiter = ctx!.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.15; limiter.connect(ctx!.destination); }
-    master = ctx!.createGain(); master.gain.value = MASTER_GAIN; master.connect(limiter);
+    master = ctx!.createGain(); master.gain.value = MASTER_GAIN * (getVolume() / 100); master.connect(limiter);
   }
   return master;
 };
@@ -46,6 +102,7 @@ function unlockAudio() {
   const c = ensureCtx();
   if (!c) return;
   if (c.state !== "running") void c.resume().catch(() => { /* nouveau geste nécessaire */ });
+  preload();
   try {
     // Un échantillon muet joué pendant le geste : nécessaire pour Safari iPhone.
     const src = c.createBufferSource();
@@ -99,7 +156,10 @@ function noise(start: number, dur: number, gain = 0.08) {
 
 export function sfx(kind: Kind) {
   if (typeof window === "undefined" || !soundOn()) return;
+  if (getVolume() === 0) return;
   whenRunning(() => { try {
+    preload();
+    if (playSample(kind)) return;
     switch (kind) {
       // Bet placed / game start
       case "play":
@@ -171,6 +231,17 @@ export function sfx(kind: Kind) {
       // Quiz countdown tick (urgent)
       case "quiz_tick":
         tone(880, 0, 0.05, "square", 0.06);
+        break;
+
+      case "click":
+        tone(900, 0, 0.04, "square", 0.05);
+        break;
+      case "end":
+        tone(440, 0, 0.18, "sine", 0.12, 330);
+        break;
+      case "notify":
+        tone(784, 0, 0.1, "triangle", 0.12);
+        tone(1175, 0.09, 0.16, "triangle", 0.12);
         break;
     }
   } catch { /* audio unavailable */ } });

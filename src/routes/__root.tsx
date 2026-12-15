@@ -1,4 +1,5 @@
 import "../lib/version-guard";
+import "../lib/support-pending";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,

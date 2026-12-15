@@ -9,6 +9,7 @@ import { fmtF } from "@/lib/format";
 import { TelegramCard } from "@/components/fg/TelegramCard";
 import { cn } from "@/lib/utils";
 import { THEMES } from "@/lib/theme";
+import { VolumeSlider } from "@/components/fg/SoundToggle";
 import { Check, Palette } from "lucide-react";
 
 export const Route = createFileRoute("/profile")({
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 
-type AccountLink = "/admin" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/terms" | "/privacy-policy";
+type AccountLink = "/support" | "/agent" | "/admin" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/terms" | "/privacy-policy";
 
 function AccountRow({
   icon: Icon,
@@ -163,12 +164,16 @@ function Profile() {
             ))}
           </div>
         </div>
+        <div className="ink-card mb-3 p-3.5" role="group" aria-labelledby="sound-title">
+          <div id="sound-title" className="mb-2 font-display text-sm font-bold leading-snug">Sons des jeux</div>
+          <VolumeSlider />
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <AccountRow icon={Shield} label="Jeu responsable" right="Limites, pause" tone="bg-cream" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
           <AccountRow icon={LifeBuoy} label="FAQ" tone="bg-cream" to="/faq" />
           <AccountRow icon={Shield} label="Conditions d'utilisation" tone="bg-cream" to="/terms" />
           <AccountRow icon={Shield} label="Politique de confidentialité" tone="bg-cream" to="/privacy-policy" />
-          <AccountRow icon={LifeBuoy} label="Assistance" tone="bg-fg-pink" onClick={() => toast("Utilisez le bouton assistant en bas à droite")} />
+          <AccountRow icon={LifeBuoy} label="Assistance" right="Assistant et agents" tone="bg-fg-pink" to="/support" />
         </div>
       </section>
 
