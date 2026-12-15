@@ -94,11 +94,14 @@ export function Roulette() {
     const startTime = performance.now();
     const duration = 4200;
     let bAngle = ballAngle;
+    let lastTick = 0;
     const animateBall = (now: number) => {
       const t = Math.min(1, (now - startTime) / duration);
       const ease = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
       // La bille tourne dans le sens inverse de la roue, puis s'immobilise
       bAngle = ballAngle - ease * 720 + idx * SEG_DEG;
+      const tk = Math.floor(ease * 36);
+      if (tk !== lastTick) { lastTick = tk; snd("tick"); } // la bille passe sur les cases
       const r = 42 - ease * 10; // rayon diminue en fin
       setBallAngle(bAngle);
       setBallR(Math.max(32, r));

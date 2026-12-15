@@ -14,9 +14,25 @@ function usePlayable() {
   return { balance: real + (bonusOk ? bonus : 0), bonusOk, bonus };
 }
 
-export function StakeInput({ stake, setStake, disabled }: { stake: number; setStake: (n: number) => void; disabled?: boolean }) {
+export function StakeInput({ stake, setStake, disabled, compact }: { stake: number; setStake: (n: number) => void; disabled?: boolean; compact?: boolean }) {
   const { balance, bonusOk, bonus } = usePlayable();
   const q: [string, (n: number) => number][] = [["+100", (n) => n + 100], ["+500", (n) => n + 500], ["+1k", (n) => n + 1000], ["½", (n) => Math.max(100, Math.floor(n / 2))], ["x2", (n) => n * 2], ["Max", () => Math.floor(balance)]];
+  if (compact) {
+    const keep = ["½", "x2", "+500", "Max"];
+    return (
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-1">
+          <input disabled={disabled} inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
+            aria-label="Mise en F CFA" className="num h-10 min-w-0 flex-1 rounded-md border bg-background px-2 text-base outline-none focus:border-primary disabled:opacity-50" />
+          <span className="num text-xs text-muted-foreground">F</span>
+        </div>
+        <div className="grid grid-cols-4 gap-1">
+          {q.filter(([l]) => keep.includes(l)).map(([l, f]) => <button key={l} disabled={disabled} onClick={() => setStake(f(stake))} className="press num min-h-9 rounded-md border bg-elevated text-[11px] disabled:opacity-40">{l}</button>)}
+        </div>
+        {!bonusOk && bonus > 0 && <p className="text-[10px] text-muted-foreground">Bonus non valable ici.</p>}
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -33,9 +49,9 @@ export function StakeInput({ stake, setStake, disabled }: { stake: number; setSt
   );
 }
 
-export function ActionButton({ children, onClick, disabled, tone = "primary" }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: "primary" | "amber" | "loss" }) {
+export function ActionButton({ children, onClick, disabled, tone = "primary", compact }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: "primary" | "amber" | "loss"; compact?: boolean }) {
   const c = tone === "amber" ? "bg-amber text-primary-foreground" : tone === "loss" ? "bg-loss text-destructive-foreground" : "bg-primary text-primary-foreground";
-  return <button onClick={onClick} disabled={disabled} className={`press h-12 w-full rounded-lg font-semibold disabled:opacity-40 ${c}`}>{children}</button>;
+  return <button onClick={onClick} disabled={disabled} className={`press w-full rounded-lg font-semibold disabled:opacity-40 ${compact ? "h-10 text-sm" : "h-12"} ${c}`}>{children}</button>;
 }
 
 export function History({ items }: { items: { v: string; win: boolean }[] }) {

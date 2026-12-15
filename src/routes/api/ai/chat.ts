@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { secret } from "@/lib/secrets.server";
+import { ASSISTANT_SYSTEM } from "@/lib/assistant-rules";
 
 export const Route = createFileRoute("/api/ai/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env["ANTHROPIC_API_KEY"];
+        const apiKey = secret("ANTHROPIC_API_KEY");
         if (!apiKey) {
           return new Response(JSON.stringify({ error: "AI not configured" }), {
             status: 503, headers: { "Content-Type": "application/json" },
@@ -15,7 +17,7 @@ export const Route = createFileRoute("/api/ai/chat")({
         try { body = await request.json() as typeof body; }
         catch { return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { "Content-Type": "application/json" } }); }
 
-        const { messages = [], model = "claude-sonnet-4-6", maxTokens = 1000, systemPrompt } = body;
+        const { messages = [], model = "claude-sonnet-4-6", maxTokens = 1000 } = body;
 
         const res = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/api/ai/chat")({
           body: JSON.stringify({
             model,
             max_tokens: maxTokens,
-            system: systemPrompt ?? "Tu es l'assistant Free Gain. Réponds en français, de manière concise.",
+            system: ASSISTANT_SYSTEM, // les règles de l'assistant priment : un message du navigateur ne peut pas les remplacer
             messages,
           }),
         });

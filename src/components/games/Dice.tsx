@@ -22,6 +22,7 @@ export function Dice() {
   const play = () => {
     if (!take(stake, "Dice")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     const r = Math.floor(Math.random() * 10000) / 100;
+    sfx("tick");
     setRoll(r);
     const win = r < target;
     setHist((h) => [{ v: r.toFixed(2), win }, ...h].slice(0, 15));

@@ -66,8 +66,7 @@ export function LaunchScreen() {
       const id = runId;
       let first = true;
       try { first = !localStorage.getItem(SEEN_KEY); } catch { /* rien */ }
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const minMs = reduce ? 500 : first ? FULL_MS : QUICK_MS;
+      const minMs = first ? FULL_MS : QUICK_MS;
       let loaded = false;
       void waitForResources().then(() => { loaded = true; });
       setProgress(0); setSlow(false); setLeaving(false); setSecs(Math.ceil(minMs / 1000)); setVisible(true);

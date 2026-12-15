@@ -21,6 +21,10 @@ if (typeof window !== "undefined") {
     return res;
   };
   const KEY = "fg-reload-for";
+  // Mises à jour déjà faites par le joueur (gardées sur l'appareil) : elles ne sont plus jamais redemandées.
+  // Une nouvelle mise à jour (autre version, ou nouveau minimum) a une autre valeur et s'affiche normalement.
+  const DONE = "fg-update-done";
+  const isDone = (t: string) => { try { return (JSON.parse(localStorage.getItem(DONE) ?? "[]") as string[]).includes(t); } catch { return false; } };
   let running = false;
   const wipe = async () => {
     try { const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? []; await Promise.all(regs.map((r) => r.update().catch(() => undefined))); } catch { /* ignore */ }
@@ -34,12 +38,13 @@ if (typeof window !== "undefined") {
       if (!r.ok) return;
       const { version } = (await r.json()) as { version?: string };
       if (!version || version === APP_VERSION) { sessionStorage.removeItem(KEY); return; }
+      if (isDone(`v:${version}`)) return;
       if (sessionStorage.getItem(KEY) === version) {
-        window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version } }));
+        window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } }));
         return;
       }
       // Pas de rechargement automatique pendant une partie (la mise en jeu serait perdue) : on affiche seulement le bandeau.
-      if (window.location.pathname.startsWith("/casino/")) { window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version } })); return; }
+      if (window.location.pathname.startsWith("/casino/")) { window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } })); return; }
       sessionStorage.setItem(KEY, version);
       await wipe();
       window.location.reload();
@@ -51,7 +56,7 @@ if (typeof window !== "undefined") {
       const r = await nativeFetch("/api/min-build", { cache: "no-store" });
       if (!r.ok) return;
       const { min } = (await r.json()) as { min?: number };
-      if (Number(min) > APP_BUILD) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: false } }));
+      if (Number(min) > APP_BUILD && !isDone(`m:${min}`)) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: false, target: `m:${min}` } }));
     } catch { /* hors ligne */ }
   };
   window.addEventListener("load", () => { void check(); void checkMin(); }, { once: true });

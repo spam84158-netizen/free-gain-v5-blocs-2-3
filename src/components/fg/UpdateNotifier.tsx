@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles, RefreshCw } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { sfx } from "@/lib/sfx";
@@ -7,14 +7,20 @@ import { sfx } from "@/lib/sfx";
 export function UpdateNotifier() {
   const [hasUpdate, setHasUpdate] = useState(false);
   const [forced, setForced] = useState(false);
+  // Mises à jour proposées pendant cette session ; marquées « faites » sur l'appareil quand le joueur met à jour.
+  const targets = useRef(new Set<string>());
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const show = () => {
+    const show = (e?: Event) => {
+      const t = (e as CustomEvent<{ target?: string }> | undefined)?.detail?.target;
+      if (t) targets.current.add(t);
       setHasUpdate((v) => { if (!v) sfx("notify"); if (!v) void notify("Free Gain — mise à jour", "Une nouvelle version est prête. Ouvrez l'application pour l'installer.", { tag: "fg-update", url: "/" }); return true; });
     };
     // Écran « Mise à jour » : le joueur peut passer. Une action refusée par le serveur (blocked) le réaffiche.
     const force = (e: Event) => {
       const blocked = Boolean((e as CustomEvent<{ blocked?: boolean }>).detail?.blocked);
+      const t = (e as CustomEvent<{ target?: string }>).detail?.target;
+      if (t) targets.current.add(t);
       if (!blocked && sessionStorage.getItem("fg-update-skip") === "1") return;
       setForced(true);
     };
@@ -37,6 +43,10 @@ export function UpdateNotifier() {
   }, []);
 
   const update = async () => {
+    try {
+      const prev = JSON.parse(localStorage.getItem("fg-update-done") ?? "[]") as string[];
+      localStorage.setItem("fg-update-done", JSON.stringify([...new Set([...prev, ...targets.current])].slice(-20)));
+    } catch { /* stockage indisponible */ }
     try {
       const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
       await Promise.all(regs.map((r) => r.unregister().catch(() => false)));

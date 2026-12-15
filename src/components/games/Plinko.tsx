@@ -36,6 +36,7 @@ export function Plinko() {
     let s = 0;
     const t = setInterval(() => {
       s++;
+      snd("tick"); // la bille touche un clou
       setBalls((b) => b.map((x) => (x.id === id ? { ...x, step: s } : x)));
       if (s >= ROWS) {
         clearInterval(t);
@@ -45,7 +46,7 @@ export function Plinko() {
         settle(w, "Plinko", stake);
         setHist((h) => [{ v: `x${m}`, win: m >= 1 }, ...h].slice(0, 12));
         setHit(slot);
-        if (m >= 2) snd("win"); else if (m < 1) snd("lose");
+        if (m >= 2) snd("win"); else if (m < 1) snd("lose"); else snd("cash");
         if (m >= 1) toast.success(`x${m} — ${fmtF(w)}`);
         else toast.error(`x${m} — Perdu`);
         setTimeout(() => {

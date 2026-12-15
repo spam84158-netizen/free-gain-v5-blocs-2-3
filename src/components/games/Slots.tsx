@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Crown, Gem, Cherry, Bell, Star, Zap } from "lucide-react";
 import { StakeInput, ActionButton, useBet } from "./StakePanel";
 import { fmtF } from "@/lib/format";
+import { sfx } from "@/lib/sfx";
 
 const SYM = [
   { I: Cherry, c: "text-loss", w: 30, pay: 10 }, { I: Bell, c: "text-amber", w: 24, pay: 15 }, { I: Star, c: "text-sky", w: 18, pay: 25 },
@@ -31,8 +32,9 @@ export function Slots() {
   const [wins, setWins] = useState<number[]>([]);
   const go = () => {
     if (!take(stake, title)) { askTopUp(); return; }
-    setSpin(true); setWins([]);
+    setSpin(true); setWins([]); sfx("play");
     let k = 0; const t = setInterval(() => {
+      if (k % 2 === 0) sfx("tick");
       setGrid(Array.from({ length: 3 }, () => [draw(), draw(), draw()]));
       if (++k > 14) {
         clearInterval(t);
@@ -41,6 +43,7 @@ export function Slots() {
         LINES.forEach((l, li) => { const a = g[0]![l[0]!]!, b = g[1]![l[1]!]!, c = g[2]![l[2]!]!; if (a === b && b === c) { won += (stake / 5) * SYM[a]!.pay; wl.push(li); } else if (a === b) { won += (stake / 5) * PAIR; wl.push(li); } });
         setWins(wl);
         settle(Math.floor(won), title, stake);
+        sfx(won >= stake ? "win" : won > 0 ? "end" : "lose");
         if (won >= stake) toast.success(`${wl.length} ligne(s) — ${fmtF(won)}`);
         else toast.error(won ? `Retour ${fmtF(won)} · perte nette ${fmtF(stake - Math.floor(won))}` : "Aucune ligne gagnante");
       }

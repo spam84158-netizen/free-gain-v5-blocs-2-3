@@ -32,15 +32,15 @@ export function Mines() {
   const start = () => {
     if (!take(stake, title)) { askTopUp(); return; }
     const b = new Set<number>(); while (b.size < n) b.add(Math.floor(Math.random() * 25));
-    setBombs(b); setOpen(new Set()); setOver(false);
+    setBombs(b); setOpen(new Set()); setOver(false); sfx("play");
   };
   const click = (i: number) => {
     if (!playing || open.has(i)) return;
-    if (bombs!.has(i)) { setOver(true); setOpen(new Set([...open, i])); sfx("lose"); toast.error("Bombe ! Mise perdue"); return; }
-    const o = new Set([...open, i]); setOpen(o);
+    if (bombs!.has(i)) { setOver(true); setOpen(new Set([...open, i])); sfx("crash"); toast.error("Bombe ! Mise perdue"); return; }
+    const o = new Set([...open, i]); setOpen(o); sfx("correct");
     if (o.size === 25 - n) cash(o.size);
   };
-  const cash = (picks = open.size) => { const w = Math.floor(stake * minesMult(n, picks)); pay(w, title); setOver(true); toast.success(`Gain ${fmtF(w)}`); };
+  const cash = (picks = open.size) => { const w = Math.floor(stake * minesMult(n, picks)); pay(w, title); setOver(true); sfx("cashout"); toast.success(`Gain ${fmtF(w)}`); };
 
   return (
     <div className="space-y-3">

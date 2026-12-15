@@ -26,7 +26,6 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const engine = useSettings().odds_engine;
   const range = engine.enabled ? `${engine.min.toFixed(2)} à ${engine.max.toFixed(2)}` : `${MIN_ODD.toFixed(2)} à ${MAX_ODD}`;
   const remove = (s: (typeof slip)[number]) => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { toggleSel(s); return; }
     setLeaving((l) => [...l, s.id]);
     setTimeout(() => { toggleSel(s); setLeaving((l) => l.filter((x) => x !== s.id)); }, 260);
   };

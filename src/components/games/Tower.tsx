@@ -20,14 +20,15 @@ export function Tower() {
   const [dead, setDead] = useState(false);
   const playing = !!traps && !dead && floor < FLOORS;
   useOnLeave(() => { if (playing) pay(Math.floor(stake * mult(floor)), "Fox Tower"); });
-  const start = () => { if (!take(stake, "Fox Tower")) { askTopUp(); return; } setTraps(Array.from({ length: FLOORS }, () => Math.floor(Math.random() * 3))); setFloor(0); setPicks([]); setDead(false); };
+  const start = () => { if (!take(stake, "Fox Tower")) { askTopUp(); return; } setTraps(Array.from({ length: FLOORS }, () => Math.floor(Math.random() * 3))); sfx("play"); setFloor(0); setPicks([]); setDead(false); };
   const pick = (f: number, d: number) => {
     if (!playing || f !== floor) return;
     setPicks([...picks, d]);
     if (traps![f] === d) { setDead(true); sfx("lose"); toast.error("Piège !"); return; }
-    setFloor(f + 1); if (f + 1 === FLOORS) { pay(Math.floor(stake * mult(FLOORS)), "Fox Tower"); toast.success("Sommet atteint !"); }
+    setFloor(f + 1); sfx("correct");
+    if (f + 1 === FLOORS) { pay(Math.floor(stake * mult(FLOORS)), "Fox Tower"); sfx("win"); toast.success("Sommet atteint !"); }
   };
-  const cash = () => { const w = Math.floor(stake * mult(floor)); pay(w, "Fox Tower"); setDead(true); toast.success(`Gain ${fmtF(w)}`); };
+  const cash = () => { const w = Math.floor(stake * mult(floor)); pay(w, "Fox Tower"); setDead(true); sfx("cashout"); toast.success(`Gain ${fmtF(w)}`); };
   return (
     <div className="space-y-3">
       <div className="space-y-1 rounded-lg border bg-card p-2">

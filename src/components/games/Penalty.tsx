@@ -55,12 +55,14 @@ export function Penalty() {
     // A save means the keeper read the shot: he dives to the aimed zone. Otherwise he dives elsewhere.
     const others = ZONES.map((_, i) => i).filter((i) => i !== aim);
     const dive = outcome === "save" ? aim : others[Math.floor(Math.random() * others.length)]!;
+    snd("play");
     setBusy(true); setShot({ aim, type, outcome, dive });
     events.current.push({ t: Date.now() - start.current, e: `${type}:${aim}:${outcome}` });
     setTimeout(() => {
       setHist((h) => [{ v: outcome === "goal" ? "But" : outcome === "save" ? "Arrêt" : "À côté", win: outcome === "goal" }, ...h].slice(0, 12));
       if (outcome === "goal") { snd("win"); setGoals((g) => g + 1); setMult((m) => Math.floor(m * shotMult(type, base) * 100) / 100); }
       else {
+        snd("lose");
         toast.error(outcome === "save" ? "Arrêté par le gardien !" : "Le tir passe à côté !");
         lose(stake);
         void recordRound({ game: "Penalty Shoot", startedAt: start.current, stakes: [stake], multiplier: mult, result: "loss", payout: 0, events: events.current });
@@ -70,7 +72,7 @@ export function Penalty() {
     }, s.ms + 150);
   };
   const cash = () => {
-    const w = grossWin(stake, mult); pay(w, "Penalty Shoot");
+    const w = grossWin(stake, mult); pay(w, "Penalty Shoot"); snd("cashout");
     void recordRound({ game: "Penalty Shoot", startedAt: start.current, stakes: [stake], multiplier: mult, result: "win", payout: w, events: events.current });
     setGoals(0); setMult(1);
   };

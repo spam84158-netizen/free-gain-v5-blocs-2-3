@@ -60,3 +60,9 @@ use the editor.
 - `wrangler.toml` holds no secret and no project id. Why: secrets live in the Worker's settings.
 - The version lives in src/lib/update.ts (`APP_VERSION`, `APP_BUILD`) and must match public/version.json and public/sw.js; src/test/version-sync.test.ts enforces it. Why: the app compares them to detect updates.
 - The admin signs in only at /admin (form rendered by src/routes/_authenticated/route.tsx); /login never links to it. Why: owner request.
+
+## Assistant, IA et Telegram
+- Les règles et connaissances de l'assistant Foxy sont dans src/lib/assistant-rules.ts (un seul fichier) ; `/assistant` et `/api/ai/chat` l'utilisent, le navigateur ne peut pas les remplacer. Why: une règle = un endroit.
+- Les clés IA sont appelées dans src/lib/assistant.server.ts (Groq, Gemini, AI_API_KEY, Lovable, Anthropic) : un fournisseur qui échoue ne bloque pas les suivants. Why: une clé neuve ou refusée ne doit pas couper l'assistant.
+- Tout secret (clé IA, jeton Telegram) se lit avec `secret()` (src/lib/secrets.server.ts), jamais `process.env[...]` directement. Why: les valeurs collées avec espace, guillemets ou retour à la ligne sont refusées par les services.
+- Les messages Telegram passent par `sendTelegram` (src/lib/telegram.server.ts) ; l'onglet admin « Diagnostic » teste l'IA et Telegram et affiche l'erreur exacte. Why: remplace les scripts .sh de test.

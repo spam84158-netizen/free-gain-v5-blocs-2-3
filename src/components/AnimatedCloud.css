@@ -34,9 +34,3 @@
   50%      { opacity: 0.9;  transform: scale(1.06); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fg-cloud svg,
-  .fg-cloud__glow {
-    animation: none;
-  }
-}

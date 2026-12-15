@@ -31,6 +31,8 @@ export function Wheel() {
     if (spin) return;
     if (!take(stake, "Lucky Wheel")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     snd("play");
+    // Tics de la roue : rapides au départ, de plus en plus espacés jusqu'à l'arrêt.
+    for (let k = 1; k <= 26; k++) later(() => snd("tick"), 4200 * (1 - (1 - k / 26) ** 2));
     const i = Math.floor(Math.random() * n);
     setSpin(true);
     setRot((r) => r - (r % 360) + 360 * 6 + (360 - i * a - a / 2));

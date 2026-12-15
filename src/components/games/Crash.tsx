@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
 import { gameBySlug } from "@/lib/games";
-import { Square, Play } from "lucide-react";
+import { Square, Play, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
 import { fmtF } from "@/lib/format";
@@ -13,6 +13,7 @@ import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 import { useTimers } from "@/lib/use-timers";
+import { CrashCrowd } from "./CrashCrowd";
 
 type Phase = "wait" | "fly" | "crash";
 /** Crash point with a 96 % RTP: P(crash >= m) = 0.96 / m. Independent of the player's history. */
@@ -34,6 +35,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   const [slots, setSlots] = useState<[Slot, Slot]>([newSlot(500), newSlot(1000)]);
   const slotsRef = useRef(slots); slotsRef.current = slots;
   const [hist, setHist] = useState<number[]>([]);
+  const [showAuto, setShowAuto] = useState(false);
   const [auto, setAuto] = useState<AutoCfg>({ on: false, rounds: 10, budget: 10000, lossLimit: 5000, stopOnWin: 0, played: 0, spent: 0, net: 0 });
   const autoRef = useRef(auto); autoRef.current = auto;
   const crashAt = useRef(2);
@@ -115,6 +117,23 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
     return () => cancelAnimationFrame(raf);
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Son pendant le vol : un battement (fichier tick.mp3) qui s'accélère à mesure que l'avion monte.
+  useEffect(() => {
+    if (phase !== "fly") return;
+    let id: ReturnType<typeof setTimeout>;
+    const beat = () => {
+      snd("tick");
+      id = setTimeout(beat, Math.max(110, 480 - Math.log(multRef.current) * 190));
+    };
+    id = setTimeout(beat, 250);
+    return () => clearTimeout(id);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Compte à rebours : un tick pour chacune des 3 dernières secondes avant le décollage.
+  useEffect(() => {
+    if (phase === "wait" && count >= 1 && count <= 3) snd("tick");
+  }, [count, phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const cashout = (i: 0 | 1, m = mult) => {
     const s = slotsRef.current[i];
     if (!s.live || s.live.out || phase === "crash") return;
@@ -125,11 +144,13 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   };
 
   const progress = Math.min(1, Math.log(mult) / Math.log(10));
-  const x = 8 + progress * 78, y = 86 - progress * 66;
+  // Point de départ = l'avion posé sur la piste (bien visible), arrivée en haut à droite.
+  const X0 = 20, Y0 = 84;
+  const x = X0 + progress * 66, y = Y0 - progress * 64;
   const color = th?.accent ?? (variant === "plane" ? "#ff5a3c" : "#7cc4ff");
-  // Nose follows the flight path: tangent of the curve at its tip, in pixels of a 4:3 box.
-  const cx = 8 + (x - 8) * 0.6;
-  const tdx = (x - cx) * 4, tdy = (y - 86) * 3;
+  // Nose follows the flight path: tangent of the curve at its tip, in pixels of a 16:9 box.
+  const cx = X0 + (x - X0) * 0.6;
+  const tdx = (x - cx) * 16, tdy = (y - Y0) * 9;
   const raw = tdx > 0.5 ? (Math.atan2(tdy, tdx) * 180) / Math.PI : 0;
   // Keep a natural climbing attitude instead of pointing straight up.
   const climb = Math.max(variant === "plane" ? -28 : -50, raw);
@@ -138,7 +159,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   return (
     <div className="space-y-3">
       <History items={hist.map((h) => ({ v: `x${h.toFixed(2)}`, win: h >= 2 }))} />
-      <div className={cn("relative aspect-[4/3] overflow-hidden rounded-lg border", phase === "crash" && "animate-[fxshake_.6s_ease-out]")}
+      <div className={cn("relative aspect-[16/9] overflow-hidden rounded-lg border", phase === "crash" && "animate-[fxshake_.6s_ease-out]")}
         style={{ background: th?.sky ?? (variant === "plane" ? "linear-gradient(180deg,#0b2a5b 0%,#2f6db5 45%,#8cc1ea 78%,#f4c98a 100%)" : "radial-gradient(ellipse at 50% 120%,#3b1d6e 0%,#0c0a24 55%,#04030d 100%)") }}>
         {variant === "plane" ? <>
           {/* clouds (two layers, parallax) */}
@@ -156,65 +177,80 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
         {/* speed lines */}
         {phase === "fly" && Array.from({ length: 6 }, (_, k) => <span key={k} className="absolute h-px w-16 bg-white/60" style={{ top: `${15 + k * 12}%`, animation: `speedline ${0.5 + (k % 3) * 0.25}s linear infinite`, animationDelay: `${k * 0.13}s` }} />)}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-          {phase !== "wait" && <path d={`M8 86 Q ${8 + (x - 8) * 0.6} 86 ${x} ${y}`} stroke={color} strokeWidth="1.1" fill="none" strokeDasharray={phase === "crash" ? "2 2" : undefined} />}
+          {phase !== "wait" && <path d={`M${X0} ${Y0} Q ${cx} ${Y0} ${x} ${y}`} stroke={color} strokeWidth="1.1" fill="none" strokeDasharray={phase === "crash" ? "2 2" : undefined} />}
         </svg>
-        {phase !== "wait" && (
-          <div className="absolute w-[22%] max-w-36" style={{ left: `${x}%`, top: `${y}%`,
+        {phase === "wait" && <Boarding />}
+        {(
+          <div className="absolute w-[18%] max-w-28" style={{ left: `${x}%`, top: `${y}%`,
             transform: phase === "crash" ? (variant === "plane" ? `translate(120%,-260%) rotate(${climb - 25}deg)` : `translate(-50%,-50%) scale(1.4)`) : `translate(-62%,-50%) rotate(${climb}deg)`,
             transition: phase === "crash" ? "transform .9s cubic-bezier(.5,0,.9,.4), opacity .9s" : "none", opacity: phase === "crash" ? 0 : 1 }}>
             {variant === "plane" ? <PlaneArt color={color} /> : <RocketArt color={color} />}
           </div>
         )}
         {phase === "crash" && <div className="absolute size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#ffd36b,#ff5a3c_45%,transparent_70%)] animate-[fxflash_1s_ease-out_forwards]" style={{ left: `${x}%`, top: `${y}%` }} />}
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-white [text-shadow:0_2px_12px_rgba(0,0,0,.5)]">
+        <div className={cn("absolute inset-0 flex flex-col items-center text-white [text-shadow:0_2px_12px_rgba(0,0,0,.5)]", phase === "wait" ? "justify-start pt-[6%]" : "justify-center")}>
           {phase === "wait" ? (
-            <><div className="eyebrow text-white/80">Décollage dans</div><div className="num font-display text-5xl font-bold">{count}s</div></>
+            <><div className="eyebrow text-white/80">Décollage dans</div><div className="num font-display text-4xl font-bold">{count}s</div></>
           ) : (
-            <div className={`num font-display text-6xl font-bold ${phase === "crash" ? "text-[#ff6b5a]" : ""}`}>x{mult.toFixed(2)}</div>
+            <div className={`num font-display text-5xl font-bold ${phase === "crash" ? "text-[#ff6b5a]" : ""}`}>x{mult.toFixed(2)}</div>
           )}
           {phase === "crash" && <div className="mt-1 text-sm font-semibold">{variant === "plane" ? "Envolé !" : "Explosé !"}</div>}
         </div>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2">
         {slots.map((s, idx) => {
           const i = idx as 0 | 1;
           return (
-            <div key={i} className="space-y-2 rounded-lg border p-3" data-testid={`bet-slot-${i + 1}`}>
+            <div key={i} className="space-y-1.5 rounded-lg border p-2" data-testid={`bet-slot-${i + 1}`}>
               <div className="eyebrow">Mise {i + 1}</div>
-              <StakeInput stake={s.stake} setStake={(n) => upd(i, { stake: n })} disabled={!!s.live || s.queued} />
-              <label className="flex items-center gap-2 rounded-md border p-2 text-xs">
-                <input type="checkbox" checked={s.useAuto} onChange={(e) => upd(i, { useAuto: e.target.checked })} className="accent-[var(--color-primary)]" />Retrait auto à x
-                <input aria-label={`Cote cible mise ${i + 1}`} value={s.auto} onChange={(e) => upd(i, { auto: Math.max(1.01, Number(e.target.value) || 1.01) })} className="num w-16 bg-transparent outline-hidden" />
+              <StakeInput compact stake={s.stake} setStake={(n) => upd(i, { stake: n })} disabled={!!s.live || s.queued} />
+              <label className="flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px]">
+                <input type="checkbox" checked={s.useAuto} onChange={(e) => upd(i, { useAuto: e.target.checked })} className="accent-[var(--color-primary)]" />Retrait auto x
+                <input aria-label={`Cote cible mise ${i + 1}`} inputMode="decimal" value={s.auto} onChange={(e) => upd(i, { auto: Math.max(1.01, Number(e.target.value) || 1.01) })} className="num w-full min-w-0 bg-transparent outline-hidden" />
               </label>
               {s.live && !s.live.out && phase === "fly" ? (
-                <ActionButton tone="amber" onClick={() => cashout(i)}>Encaisser {fmtF(grossWin(s.live.stake, mult))}</ActionButton>
+                <ActionButton compact tone="amber" onClick={() => cashout(i)}>Encaisser {fmtF(grossWin(s.live.stake, mult))}</ActionButton>
               ) : s.live?.out ? (
-                <ActionButton disabled onClick={() => {}}>Encaissé x{s.live.out.toFixed(2)} · {fmtF(grossWin(s.live.stake, s.live.out))}</ActionButton>
+                <ActionButton compact disabled onClick={() => {}}>x{s.live.out.toFixed(2)} · {fmtF(grossWin(s.live.stake, s.live.out))}</ActionButton>
               ) : s.queued ? (
-                <ActionButton tone="loss" onClick={() => upd(i, { queued: false })}>Annuler — en attente</ActionButton>
+                <ActionButton compact tone="loss" onClick={() => upd(i, { queued: false })}>Annuler</ActionButton>
               ) : (
-                <ActionButton disabled={!!s.live} onClick={() => upd(i, { queued: true })}>Miser {fmtF(s.stake)} {phase !== "wait" ? "(prochain tour)" : ""}</ActionButton>
+                <ActionButton compact disabled={!!s.live} onClick={() => upd(i, { queued: true })}>{phase !== "wait" ? "Tour suivant" : `Miser ${fmtF(s.stake)}`}</ActionButton>
               )}
             </div>
           );
         })}
       </div>
 
-      <div className="space-y-2 rounded-lg border p-3 text-xs">
-        <div className="flex items-center justify-between"><span className="eyebrow">Relance automatique</span>{auto.on && <span className="num text-muted-foreground">{auto.played}/{auto.rounds} · net {fmtF(auto.net)}</span>}</div>
-        <div className="grid grid-cols-2 gap-2">
-          {([["Parties", "rounds"], ["Budget max", "budget"], ["Limite de pertes", "lossLimit"], ["Arrêt si gain ≥", "stopOnWin"]] as const).map(([l, k]) => (
-            <label key={k} className="rounded-md border p-2"><div className="text-muted-foreground">{l}</div>
-              <input disabled={auto.on} inputMode="numeric" value={auto[k]} onChange={(e) => setAuto((a) => ({ ...a, [k]: Number(e.target.value.replace(/\D/g, "")) || 0 }))} className="num w-full bg-transparent text-sm outline-hidden" /></label>
-          ))}
+      <div className="rounded-lg border p-2 text-xs">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              if (auto.on) { setAuto((a) => ({ ...a, on: false })); setSlots((s) => [{ ...s[0], queued: false }, { ...s[1], queued: false }]); }
+              else setAuto((a) => ({ ...a, on: true, played: 0, spent: 0, net: 0 }));
+            }}
+            aria-pressed={auto.on}
+            className={cn("press flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold", auto.on ? "bg-loss text-destructive-foreground" : "bg-primary text-primary-foreground")}
+          >
+            {auto.on ? <><Square className="size-4" />Arrêter · <span className="num">{auto.played}/{auto.rounds}</span></> : <><Play className="size-4" />Relance auto</>}
+          </button>
+          <button aria-label="Réglages de la relance automatique" aria-expanded={showAuto} onClick={() => setShowAuto((v) => !v)} className="press flex size-10 items-center justify-center rounded-lg border">
+            <Settings2 className="size-4" />
+          </button>
         </div>
-        <p className="text-muted-foreground">Relance les mises dont le retrait auto est activé, avec leur cote cible. Solde vérifié avant chaque partie.</p>
-        {auto.on
-          ? <ActionButton tone="loss" onClick={() => { setAuto((a) => ({ ...a, on: false })); setSlots((s) => [{ ...s[0], queued: false }, { ...s[1], queued: false }]); }}><span className="inline-flex items-center gap-1.5"><Square className="size-4" />Arrêt immédiat</span></ActionButton>
-          : <ActionButton onClick={() => setAuto((a) => ({ ...a, on: true, played: 0, spent: 0, net: 0 }))}><span className="inline-flex items-center gap-1.5"><Play className="size-4" />Lancer la relance automatique</span></ActionButton>}
+        {auto.on && <div className="num mt-1 text-center text-muted-foreground">net {fmtF(auto.net)}</div>}
+        {showAuto && (
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {([["Parties", "rounds"], ["Budget max", "budget"], ["Limite de pertes", "lossLimit"], ["Arrêt si gain ≥", "stopOnWin"]] as const).map(([l, k]) => (
+              <label key={k} className="rounded-md border p-2"><div className="text-muted-foreground">{l}</div>
+                <input disabled={auto.on} inputMode="numeric" value={auto[k]} onChange={(e) => setAuto((a) => ({ ...a, [k]: Number(e.target.value.replace(/\D/g, "")) || 0 }))} className="num w-full bg-transparent text-sm outline-hidden" /></label>
+            ))}
+          </div>
+        )}
       </div>
 
+      <CrashCrowd phase={phase} mult={phase === "crash" ? mult : Math.floor(mult * 10) / 10} />
     </div>
   );
 }
@@ -253,5 +289,25 @@ function RocketArt({ color }: { color: string }) {
       <path d="M30 20 L 22 6 h12 l12 14z M30 40 L22 54 h12 l12 -14z" fill={color} />
       <rect x="40" y="27" width="20" height="6" rx="3" fill={color} opacity=".6" />
     </svg>
+  );
+}
+
+/** Embarquement : des silhouettes marchent sur la piste et montent dans l'appareil pendant le compte à rebours. */
+function Boarding() {
+  return (
+    <>
+      <svg viewBox="0 0 20 14" className="absolute w-[3.4%]" style={{ left: "13.2%", bottom: "8%" }} aria-hidden="true">
+        <path d="M0 14 L20 0 V14z" fill="#cfd6e4" opacity=".9" />
+        <path d="M0 14 L20 0" stroke="#7b88a3" strokeWidth="1.2" />
+      </svg>
+      {Array.from({ length: 6 }, (_, k) => (
+        <span key={k} className="absolute w-[2.4%]" style={{ left: "-4%", bottom: "8%", opacity: 0, animation: "board 2.8s ease-in both", animationDelay: `${k * 0.4}s` }} aria-hidden="true">
+          <svg viewBox="0 0 10 24" className="w-full" style={{ animation: "pbob .35s ease-in-out infinite alternate", animationDelay: `${(k % 3) * 0.1}s` }}>
+            <circle cx="5" cy="4" r="3.2" fill="#0b1a33" />
+            <path d="M1.5 9 Q5 7 8.5 9 L9 16 H7.2 L7 24 H5.4 L5 17.5 L4.6 24 H3 L2.8 16 H1z" fill="#0b1a33" />
+          </svg>
+        </span>
+      ))}
+    </>
   );
 }
