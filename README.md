@@ -1,6 +1,12 @@
 # Free Gain — Application de paris sportifs et casino
 
-Application web full-stack de paris sportifs, casino et investissement, construite avec **TanStack Start** (React SSR), **Supabase** et **Drizzle ORM**.
+Application web full-stack de paris sportifs, casino et investissement, construite avec **TanStack Start** (React SSR), et **Supabase**.
+
+> **Version v43 — à lire d'abord : `CHANGES-v43.md`.**
+>
+> **Déployer sur Cloudflare (richfreegain.com)** : `bun install`, `bun run build`, puis `npx wrangler deploy`. La compilation a besoin de `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` ; `SUPABASE_SERVICE_ROLE_KEY` reste un secret du Worker et n'est jamais écrit dans le dépôt. L'ancienne adresse `*.workers.dev` est redirigée vers `https://richfreegain.com`.
+>
+> **Base de données** : exécuter les scripts de `sql/pending/` dans l'ordre indiqué par `sql/README.md` (ne jamais rejouer `sql/executed/`).
 
 ---
 
@@ -41,19 +47,18 @@ free-gain/
 │   ├── lib/
 │   │   ├── rules.ts         # Règles métier (montants, taux, plafonds)
 │   │   ├── games.ts         # Catalogue des 52 jeux
-│   │   ├── sfx.ts           # Effets sonores (Web Audio API)
+│   │   ├── sfx.ts           # Sons : fichiers MP3 de public/sounds uniquement
 │   │   ├── store.tsx        # État global (localStorage)
 │   │   ├── auth.tsx         # Authentification Supabase
 │   │   ├── settings.ts      # Paramètres admin (DB)
 │   │   ├── sports.ts        # Données sportives (API)
 │   │   └── quiz-questions.ts # 200+ questions quiz football
-│   ├── integrations/
-│   │   ├── supabase/        # Client Supabase + types
-│   │   └── lovable/         # Passerelle IA (optionnel)
+│   ├── lib/supabase/        # Client Supabase, types, envoi de la session aux fonctions serveur
 │   └── routes/api/
 │       └── public/
 │           └── wave-webhook.ts # Webhook Wave Money
-├── drizzle/                 # Migrations SQL Supabase
+├── sql/                     # Scripts SQL : pending/ à exécuter, executed/ pour mémoire
+├── wrangler.toml            # Configuration du Worker Cloudflare (sans secret)
 ├── supabase/                # Fonctions Edge (si déployées)
 └── public/                  # Fichiers statiques
 ```
@@ -68,7 +73,6 @@ free-gain/
 | `@tanstack/react-router` | File-based routing |
 | `@tanstack/react-query` | Cache serveur |
 | `@supabase/supabase-js` | Auth + BDD |
-| `drizzle-orm` | ORM migrations |
 | `tailwindcss` | Styles |
 | `@radix-ui/*` | Composants accessibles |
 | `sonner` | Toasts |
@@ -172,11 +176,7 @@ bun run preview   # tester le build localement
 
 ### Supabase
 1. Créer un projet sur [supabase.com](https://supabase.com)
-2. Exécuter les migrations :
-   ```bash
-   bunx drizzle-kit push
-   ```
-   Ou importer les fichiers `drizzle/migrations/*.sql` dans l'éditeur SQL Supabase
+2. Exécuter les scripts de `sql/pending/` dans l'éditeur SQL Supabase, dans l'ordre de `sql/README.md`
 
 ### Hébergement recommandé
 - **Vercel** : `vercel --prod`
@@ -232,7 +232,7 @@ bun run preview   # tester le build localement
    ```bash
    bun run build:standalone
    ```
-4. **Migration DB** — Exécuter `drizzle/migrations/0003_promo_and_partners.sql` dans Supabase SQL Editor
+4. **Base de données** — Exécuter les scripts de `sql/pending/` dans Supabase SQL Editor (ordre dans `sql/README.md`)
 
 ## Licence
 

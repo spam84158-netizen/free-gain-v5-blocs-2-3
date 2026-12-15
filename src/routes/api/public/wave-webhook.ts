@@ -24,7 +24,8 @@ export const Route = createFileRoute("/api/public/wave-webhook")({
         const ev = Event.safeParse(JSON.parse(body));
         if (!ev.success) return new Response("bad payload", { status: 400 });
         if (ev.data.type === "checkout.session.completed" && ev.data.data.payment_status === "succeeded") {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdminClient } = await import("@/lib/supabase-admin.server");
+          const supabaseAdmin = supabaseAdminClient();
           const { error } = await supabaseAdmin.rpc("wave_confirm_deposit", { _session: ev.data.data.id, _amount: Math.round(Number(ev.data.data.amount)) });
           if (error) { console.error("wave confirm", error.message); return new Response("retry", { status: 500 }); }
         }

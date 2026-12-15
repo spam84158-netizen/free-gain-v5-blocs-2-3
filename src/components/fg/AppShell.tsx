@@ -6,6 +6,7 @@ import { Logo } from "./Logo";
 import { BetSlip } from "./BetSlip";
 import { WelcomeDialog } from "./WelcomeDialog";
 import { useAuth } from "@/lib/auth";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { useStore } from "@/lib/store";
 import { Amount } from "./Amount";
 import { ResultFx } from "./ResultFx";
@@ -28,12 +29,12 @@ const rail = [
   { to: "/sports", label: "Matchs & paris", icon: Trophy },
   { to: "/bets", label: "Mes coupons", icon: ScrollText },
   { to: "/casino", label: "Casino", icon: Dices },
-  { to: "/daily", label: "Gains du jour", icon: Gift },
+  { to: "/daily", label: "Quiz foot", icon: Gift },
   { to: "/promos", label: "Promotions", icon: Percent },
   { to: "/referral", label: "Parrainage", icon: Users },
   { to: "/invest", label: "Investissement", icon: TrendingUp },
   { to: "/profile", label: "Profil", icon: User },
-  { to: "/faq", label: "FAQ", icon: HelpCircle },
+  { to: "/faq", label: "Aide", icon: HelpCircle },
 ] as const;
 
 const isActive = (path: string, to: string) => (to === "/" ? path === "/" : path.startsWith(to));
@@ -43,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { balance, hidden, set, slip, ready } = useStore();
   const [slipOpen, setSlipOpen] = useState(false);
   const { session, profile, isAdmin } = useAuth();
-  const bare = !session || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/privacy-policy") || path.startsWith("/reset-password");
+  const bare = (!session && supabaseConfigured) || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/privacy-policy") || path.startsWith("/reset-password");
   const handleWalletGate = (e: React.MouseEvent, tab: "dep" | "wd") => {
     if (shouldInviteInstall()) {
       e.preventDefault();

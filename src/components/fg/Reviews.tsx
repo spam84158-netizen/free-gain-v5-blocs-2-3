@@ -6,20 +6,18 @@ import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
-import { DEMO_REVIEWS_50 } from "@/lib/demo-reviews";
-import { DEMO_REVIEWS_MORE } from "@/lib/demo-reviews-more";
 
 type Review = { id: string; author: string; rating: number; body: string; created_at: string; is_demo: boolean; status?: string };
-export const DEMO_REVIEWS: Review[] = [...DEMO_REVIEWS_50, ...DEMO_REVIEWS_MORE];
 
 const Stars = ({ n }: { n: number }) => <span className="flex shrink-0">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("size-3", i <= n ? "fill-fg-yellow text-ink" : "text-muted-foreground/40")} />)}</span>;
 
+/** Avis réels des joueurs, publiés après modération. Aucun avis d'exemple n'est affiché. */
 export function Reviews() {
   const { comments } = useSettings();
   const { session, profile } = useAuth();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["comments"], queryFn: async () => {
-    const { data } = await db.from("comments").select("id, author, rating, body, created_at, is_demo, status").eq("status", "visible").order("created_at", { ascending: false }).limit(30);
+    const { data } = await db.from("comments").select("id, author, rating, body, created_at, is_demo, status").eq("status", "visible").eq("is_demo", false).order("created_at", { ascending: false }).limit(30);
     return (data ?? []) as Review[];
   } });
   const [open, setOpen] = useState(false);
@@ -34,7 +32,7 @@ export function Reviews() {
     onError: () => toast.error("Envoi impossible pour le moment."),
   });
   if (!comments.enabled) return null;
-  const list = [...(q.data ?? []), ...(comments.show_demo ? DEMO_REVIEWS : [])];
+  const list = (q.data ?? []).filter((r) => !r.is_demo);
   return (
     <section className="space-y-4">
       {list.length === 0 && <div className="fg-empty bg-cream px-4 py-6 text-center text-sm text-muted-foreground">Pas encore d'avis.</div>}
@@ -43,7 +41,6 @@ export function Reviews() {
           <article key={r.id} className="ink-card w-64 shrink-0 snap-start bg-cream p-4 text-ink">
             <div className="flex items-center justify-between gap-1"><span className="truncate font-display text-sm font-bold">{r.author}</span><Stars n={r.rating} /></div>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{r.body}</p>
-            {r.is_demo && <div className="mt-4 inline-flex rounded-full border-2 border-edge px-2 py-1 text-[10px] font-semibold text-muted-foreground">Avis d'exemple (fictif)</div>}
           </article>
         ))}
       </div>}

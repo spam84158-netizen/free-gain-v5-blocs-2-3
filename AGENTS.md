@@ -39,8 +39,10 @@ use the editor.
 - In CSS write `var(--foreground)`, not `var(--color-foreground)`. Why: the `--color-*` aliases ignore that re-scoping.
 - Fixed or sticky chrome offsets by `var(--safe-top|bottom|left|right)`. Why: notches, gesture bars and bottom-button phones.
 - Seasonal decor comes from src/components/fg/Festive.tsx and is date-gated by `isFestiveSeason`. Why: it must disappear by itself after the holidays.
-- Game sounds go through src/lib/sfx.ts (`sfx`, `startFlyLoop`); never create an AudioContext elsewhere. Why: it owns the mobile unlock-on-first-touch and resume logic.
-- This project imports an app whose backend is the owner's existing Supabase; do not enable Lovable Cloud, add migrations or change business/financial rules unless the user asks. Why: explicit owner constraint.
+- Game sounds go through src/lib/sfx.ts (`sfx`); it only plays the MP3 files of public/sounds/ (one name per `SOUNDS` entry) and never synthesises audio or falls back to it; never create an AudioContext elsewhere. Why: owner wants real, clean sounds only, and sfx.ts owns the unlock-and-preload-on-first-touch logic.
+- Production backend is the owner's existing Supabase, deployed by the owner from a ZIP to Cloudflare Workers (richfreegain.com); never migrate production to Lovable Cloud (Cloud may only ever be a test copy for the preview), add migrations or change business/financial rules unless the user asks. Why: explicit owner constraint.
+- No drizzle/ or supabase/ folder in this project; schema changes are SQL files only (see Football odds). Why: the owner runs SQL by hand in their Supabase.
+- Never show invented players, amounts, reviews, tournaments or activity. Why: owner asked to remove simulated social proof.
 
 ## Football odds
 - Sports data and odds are separate: `src/lib/fixtures.server.ts` only reads real fixtures (provider prices stay in `provider`, server-only); `src/lib/odds-engine.ts` (pure, tested) is the only place odds are computed. Why: provider odds must never reach the client while the generator is on.
@@ -51,3 +53,10 @@ use the editor.
 ## Referral and install
 - Referral links always use `SITE_URL` from `src/lib/site.ts`; the code comes from the `my_referrals` RPC and attribution from `claim_referral`. Why: codes must be unique per account and recorded server-side, never a client fallback.
 - Gate deposit/withdraw entry with `shouldInviteInstall()` from `src/lib/install.ts`, never a raw standalone check. Why: installing the app is optional.
+
+## Server and deployment
+- Server code reads the database URL and public key through `supabaseServerEnv()` (src/lib/supabase-env.server.ts), server functions authenticate with `requireUser` (src/lib/user-auth-middleware.ts) and privileged work uses `supabaseAdminClient()` (src/lib/supabase-admin.server.ts); never read `process.env.SUPABASE_URL` directly or use the generated `requireSupabaseAuth` / `client.server`. Why: the owner's Worker has no SUPABASE_URL binding, which broke odds and coupons.
+- Hosts ending in `.workers.dev` are redirected (301) to the canonical domain at the top of `src/server.ts` via `legacyRedirectTarget` (src/lib/canonical-host.ts). Why: the old free URL must lead to the purchased domain.
+- `wrangler.toml` holds no secret and no project id. Why: secrets live in the Worker's settings.
+- The version lives in src/lib/update.ts (`APP_VERSION`, `APP_BUILD`) and must match public/version.json and public/sw.js; src/test/version-sync.test.ts enforces it. Why: the app compares them to detect updates.
+- The admin signs in only at /admin (form rendered by src/routes/_authenticated/route.tsx); /login never links to it. Why: owner request.

@@ -2,15 +2,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { User, Wallet, Gift, Users, Shield, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown, TrendingUp } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { loyaltyLevel } from "@/lib/rules";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { fmtF } from "@/lib/format";
 import { TelegramCard } from "@/components/fg/TelegramCard";
 import { cn } from "@/lib/utils";
 import { THEMES } from "@/lib/theme";
-import { VolumeSlider } from "@/components/fg/SoundToggle";
-import { Check, Palette } from "lucide-react";
+import { Check, Palette, Volume2, VolumeX } from "lucide-react";
+import { useSoundSetting } from "@/lib/use-sound";
+import { sfx } from "@/lib/sfx";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
@@ -22,7 +24,7 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 
-type AccountLink = "/support" | "/agent" | "/admin" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/terms" | "/privacy-policy";
+type AccountLink = "/admin" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/assistant" | "/terms" | "/privacy-policy";
 
 function AccountRow({
   icon: Icon,
@@ -72,10 +74,12 @@ function AccountRow({
 }
 
 function Profile() {
-  const { bets, theme, set, balance } = useStore();
+  const { bets, theme, set, balance, wagered } = useStore();
+  const loyalty = loyaltyLevel(wagered);
   const { session, profile, isAdmin, kyc } = useAuth();
   const qc = useQueryClient();
   const nav = useNavigate();
+  const { volume, setVolume } = useSoundSetting();
   const signOut = async () => {
     await qc.cancelQueries();
     qc.clear();
@@ -103,8 +107,14 @@ function Profile() {
         <div className="flex items-center justify-between gap-3">
           <span className="eyebrow">Votre espace personnel</span>
           <span className="flex items-center gap-1.5 rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-[10px] font-bold text-ink">
-            <Crown className="size-3.5" />Niveau Bronze
+            <Crown className="size-3.5" />Niveau {loyalty.name}
           </span>
+        </div>
+        <div className="mt-3" aria-label="Progression du niveau de fidélité">
+          <div className="h-2 overflow-hidden rounded-full border border-edge bg-cream/20">
+            <div className="h-full rounded-full bg-fg-yellow transition-all" style={{ width: `${Math.round(loyalty.progress * 100)}%` }} />
+          </div>
+          <p className="mt-1 text-[11px] opacity-80">{loyalty.next ? `Encore ${fmtF(loyalty.remaining)} de mises pour le niveau ${loyalty.next}` : "Niveau maximum atteint"}</p>
         </div>
         <div className="mt-4 flex items-center gap-3.5">
           <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-edge bg-fg-yellow font-display text-2xl font-extrabold text-ink">
@@ -134,7 +144,7 @@ function Profile() {
           <AccountRow icon={Ticket} label="Mes paris" right={`${bets.filter((b) => b.status === "open").length} en cours`} to="/bets" />
           <AccountRow icon={Wallet} label="Portefeuille" right={fmtF(balance)} numeric to="/wallet" />
           <AccountRow icon={TrendingUp} label="Investissement" right="500 F – 500 000 F" numeric tone="bg-fg-green" to="/invest" />
-          <AccountRow icon={Gift} label="Gains du jour : roue & quiz" tone="bg-fg-green" to="/daily" />
+          <AccountRow icon={Gift} label="Quiz foot" tone="bg-fg-green" to="/daily" />
           <AccountRow icon={ShieldCheck} label="Vérification d'identité" right={kycLabel} tone="bg-cream" to="/wallet" />
           {isAdmin && <AccountRow icon={Crown} label="Panneau administrateur" right="Privé" to="/admin" />}
           <AccountRow icon={Gift} label="Promotions & missions" to="/promos" />
@@ -164,16 +174,25 @@ function Profile() {
             ))}
           </div>
         </div>
-        <div className="ink-card mb-3 p-3.5" role="group" aria-labelledby="sound-title">
-          <div id="sound-title" className="mb-2 font-display text-sm font-bold leading-snug">Sons des jeux</div>
-          <VolumeSlider />
+        <div className="ink-card mb-3 p-3.5">
+          <label htmlFor="sound-volume" className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-green text-ink">{volume > 0 ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}</span>
+            <span className="min-w-0 flex-1 font-display text-sm font-bold leading-snug">Volume des sons</span>
+            <span className="num shrink-0 text-sm font-bold">{volume} %</span>
+          </label>
+          <input
+            id="sound-volume" type="range" min={0} max={100} step={5} value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            onPointerUp={() => sfx("click")} onKeyUp={() => sfx("click")}
+            className="mt-3 h-8 w-full accent-[var(--color-primary)]"
+          />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <AccountRow icon={Shield} label="Jeu responsable" right="Limites, pause" tone="bg-cream" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
           <AccountRow icon={LifeBuoy} label="FAQ" tone="bg-cream" to="/faq" />
           <AccountRow icon={Shield} label="Conditions d'utilisation" tone="bg-cream" to="/terms" />
           <AccountRow icon={Shield} label="Politique de confidentialité" tone="bg-cream" to="/privacy-policy" />
-          <AccountRow icon={LifeBuoy} label="Assistance" right="Assistant et agents" tone="bg-fg-pink" to="/support" />
+          <AccountRow icon={LifeBuoy} label="Assistance" tone="bg-fg-pink" to="/assistant" />
         </div>
       </section>
 

@@ -4,7 +4,7 @@
   "short_name": "Free Gain",
   "description": "Paris sportifs, casino et investissement.",
   "lang": "fr",
-  "start_url": "/?source=pwa",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -88,7 +88,7 @@ export function HiLo() {
       const rank = RANKS[n.r]! + SUITS[n.s]![0];
       setHist((h) => [{ correct: ok, rank }, ...h].slice(0, 8));
       if (ok) {
-        snd("quiz_correct");
+        snd("correct");
         setM((x) => Math.floor(x * (hi ? mHi : mLo) * 100) / 100);
         toast.success(`${rank} — Correct ! x${(m * (hi ? mHi : mLo)).toFixed(2)}`);
       } else {

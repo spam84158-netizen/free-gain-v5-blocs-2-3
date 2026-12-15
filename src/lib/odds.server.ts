@@ -1,10 +1,12 @@
 // Lecture des réglages du générateur de cotes (ligne `odds_engine` de app_settings).
 import { normalizeConfig, type OddsConfig } from "./odds-engine";
+import { supabaseServerEnv } from "./supabase-env.server";
 
 /** null = réglages illisibles : l'appelant n'affiche alors aucune cote (jamais celles du fournisseur par défaut). */
 export async function loadOddsConfig(authorization?: string | null): Promise<OddsConfig | null> {
-  const url = process.env["SUPABASE_URL"]?.replace(/\/+$/, ""), key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) return null;
+  const env = supabaseServerEnv();
+  if (!env) return null;
+  const { url, key } = env;
   const read = async (auth?: string | null) => {
     const headers: Record<string, string> = { apikey: key, Accept: "application/json" };
     if (auth) headers["Authorization"] = auth; else if (!key.startsWith("sb_")) headers["Authorization"] = `Bearer ${key}`;

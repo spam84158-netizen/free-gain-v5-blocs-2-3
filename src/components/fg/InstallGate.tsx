@@ -33,8 +33,7 @@ export function InstallGate() {
   const [evt, setEvt] = useState<BIP | null>(saved);
   const [done, setDone] = useState(false);
   const [waited, setWaited] = useState(false);
-  const [canSkip, setCanSkip] = useState(false);
-  const [copied, setCopied] = useState(false);
+    const [copied, setCopied] = useState(false);
   const [banner, setBanner] = useState(false);
 
   useEffect(() => {
@@ -54,13 +53,11 @@ export function InstallGate() {
     const onRequire = () => setShow(true);
     window.addEventListener("fg:require-install", onRequire);
     const t1 = setTimeout(() => setWaited(true), 3500);
-    // Installation facultative : « Continuer sur le site » est proposé tout de suite.
-    const t2 = setTimeout(() => setCanSkip(true), 0);
     // Proposition d'installation visible dès l'arrivée (Android et iPhone), sans attendre un clic sur Déposer.
     let later = 0;
     try { later = Number(localStorage.getItem(LATER) ?? 0); } catch { /* ignore */ }
     const t3 = k !== "desktop" && Date.now() - later > 6 * 3600_000 ? setTimeout(() => setBanner(true), 2500) : undefined;
-    return () => { listeners.delete(onSaved); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener("fg:require-install", onRequire); clearTimeout(t1); clearTimeout(t2); if (t3) clearTimeout(t3); };
+    return () => { listeners.delete(onSaved); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener("fg:require-install", onRequire); clearTimeout(t1); if (t3) clearTimeout(t3); };
   }, []);
 
   useEffect(() => {
@@ -153,8 +150,8 @@ export function InstallGate() {
       <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-4 pb-[max(7rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="crossmarks flex flex-col items-center rounded-[28px] border-2 border-edge bg-ink px-5 py-6 text-center text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
           <img src={fox} alt="" className="size-20 rounded-full border-2 border-cream object-cover" />
-          <div className="mt-4 rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ink">Étape obligatoire</div>
-          <h1 className="mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">Installe l'application Free Gain</h1>
+          <div className="mt-4 rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ink">Facultatif</div>
+          <h1 className="mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">Installer Free Gain</h1>
           <p className="mt-3 text-sm leading-relaxed text-cream/75">Gratuite, légère, sans Play Store. Ça prend 10 secondes et l'appli s'ouvre ensuite en plein écran.</p>
         </div>
 
@@ -166,8 +163,7 @@ export function InstallGate() {
           <div className="rounded-2xl border-2 border-edge bg-card p-3"><CheckCircle2 className="mx-auto mb-1 size-4 text-foreground" />Accès rapide</div>
         </div>
 
-        {!done && <button onClick={() => { later(); setShow(false); }} className="ink-btn mt-5 w-full bg-cream px-4 text-xs text-ink">Plus tard</button>}
-        {canSkip && !done && <button onClick={() => { skipInstall(); setShow(false); }} className="ink-btn mt-4 h-auto min-h-12 w-full whitespace-normal bg-cream px-4 py-3 text-center text-xs text-ink">Continuer sur le site sans installer</button>}
+        {!done && <button onClick={() => { later(); skipInstall(); setShow(false); }} className="ink-btn mt-5 h-auto min-h-12 w-full whitespace-normal bg-cream px-4 py-3 text-center text-xs text-ink">Plus tard, continuer sur le site</button>}
       </div>
 
       {kind === "ios" && !inApp && !done && (

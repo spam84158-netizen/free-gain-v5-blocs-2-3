@@ -3,7 +3,7 @@ import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { fmtF } from "@/lib/format";
@@ -15,8 +15,6 @@ import { useMatches } from "@/lib/use-matches";
 import { DEFAULT_SETTINGS, NETWORKS, settingsQuery, type NetworkId, type Settings } from "@/lib/settings";
 import { PayLogo } from "@/components/fg/PayLogo";
 import { OddsEngineAdmin } from "@/components/fg/OddsEngineAdmin";
-import { AgentsAdmin } from "@/components/fg/AgentsAdmin";
-import { Headset } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administration — Free Gain" }, { name: "robots", content: "noindex" }] }),
@@ -26,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 const tabs = [
   ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
   ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["odds", "Cotes", Tag], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
-  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["agents", "Agents", Headset], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
+  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 type P = { id: string; display_name: string | null; email: string | null; status: string; created_at: string };
@@ -87,7 +85,6 @@ function Admin() {
         {tab === "notif" && <Notifications />}
         {tab === "set" && <SettingsAdmin />}
         {tab === "ref" && <ReferralAdmin />}
-        {tab === "agents" && <AgentsAdmin />}
         {tab === "promo" && <PromoAdmin />}
         {tab === "log" && <ActivityLog />}
         {tab === "sec" && <><SecurityInfo /><KycList /></>}
@@ -261,7 +258,7 @@ function CommentsAdmin() {
     onSuccess: () => { toast.success("Commentaire mis à jour"); void qc.invalidateQueries({ queryKey: ["admin", "comments"] }); void qc.invalidateQueries({ queryKey: ["comments"] }); }, onError: () => toast.error("Action impossible"),
   });
   return <>
-    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"], ["show_demo", "Afficher les avis récents"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"]]} />
     {!q.data?.length ? <Empty t="Aucun avis de joueur." /> : q.data.map((c) => (
       <Card key={c.id}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><div className="min-w-0 truncate text-sm font-semibold">{c.author} · {"★".repeat(c.rating)}</div><Badge s={c.status} /></div>
@@ -450,7 +447,7 @@ function SettingsAdmin() {
     <div className="eyebrow px-1">Animations</div>
     <SettingToggles k="animations" fields={[["win", "Animation de gain"], ["loss", "Animation de perte"]]} />
     <div className="eyebrow px-1">Commentaires</div>
-    <SettingToggles k="comments" fields={[["enabled", "Section activée"], ["show_demo", "Avis récents"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section activée"]]} />
   </>;
 }
 

@@ -1,0 +1,42 @@
+.fg-cloud {
+  position: relative;
+  display: inline-block;
+  --fg-cloud-glow: rgba(160, 200, 255, 0.55);
+}
+
+.fg-cloud__glow {
+  position: absolute;
+  inset: 12% 6% 6% 6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--fg-cloud-glow),
+    rgba(160, 200, 255, 0) 70%
+  );
+  filter: blur(14px);
+  animation: fg-cloud-pulse 6s ease-in-out infinite;
+}
+
+.fg-cloud svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: fg-cloud-float 7s ease-in-out infinite;
+}
+
+@keyframes fg-cloud-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+@keyframes fg-cloud-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50%      { opacity: 0.9;  transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-cloud svg,
+  .fg-cloud__glow {
+    animation: none;
+  }
+}

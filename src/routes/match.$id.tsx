@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ExternalLink, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { matchById, marketsFor, leagueOf, type Match } from "@/lib/sports";
 import { useMatches } from "@/lib/use-matches";
 import { getMatchDetails, getMatchInfo } from "@/lib/match-details.functions";
@@ -108,11 +108,6 @@ function ArchivedMatch({ id, loadingList }: { id: string; loadingList: boolean }
       </header>
       <MyPicks id={id} />
       {d.state === "post" && <p className="px-1 text-xs text-muted-foreground">Les marchés de cette rencontre sont fermés.</p>}
-      {d.url && (
-        <a href={d.url} target="_blank" rel="noopener noreferrer" className="ink-btn flex items-center justify-center gap-2 bg-cream px-4 text-sm text-ink">
-          <ExternalLink className="size-4" />Voir la rencontre sur ESPN
-        </a>
-      )}
     </div>
   );
 }
@@ -433,17 +428,6 @@ function MatchView({ m }: { m: Match }) {
             </section>
           ) : null}
 
-          {m.url && (
-            <a
-              href={m.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ink-btn flex items-center justify-center gap-2 bg-cream px-4 text-sm"
-            >
-              <ExternalLink className="size-4" />
-              Suivre le match sur ESPN
-            </a>
-          )}
         </div>
       )}
 

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireUser } from "./user-auth-middleware";
 import { findOption, fixtureInput, generateOdds } from "./odds-engine";
 import { fetchFixtures } from "./fixtures.server";
 import { loadOddsConfig } from "./odds.server";
@@ -25,7 +25,7 @@ export type PlaceBetResult =
  * acceptée que si elle est identique. Le coupon garde la cote vérifiée et la version des réglages.
  */
 export const placeBetFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireUser])
   .inputValidator((d) => coupon.parse(d))
   .handler(async ({ data, context }): Promise<PlaceBetResult> => {
     const cfg = await loadOddsConfig(getRequestHeader("authorization"));
@@ -65,7 +65,7 @@ export const placeBetFn = createServerFn({ method: "POST" })
  * et en garde une trace (table odds_generated). La base n'accepte l'écriture que d'un administrateur.
  */
 export const applyOddsToAll = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireUser])
   .handler(async ({ context }): Promise<{ ok: boolean; message: string; matches: number; options: number; low: number; high: number; version: number }> => {
     const none = { matches: 0, options: 0, low: 0, high: 0, version: 0 };
     const cfg = await loadOddsConfig(getRequestHeader("authorization"));

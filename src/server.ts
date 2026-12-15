@@ -1,7 +1,9 @@
 import "./lib/error-capture";
 
+import { legacyRedirectTarget } from "./lib/canonical-host";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { getMinBuild, isOutdatedClient } from "./lib/min-build.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -49,6 +51,17 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Ancien lien gratuit *.workers.dev : redirection définitive vers le domaine officiel, avant tout autre traitement.
+    const legacy = legacyRedirectTarget(request.url);
+    if (legacy) return new Response(null, { status: 301, headers: { location: legacy } });
+    // Numéro de build minimum (lu par le téléphone à l'ouverture pour proposer la mise à jour).
+    if (new URL(request.url).pathname === "/api/min-build") {
+      return new Response(JSON.stringify({ min: await getMinBuild() }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    }
+    // Mise à jour souple : un client dont le build est inférieur au minimum de la base n'accède plus à l'API.
+    if (await isOutdatedClient(request)) {
+      return new Response(JSON.stringify({ error: "update_required" }), { status: 426, headers: { "content-type": "application/json" } });
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

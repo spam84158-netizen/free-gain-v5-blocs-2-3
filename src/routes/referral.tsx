@@ -108,7 +108,7 @@ function Referral() {
         {code ? (
           <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
             <ReferralField label="Code" value={code} onCopy={() => copy(code)} />
-            <ReferralField label="Lien" value={link} onCopy={() => copy(link)} />
+            <button type="button" onClick={() => copy(link)} className="press ink-card flex min-h-12 w-full items-center justify-center gap-2 p-3.5 text-sm font-bold"><Copy className="size-5" />Copier mon lien</button>
           </div>
         ) : (
           <div className="fg-empty mt-2">

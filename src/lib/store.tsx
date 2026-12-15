@@ -1,7 +1,7 @@
 import { sfx } from "@/lib/sfx";
 import { applyTheme, normalizeTheme, DEFAULT_THEME, THEME_KEY, type ThemeId } from "@/lib/theme";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 import type { Selection } from "./sports";
 import { placeBetFn, type PlaceBetResult } from "./bets.functions";
 import { db } from "./db";
@@ -261,6 +261,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       booted = true;
       void bootstrap(id, session?.user.email);
     };
+    if (!supabaseConfigured) { open(null); return; }
     void supabase.auth.getSession().then(({ data }) => open(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { setTimeout(() => open(session), 0); });
     return () => sub.subscription.unsubscribe();
@@ -323,6 +324,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Bonus (quotidien, missions…) : seulement après une recharge, et sur le solde bonus.
       if (kind === "bonus") {
         if (!hasRecharged(sRef.current)) { needRecharge(); return; }
+        sfx("bonus");
         update((x) => ({ ...x, bonus: x.bonus + amount, txs: [mkTx("bonus", label, amount), ...x.txs].slice(0, 200) }));
         return;
       }

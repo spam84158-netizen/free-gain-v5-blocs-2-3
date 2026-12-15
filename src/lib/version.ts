@@ -1,2 +1,2 @@
-/** Version du code embarqué. Doit être identique à public/version.json (mis à jour à chaque livraison). */
-export const APP_VERSION = "v39-2026-12-15";
+/** Conservé pour les anciens imports : la version vit dans src/lib/update.ts. */
+export { APP_BUILD, APP_VERSION } from "./update";

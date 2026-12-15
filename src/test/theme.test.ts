@@ -3,8 +3,8 @@ import { DEFAULT_THEME, THEMES, normalizeTheme } from "@/lib/theme";
 import { isFestiveSeason } from "@/components/fg/Festive";
 
 describe("couleur de l'application", () => {
-  it("propose noir, blanc, bleu, vert et jaune", () => {
-    expect(THEMES.map((t) => t.id).sort()).toEqual(["blanc", "bleu", "jaune", "noir", "vert"]);
+  it("propose noir, blanc, bleu, vert, jaune et crème", () => {
+    expect(THEMES.map((t) => t.id).sort()).toEqual(["blanc", "bleu", "creme", "jaune", "noir", "vert"]);
   });
   it("utilise le noir par défaut", () => {
     expect(DEFAULT_THEME).toBe("noir");
@@ -12,7 +12,7 @@ describe("couleur de l'application", () => {
     expect(normalizeTheme("rose")).toBe("noir");
   });
   it("garde la couleur choisie", () => {
-    for (const id of ["blanc", "bleu", "vert", "jaune"] as const) expect(normalizeTheme(id)).toBe(id);
+    for (const id of ["blanc", "bleu", "vert", "jaune", "creme"] as const) expect(normalizeTheme(id)).toBe(id);
   });
 });
 

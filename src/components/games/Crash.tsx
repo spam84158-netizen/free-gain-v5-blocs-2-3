@@ -8,11 +8,10 @@ import { toast } from "sonner";
 import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
 import { fmtF } from "@/lib/format";
 import { grossWin, MIN_STAKE } from "@/lib/rules";
-import { distinctPlayers } from "@/lib/sim-names";
 import { recordRound, type RoundEvent } from "@/lib/rounds";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { startFlyLoop } from "@/lib/sfx";
+
 import { useTimers } from "@/lib/use-timers";
 
 type Phase = "wait" | "fly" | "crash";
@@ -40,8 +39,6 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   const crashAt = useRef(2);
   const roundStart = useRef(0);
   const events = useRef<RoundEvent[]>([]);
-  const stopFly = useRef<(() => void) | null>(null);
-  const [players, setPlayers] = useState<{ n: string; s: number; out?: number }[]>([]);
   const { later, snd } = useTimers();
   const phaseRef = useRef(phase); phaseRef.current = phase;
   const multRef = useRef(mult); multRef.current = mult;
@@ -49,7 +46,6 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   // En quittant la page : le son de vol est coupé, et une mise encore en vol est encaissée au multiplicateur du moment
   // (jamais de mise prélevée sans résultat).
   useEffect(() => () => {
-    stopFly.current?.(); stopFly.current = null;
     if (phaseRef.current !== "fly") return;
     const m = multRef.current;
     slotsRef.current.forEach((s, i) => { if (s.live && !s.live.out) payRef.current(grossWin(s.live.stake, m), `${name} · mise ${i + 1}`); });
@@ -60,7 +56,6 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   useEffect(() => {
     if (phase !== "wait") return;
     setCount(5);
-    setPlayers(distinctPlayers(8).map((n) => ({ n, s: [200, 500, 1000, 2000, 5000][Math.floor(Math.random() * 5)]! })));
     // auto-play queues both enabled slots for the next round, within budget / loss limits
     const a = autoRef.current;
     if (a.on) {
@@ -70,7 +65,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
       else slotsRef.current.forEach((s, i) => { if (s.useAuto) upd(i as 0 | 1, { queued: true }); });
     }
     const t = setInterval(() => setCount((c) => {
-      if (c <= 1) { clearInterval(t); crashAt.current = drawCrash(); setMult(1); roundStart.current = Date.now(); events.current = [{ t: 0, e: "takeoff" }]; stopFly.current = startFlyLoop(); setPhase("fly"); return 0; }
+      if (c <= 1) { clearInterval(t); crashAt.current = drawCrash(); setMult(1); roundStart.current = Date.now(); events.current = [{ t: 0, e: "takeoff" }]; setPhase("fly"); return 0; }
       return c - 1;
     }), 1000);
     return () => clearInterval(t);
@@ -97,7 +92,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
       const m = Math.floor(Math.pow(Math.E, 0.00012 * (now - start)) * 100) / 100;
       if (m >= crashAt.current) {
         const c = crashAt.current;
-        stopFly.current?.(); stopFly.current = null; snd("crash_boom"); setMult(c); setPhase("crash");
+        snd("crash"); setMult(c); setPhase("crash");
         setHist((h) => [c, ...h].slice(0, 15));
         events.current.push({ t: Date.now() - roundStart.current, e: "crash", v: c });
         const ss = slotsRef.current.map((s) => s.live).filter(Boolean) as { stake: number; out?: number }[];
@@ -113,7 +108,6 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
         return;
       }
       setMult(m);
-      setPlayers((ps) => ps.map((p) => (!p.out && Math.random() < 0.012 ? { ...p, out: m } : p)));
       slotsRef.current.forEach((s, i) => { if (s.live && !s.live.out && s.useAuto && m >= s.auto) cashout(i as 0 | 1, s.auto); });
       raf = requestAnimationFrame(tick);
     };
@@ -221,15 +215,6 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
           : <ActionButton onClick={() => setAuto((a) => ({ ...a, on: true, played: 0, spent: 0, net: 0 }))}><span className="inline-flex items-center gap-1.5"><Play className="size-4" />Lancer la relance automatique</span></ActionButton>}
       </div>
 
-      <div className="rounded-lg border">
-        <div className="flex justify-between border-b px-3 py-2"><span className="eyebrow">Mises en cours · simulation</span><span className="num text-xs text-muted-foreground">{players.length} joueurs simulés</span></div>
-        {players.map((p, i) => (
-          <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 border-b px-3 py-1.5 text-xs last:border-0">
-            <span className="truncate">{p.n}</span><span className="num text-muted-foreground">{fmtF(p.s)}</span>
-            <span className={`num ${p.out ? "text-gain" : "text-muted-foreground"}`}>{p.out ? `x${p.out.toFixed(2)}` : "—"}</span>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

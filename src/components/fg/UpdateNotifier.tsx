@@ -1,16 +1,25 @@
 import { useEffect, useState } from "react";
 import { Sparkles, RefreshCw } from "lucide-react";
 import { notify } from "@/lib/notify";
+import { sfx } from "@/lib/sfx";
 
 /** Bandeau « Mise à jour disponible » (nouveau service worker ou version du serveur différente). */
 export function UpdateNotifier() {
   const [hasUpdate, setHasUpdate] = useState(false);
+  const [forced, setForced] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined") return;
     const show = () => {
-      setHasUpdate((v) => { if (!v) void notify("Free Gain — mise à jour", "Une nouvelle version est prête. Ouvrez l'application pour l'installer.", { tag: "fg-update", url: "/" }); return true; });
+      setHasUpdate((v) => { if (!v) sfx("notify"); if (!v) void notify("Free Gain — mise à jour", "Une nouvelle version est prête. Ouvrez l'application pour l'installer.", { tag: "fg-update", url: "/" }); return true; });
+    };
+    // Écran « Mise à jour » : le joueur peut passer. Une action refusée par le serveur (blocked) le réaffiche.
+    const force = (e: Event) => {
+      const blocked = Boolean((e as CustomEvent<{ blocked?: boolean }>).detail?.blocked);
+      if (!blocked && sessionStorage.getItem("fg-update-skip") === "1") return;
+      setForced(true);
     };
     window.addEventListener("fg:update-available", show);
+    window.addEventListener("fg:update-required", force);
     let cleanup = () => {};
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.getRegistration().then((reg) => {
@@ -24,7 +33,7 @@ export function UpdateNotifier() {
         cleanup = () => reg.removeEventListener("updatefound", onFound);
       });
     }
-    return () => { window.removeEventListener("fg:update-available", show); cleanup(); };
+    return () => { window.removeEventListener("fg:update-available", show); window.removeEventListener("fg:update-required", force); cleanup(); };
   }, []);
 
   const update = async () => {
@@ -36,6 +45,20 @@ export function UpdateNotifier() {
     window.location.replace(`${window.location.pathname}?_v=${Date.now()}`);
   };
 
+  const later = () => { try { sessionStorage.setItem("fg-update-skip", "1"); } catch { /* ignore */ } setForced(false); };
+  if (forced) return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background p-6 text-center">
+      <div className="max-w-xs">
+        <Sparkles className="mx-auto size-10 text-primary" />
+        <h1 className="mt-3 font-display text-xl font-extrabold">Mise à jour disponible</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Mettez à jour pour garder toutes les fonctions (paris, dépôts, retraits, casino, assistance). Sans mise à jour, certaines ne marcheront plus. Votre solde ne change pas.</p>
+        <button onClick={() => void update()} className="press mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">
+          <RefreshCw className="size-4" /> Mettre à jour
+        </button>
+        <button onClick={later} className="press mt-2 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-muted-foreground">Plus tard</button>
+      </div>
+    </div>
+  );
   if (!hasUpdate) return null;
   return (
     <div className="fixed inset-x-3 top-2 z-[60] mx-auto max-w-md rounded-2xl border border-primary/50 bg-card p-3 shadow-2xl backdrop-blur-md pt-[max(0.75rem,env(safe-area-inset-top))]">

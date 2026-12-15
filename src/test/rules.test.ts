@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS,
-  depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, INVEST_MAX, INVEST_DURATIONS, investDurationLabel, validInvestAmount,
+  MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS, DAILY_EVERY_DAYS,
+  depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, loyaltyLevel, INVEST_MAX, INVEST_DURATIONS, investDurationLabel, validInvestAmount,
   investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, ADMIN_EMAILS, isAdminEmail, roundOutcome,
   QUIZ_MIN_STAKE, rechargeFreeRounds, rechargeSpins, BATTERY_RECHARGE_MIN, acceptsBonus,
 } from "@/lib/rules";
@@ -26,14 +26,15 @@ describe("cashback", () => {
 
 describe("deposits", () => {
   it("1 000 and 2 000 F follow the normal procedure", () => { expect(depositReviewLevel(1000)).toBe("normal"); expect(depositReviewLevel(2000)).toBe("normal"); });
-  it("3 000 F gets extra verification", () => expect(depositReviewLevel(3000)).toBe("extra"));
-  it("above 3 000 F gets enhanced verification", () => expect(depositReviewLevel(3500)).toBe("enhanced"));
+  it("3 000 F stays normal (pièce dès 10 000 F)", () => expect(depositReviewLevel(3000)).toBe("normal"));
+  it("10 000 F and above gets enhanced verification", () => { expect(depositReviewLevel(9999)).toBe("normal"); expect(depositReviewLevel(10000)).toBe("enhanced"); });
 });
 
 describe("wallet rules", () => {
-  it("first deposit of 2 000 F gives 5 000 F", () => expect(welcomeBonusFor(2000, false)).toBe(5000));
-  it("no welcome bonus under 2 000 F or twice", () => { expect(welcomeBonusFor(1500, false)).toBe(0); expect(welcomeBonusFor(5000, true)).toBe(0); });
+  it("first deposit of 5 000 F with verified identity gives 15 %", () => expect(welcomeBonusFor(5000, false, true)).toBe(750));
+  it("no welcome bonus under 5 000 F, twice, or without verified identity", () => { expect(welcomeBonusFor(4999, false, true)).toBe(0); expect(welcomeBonusFor(5000, true, true)).toBe(0); expect(welcomeBonusFor(5000, false, false)).toBe(0); });
   it("daily bonus is 500 F", () => expect(DAILY_BONUS).toBe(500));
+  it("daily bonus can be claimed once every 3 days", () => expect(DAILY_EVERY_DAYS).toBe(3));
   it("withdrawals of 2 000 F and 3 000 F need no approved ID", () => {
     expect(canWithdraw(2000, 8000, false)).toBe(true);
     expect(canWithdraw(3000, 8000, false)).toBe(true);
@@ -52,10 +53,17 @@ describe("wallet rules", () => {
     expect(canWithdraw(2000, 8000, false, 600)).toBe(false);
   });
   it("wagering is twice the deposit", () => { expect(wagerRequired(1000)).toBe(2000); expect(wagerRequired(300)).toBe(600); expect(wagerRemaining(1000, 1500)).toBe(500); expect(wagerRemaining(1000, 2500)).toBe(0); });
-  it("only the amount above 3 000 F triggers extra verification", () => {
-    expect(needsExtraVerification(1000)).toBe(false);
-    expect(needsExtraVerification(3000)).toBe(false);
-    expect(needsExtraVerification(3001)).toBe(true);
+  it("identity document is required from 10 000 F", () => {
+    expect(needsExtraVerification(2000)).toBe(false);
+    expect(needsExtraVerification(9999)).toBe(false);
+    expect(needsExtraVerification(10000)).toBe(true);
+  });
+  it("loyalty levels follow cumulative stakes", () => {
+    expect(loyaltyLevel(0).name).toBe("Cuivre");
+    expect(loyaltyLevel(25000).name).toBe("Bronze");
+    expect(loyaltyLevel(24999).name).toBe("Cuivre");
+    expect(loyaltyLevel(60_000_000).name).toBe("VIP");
+    expect(loyaltyLevel(62500).progress).toBeCloseTo(0.5);
   });
 });
 

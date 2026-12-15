@@ -1,18 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { keyedFetch, supabaseServerEnv } from "@/lib/supabase-env.server";
 
 export const Route = createFileRoute("/api/promo/apply")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const json = await request.json() as { code?: string; userId?: string };
-        const { code, userId } = json;
-        if (!code || !userId) return resp({ ok: false, error: "Paramètres manquants." });
+        const json = await request.json() as { code?: string };
+        const { code } = json;
+        if (!code) return resp({ ok: false, error: "Paramètres manquants." });
 
-        const supabase = createClient(
-          process.env["SUPABASE_URL"]!,
-          process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? process.env["SUPABASE_PUBLISHABLE_KEY"]!
-        );
+        const env = supabaseServerEnv();
+        if (!env) return resp({ ok: false, error: "Service momentanément indisponible." });
+        // Le compte crédité est celui du joueur connecté (jeton vérifié), jamais un identifiant envoyé par le téléphone.
+        const token = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
+        const asUser = createClient(env.url, env.key, { global: { fetch: keyedFetch(env.key) }, auth: { persistSession: false, autoRefreshToken: false } });
+        const { data: who } = token ? await asUser.auth.getUser(token) : { data: { user: null } };
+        const userId = who.user?.id;
+        if (!userId) return resp({ ok: false, error: "Connectez-vous pour utiliser un code promo." });
+
+        const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? env.key;
+        const supabase = createClient(env.url, serviceKey, { global: { fetch: keyedFetch(serviceKey) }, auth: { persistSession: false, autoRefreshToken: false } });
 
         // Chercher le code (insensible à la casse)
         const { data: promo, error } = await supabase

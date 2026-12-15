@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 
 export type Profile = { id: string; display_name: string | null; avatar_url: string | null; email: string | null; status: string; welcome_bonus: boolean; withdraw_verification_required?: boolean };
 export type Kyc = "none" | "pending" | "approved" | "rejected";
@@ -38,6 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Aperçu sans base : pas de compte, le site reste consultable.
+    if (!supabaseConfigured) { setReady(true); return; }
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") setTimeout(() => void load(s), 0);

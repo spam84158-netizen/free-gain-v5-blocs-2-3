@@ -50,6 +50,7 @@ export function Quiz() {
     go("end");
     const s = stakeRef.current;
     setEnd({ win, amount, good: goodRef.current, stake: s });
+    sfx("end");
     if (win && amount > 0) { credit(amount, "Quiz foot", "win"); toast.success(`Quiz : ${fmtF(amount)} crédités`); }
     else { lose(s); toast.error("Quiz perdu"); }
   };
@@ -67,7 +68,7 @@ export function Quiz() {
     const t = setInterval(() => {
       const left = Math.max(0, deadline.current - Date.now());
       setMs(left);
-      if (left > 0 && left <= 3000 && Math.ceil(left / 1000) !== lastTick.current) { lastTick.current = Math.ceil(left / 1000); sfx("quiz_tick"); }
+      if (left > 0 && left <= 3000 && Math.ceil(left / 1000) !== lastTick.current) { lastTick.current = Math.ceil(left / 1000); sfx("tick"); }
       if (left <= 0) { clearInterval(t); answer(-1); }
     }, 100);
     return () => clearInterval(t);
@@ -92,7 +93,7 @@ export function Quiz() {
     go("reveal"); setPick(k);
     const q = qsRef.current[stepRef.current]!;
     const good = k === q.ok;
-    sfx(good ? "quiz_correct" : "quiz_wrong");
+    sfx(good ? "correct" : "wrong");
     later(() => {
       if (!good) { finish(false, 0); return; }
       goodRef.current += 1;

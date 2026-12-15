@@ -1,16 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireUser } from "./user-auth-middleware";
 import { MIN_DEPOSIT } from "./rules";
 
 /** Starts a Wave Business checkout: the player confirms in the Wave app and the money lands on the merchant account. */
 export const startWaveCheckout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireUser])
   .inputValidator((d) => z.object({ amount: z.number().int().min(MIN_DEPOSIT).max(5_000_000), phone: z.string().max(20), origin: z.string().url() }).parse(d))
   .handler(async ({ data, context }) => {
     const key = process.env["WAVE_API_KEY"];
     if (!key) return { error: "not_configured" as const, url: null };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supabaseAdminClient } = await import("./supabase-admin.server");
+    const supabaseAdmin = supabaseAdminClient();
     const back = `${data.origin}/wallet`;
     const r = await fetch("https://api.wave.com/v1/checkout/sessions", {
       method: "POST",

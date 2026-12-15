@@ -9,9 +9,9 @@ import { Quiz } from "@/components/fg/Quiz";
 
 export const Route = createFileRoute("/daily")({
   head: () => ({ meta: [
-    { title: "Gains du jour — Free Gain" },
+    { title: "Quiz foot — Free Gain" },
     { name: "description", content: "Roue gratuite quotidienne et quiz foot avec côtes." },
-    { property: "og:title", content: "Gains du jour — Free Gain" },
+    { property: "og:title", content: "Quiz foot — Free Gain" },
     { property: "og:description", content: "Une roue gratuite chaque jour et un quiz foot avec côtes." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -104,90 +104,22 @@ function Daily() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="eyebrow text-fg-yellow">Le rendez-vous quotidien</div>
-            <h1 className="mt-2 font-display font-extrabold">Gains du jour</h1>
+            <h1 className="mt-2 font-display font-extrabold">Quiz foot</h1>
           </div>
           <span className="flex size-12 shrink-0 rotate-6 items-center justify-center rounded-full border-2 border-cream bg-fg-yellow text-ink sm:size-14">
             <Gift className="size-6" />
           </span>
         </div>
         <p className="mt-4 max-w-xl text-sm leading-relaxed opacity-80">
-          Revenez chaque jour pour la roue gratuite, et tentez le quiz foot :
+          Tentez le quiz foot :
           chaque bonne réponse multiplie votre mise par la côte.
         </p>
         <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-cream/30 px-3 py-1.5 text-xs font-semibold">
           <span className="size-2 rounded-full bg-fg-yellow" />
-          Un nouveau jour, une nouvelle chance
+          Quiz foot
         </div>
       </header>
 
-      <section
-        className="ink-card crossmarks overflow-hidden"
-        aria-labelledby="daily-wheel-title"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-edge p-4 sm:p-5">
-          <div>
-            <div className="eyebrow">À vous de jouer</div>
-            <h2 id="daily-wheel-title" className="mt-1 font-display text-2xl font-extrabold">
-              Roue gratuite
-            </h2>
-          </div>
-          <span className="ink-chip bg-cream px-3 py-1.5 text-xs font-bold">
-            <span className="num">1</span> gratuit / jour
-          </span>
-        </div>
-
-        <div className="p-4 sm:p-6">
-          <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8">
-            <div className="py-3">
-              <DailyWheel rot={rot} />
-              <p className="mt-5 text-center text-xs font-semibold text-muted-foreground">
-                Les montants de la roue sont en F CFA.
-              </p>
-            </div>
-
-            <div className="min-w-0">
-              <div className="rounded-2xl border-2 border-edge bg-cream p-4">
-                <div className="eyebrow">Vos chances du jour</div>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <span className="text-sm font-bold">Tours bonus</span>
-                  <span className="num flex min-w-11 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-lg font-bold">
-                    {spins}
-                  </span>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3 border-t-2 border-edge/10 pt-3">
-                  <span className="text-sm font-bold">Tour quotidien</span>
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    {spun ? "Déjà utilisé" : "1 gratuit / jour"}
-                  </span>
-                </div>
-              </div>
-
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Chaque recharge de batterie (dépôt dès <span className="num">500 F</span>)
-                offre des tours bonus, utilisables tant que la batterie n'est pas vide.
-              </p>
-
-              <button
-                onClick={spin}
-                disabled={!canSpin || spinning}
-                className="ink-btn mt-5 !h-auto min-h-12 w-full bg-fg-yellow px-4 py-3 text-center text-ink disabled:opacity-40"
-              >
-                <span aria-live="polite">
-                  {spinning
-                    ? "La roue tourne…"
-                    : !spun
-                      ? "Tourner gratuitement"
-                      : bonusUsable
-                        ? <>Utiliser un tour bonus (<span className="num">{spins}</span>)</>
-                        : spins > 0
-                          ? "Batterie vide : rechargez (dépôt dès 500 F)"
-                          : "Revenez demain"}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <Quiz />
     </div>

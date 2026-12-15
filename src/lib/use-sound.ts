@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { getVolume, setSoundOn, setVolume, sfx, soundOn } from "@/lib/sfx";
+import { DEFAULT_VOLUME, getVolume, setSoundOn, setVolume as saveVolume, sfx, soundOn } from "@/lib/sfx";
 
-/** Réglage du son partagé (en-tête, jeux, profil) : activé ou coupé, et volume de 0 à 100 %. */
+/** Réglage du son partagé (en-tête, jeux, profil), gardé sur l'appareil. */
 export function useSoundSetting() {
   const [on, setOn] = useState(true);
-  const [volume, setVol] = useState(80);
+  const [volume, setVol] = useState(DEFAULT_VOLUME);
   useEffect(() => {
     const read = () => { setOn(soundOn()); setVol(getVolume()); };
     read();
@@ -14,16 +14,13 @@ export function useSoundSetting() {
   const toggle = () => {
     const next = !on;
     setSoundOn(next);
-    setOn(next);
     window.dispatchEvent(new Event("fg-sound-change"));
     if (next) sfx("click");
   };
-  /** Régler le volume réactive le son ; 0 % le coupe. */
-  const changeVolume = (v: number) => {
-    setVolume(v);
-    setSoundOn(v > 0);
-    setVol(v); setOn(v > 0);
+  /** Volume de 0 à 100 %. */
+  const setVolume = (v: number) => {
+    saveVolume(v);
     window.dispatchEvent(new Event("fg-sound-change"));
   };
-  return { on, toggle, volume, changeVolume, preview: () => sfx("click") };
+  return { on, toggle, volume, setVolume };
 }

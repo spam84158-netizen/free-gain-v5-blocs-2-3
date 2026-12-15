@@ -10,7 +10,6 @@ import { fmtF } from "@/lib/format";
 import { MIN_DEPOSIT, MIN_WITHDRAW, WAGER_MULTIPLIER, wagerRemaining, wagerRequired } from "@/lib/rules";
 import { PayFlow } from "@/components/fg/PayFlow";
 import { PromoInput } from "@/components/fg/PromoInput";
-import { DemoActivity } from "@/components/fg/DemoActivity";
 import { BatteryCard } from "@/components/fg/BatteryCard";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/db";
@@ -344,7 +343,6 @@ function Wallet() {
           <BatteryCard />
 
           <section className="ink-card mx-4 p-4 sm:p-5" aria-label="Code promo et frais">
-            <div className="eyebrow mb-1">Un petit plus</div>
             <h2 className="mb-4 font-display text-lg font-extrabold">Votre code promo</h2>
             <PromoInput className="mb-4" />
             <div className="grid gap-3 border-t-2 border-edge/10 pt-4 sm:grid-cols-2">
@@ -366,7 +364,6 @@ function Wallet() {
               <TrendingUp className="size-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="eyebrow mb-1 block">Un espace dédié</span>
               <span className="block font-display text-lg font-extrabold">Investissement</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
                 Dépôt et retrait séparés, avec leur propre historique
@@ -374,8 +371,6 @@ function Wallet() {
             </span>
             <ChevronRight className="size-5 shrink-0" />
           </Link>
-
-          <DemoActivity />
 
           <section className="mx-4" aria-labelledby="recent-requests-title">
             <div className="mb-4 flex items-end justify-between gap-3">

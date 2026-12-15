@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import { db } from "./db";
 
 export type RoundEvent = { t: number; e: string; v?: number };

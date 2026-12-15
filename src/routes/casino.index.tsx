@@ -44,7 +44,7 @@ const catIcons = {
 function Casino() {
   const [cat, setCat] = useState<(typeof cats)[number]>("Tous");
   const [q, setQ] = useState("");
-  const [max, setMax] = useState(12);
+  const [max, setMax] = useState(18);
   const dq = useDeferredValue(q);
   const list = games.filter(
     (g) =>
@@ -54,10 +54,9 @@ function Casino() {
   const feat = games[0]!;
 
   return (
-    <div className="fg-content-page fg-stagger space-y-6 pb-10">
+    <div className="fg-content-page fg-stagger space-y-4 pb-10">
       <header className="flex items-end justify-between gap-4 px-4 pt-4">
         <div>
-          <div className="eyebrow mb-2">La sélection Free Gain</div>
           <h1 className="font-display font-extrabold tracking-tight">
             Casino Originals
           </h1>
@@ -70,8 +69,8 @@ function Casino() {
       <Link
         to="/casino/$slug"
         params={{ slug: feat.slug }}
-        className="fg-featured-game press !mx-4 !overflow-hidden !rounded-[28px] !border-2 !border-edge !bg-ink !text-cream"
-        style={{ boxShadow: "0 6px 0 var(--fg-yellow)" }}
+        className="fg-featured-game press !mx-4 !overflow-hidden !rounded-[22px] !border-2 !border-edge !bg-ink !text-cream"
+        style={{ boxShadow: "0 4px 0 var(--fg-yellow)" }}
       >
         <img
           src={feat.img}
@@ -82,23 +81,20 @@ function Casino() {
           height={360}
           className="object-cover"
         />
-        <div className="min-w-0 space-y-3 p-2">
-          <span className="inline-flex rounded-full border-2 border-cream px-3 py-1 text-[10px] font-bold uppercase tracking-widest">
-            À la une · Assurance incluse
-          </span>
-          <h2 className="font-display text-3xl font-extrabold tracking-tight">
-            {feat.name}
-          </h2>
-          <p className="text-sm leading-relaxed opacity-75">{feat.tagline}</p>
-          <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-fg-yellow px-4 text-sm font-bold text-ink">
-            Découvrir le jeu <ArrowUpRight className="size-4" />
+        <div className="flex min-w-0 items-center justify-between gap-3 !px-4 !py-3">
+          <div className="min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-widest opacity-75">À la une</span>
+            <h2 className="truncate font-display text-xl font-extrabold tracking-tight">{feat.name}</h2>
+          </div>
+          <span className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-fg-yellow px-4 text-sm font-bold text-ink">
+            Jouer <ArrowUpRight className="size-4" />
           </span>
         </div>
       </Link>
 
-      <div className="px-4 pt-2">
+      <div className="px-4">
         <label
-          className="flex min-h-13 items-center gap-3 rounded-full border-2 border-edge bg-card px-4 text-foreground focus-within:ring-2 focus-within:ring-edge focus-within:ring-offset-2"
+          className="flex min-h-12 items-center gap-3 rounded-full border-2 border-edge bg-card px-4 text-foreground focus-within:ring-2 focus-within:ring-edge focus-within:ring-offset-2"
           style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }}
         >
           <Search className="size-5 shrink-0" />
@@ -106,7 +102,7 @@ function Casino() {
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
-              setMax(12);
+              setMax(18);
             }}
             aria-label="Rechercher un jeu"
             placeholder="Quel sera votre prochain jeu ?"
@@ -127,7 +123,7 @@ function Casino() {
                 aria-selected={cat === c}
                 onClick={() => {
                   setCat(c);
-                  setMax(12);
+                  setMax(18);
                 }}
                 className="fg-tab inline-flex min-h-11 items-center gap-2"
               >
@@ -139,22 +135,9 @@ function Casino() {
         </div>
       </div>
 
-      {cat === "Tous" && !q && (
-        <section>
-          <SectionHead eyebrow="À découvrir" title="Nouveautés" />
-          <div className="flex gap-4 overflow-x-auto px-4 pb-3 no-scrollbar">
-            {games
-              .filter((g) => g.badge === "Nouveau" || g.badge === "Exclusif")
-              .map((g) => (
-                <GameTile key={g.slug} g={g} size="lg" />
-              ))}
-          </div>
-        </section>
-      )}
-
       <section>
         <SectionHead
-          eyebrow={`${list.length} jeux · À vous de choisir`}
+          eyebrow={`${list.length} jeux`}
           title={cat === "Tous" ? "Tous les jeux" : cat}
         />
         <div className="fg-casino-grid">
@@ -173,7 +156,7 @@ function Casino() {
         {list.length > max && (
           <div className="px-4 pt-5">
             <button
-              onClick={() => setMax((m) => m + 12)}
+              onClick={() => setMax((m) => m + 18)}
               className="ink-btn w-full bg-cream text-ink"
             >
               Voir plus de jeux

@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 export const Route = createFileRoute("/faq")({
   head: () => ({ meta: [
     { title: "FAQ — Free Gain" },
-    { name: "description", content: "Réponses sur les dépôts, retraits, bonus, cashback et paris Free Gain." },
+    { name: "description", content: "Réponses sur les dépôts, retraits, bonus et paris Free Gain." },
     { property: "og:title", content: "FAQ — Free Gain" },
     { property: "og:description", content: "Toutes les réponses sur Free Gain." },
     { property: "og:type", content: "website" },
@@ -15,12 +15,15 @@ export const Route = createFileRoute("/faq")({
 });
 
 const faq = [
-  ["Comment déposer ?", "Portefeuille → Déposer. Choisissez Orange Money, MTN, Moov, Wave, Visa, Mastercard ou un portefeuille électronique. Minimum 1 000 F, avec capture d'écran du paiement."],
-  ["À partir de combien puis-je retirer ?", "Dès 1 000 F, sur un moyen de paiement à votre nom et après avoir rempli la condition de mise. Jusqu’à 3 000 F, aucune pièce n’est normalement demandée. Si vous tentez un retrait supérieur à 3 000 F, votre identité devra être validée avant tout autre retrait, même un petit montant."],
-  ["C'est quoi le cashback casino ?", "Chaque jeu rembourse 50 % à 80 % de vos pertes nettes en bonus. Le taux est affiché sur chaque jeu ; touchez « Récupérer » dans le jeu."],
-  ["Qu'est-ce que la roue du jour ?", "Un tour gratuit par jour, de 50 à 1 000 F de bonus. Les recharges de batterie (dépôt dès 500 F) offrent des tours bonus en plus. Le quiz foot est payant : mise dès 300 F, 5 questions de 10 secondes, chaque bonne réponse multiplie le gain par la côte de la question."],
+  ["Comment déposer ?", "Portefeuille → Déposer. Choisissez Wave ou votre réseau mobile (Orange Money, MTN, Moov), saisissez le montant et suivez les étapes. Dépôt minimum : 3 000 F. Le dépôt est crédité après validation du paiement."],
+  ["À partir de combien puis-je retirer ?", "Dès 2 000 F, après avoir rempli la condition de mise. Seul l'argent réel et les gains peuvent être retirés : le solde bonus ne se retire pas. Aucune pièce d'identité n'est demandée en dessous de 10 000 F ; à partir de 10 000 F (dépôt ou retrait), votre pièce d'identité recto/verso doit être validée."],
+  ["Quels sont les bonus ?", "Bonus du 1er dépôt : 15 % du montant déposé, dès 5 000 F, une fois votre identité validée. Bonus quotidien : 500 F, une seule fois tous les 3 jours, après votre première recharge validée. Mission « Placer 3 paris » : 100 F tous les 3 jours. Parrainage : 1 000 F par ami vérifié. Tous ces bonus restent sur le solde bonus, non retirable ; les gains que vous en tirez, eux, se retirent."],
+  ["Comment fonctionne le cashback ?", "Il est indiqué dans la page Promos : une part de vos pertes nettes au casino sur la semaine vous est rendue en solde bonus. Le solde bonus ne se retire pas."],
+  ["Qu'est-ce que la roue du jour et le quiz ?", "Un tour de roue gratuit, disponible après votre première recharge validée ; il crédite du solde bonus. Le quiz foot est payant : mise dès 300 F, 5 questions de 10 secondes, chaque bonne réponse multiplie le gain par la cote de la question."],
   ["Où trouver mes coupons ?", "Profil → Mes paris : coupons en cours avec cash-out, et coupons réglés."],
-  ["Comment fonctionne le parrainage ?", "Partagez votre code. Vous recevez 1 000 F pour chaque ami vérifié qui dépose."],
+  ["Comment fonctionne le parrainage ?", "Page Parrainage : copiez votre lien ou partagez votre code. Vous recevez 1 000 F pour chaque ami vérifié qui dépose."],
+  ["Comment fonctionnent les niveaux de fidélité ?", "Votre niveau dépend du total de vos mises : Cuivre, Bronze (25 000 F), Argent (100 000 F), Or (500 000 F), Rubis (2 000 000 F), Saphir (5 000 000 F), Diamant (15 000 000 F), VIP (50 000 000 F). Votre niveau et votre progression sont dans le Profil."],
+  ["Comment contacter l'assistance ?", "Profil → Assistance. Notre assistant répond d'abord ; touchez « Parler à un agent » pour écrire à une personne de l'équipe."],
   ["Comment me connecter ?", "Avec Google, Apple, Facebook ou votre numéro de téléphone."],
   ["Je pense jouer trop, que faire ?", "Profil → Jeu responsable : limites, pause et auto-exclusion."],
 ];

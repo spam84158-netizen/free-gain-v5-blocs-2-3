@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BATTERY_DRAIN, FREE_ROUND_MAX_STAKE } from "@/lib/rules";
+import { shouldInviteInstall } from "@/lib/install";
 
 /**
  * Batterie du joueur : une jauge de 0 à 100 %, sans argent dedans.
@@ -54,8 +55,7 @@ export function BatteryCard({ compact = false }: { compact?: boolean }) {
         Un tour offert s'utilise automatiquement sur une mise jusqu'à {fmtF(FREE_ROUND_MAX_STAKE)} : la mise est prise en charge par la maison. Batterie vide, les chances sont en pause jusqu'à la prochaine recharge.
       </p>
       <button onClick={() => {
-        const isApp = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
-        if (!isApp) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
+        if (shouldInviteInstall()) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
         setFlow(true);
       }} className={cn("ink-btn w-full text-xs", empty ? "bg-fg-red text-white" : "bg-card text-foreground")}>Recharger la batterie (dépôt séparé)</button>
       {flow && <PayFlow mode="dep" purpose="battery" available={0} onClose={() => setFlow(false)} />}

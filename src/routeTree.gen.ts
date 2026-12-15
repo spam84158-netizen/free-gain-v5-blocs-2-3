@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AgentRouteImport } from './routes/agent'
+import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BetsRouteImport } from './routes/bets'
 import { Route as DailyRouteImport } from './routes/daily'
 import { Route as FaqRouteImport } from './routes/faq'
@@ -23,15 +24,16 @@ import { Route as PromosRouteImport } from './routes/promos'
 import { Route as ReferralRouteImport } from './routes/referral'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SportsRouteImport } from './routes/sports'
-import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as CasinoIndexRouteImport } from './routes/casino.index'
 import { Route as CasinoSlugRouteImport } from './routes/casino.$slug'
 import { Route as MatchIdRouteImport } from './routes/match.$id'
+import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 import { Route as ApiPromoApplyRouteImport } from './routes/api/promo/apply'
 import { Route as ApiPublicWaveWebhookRouteImport } from './routes/api/public/wave-webhook'
+import { Route as ApiSupportNotifyRouteImport } from './routes/api/support/notify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +47,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AgentRoute = AgentRouteImport.update({
   id: '/agent',
   path: '/agent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BetsRoute = BetsRouteImport.update({
@@ -102,11 +109,6 @@ const SportsRoute = SportsRouteImport.update({
   path: '/sports',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SupportRoute = SupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -137,6 +139,11 @@ const MatchIdRoute = MatchIdRouteImport.update({
   path: '/match/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiChatRoute = ApiAiChatRouteImport.update({
+  id: '/api/ai/chat',
+  path: '/api/ai/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPromoApplyRoute = ApiPromoApplyRouteImport.update({
   id: '/api/promo/apply',
   path: '/api/promo/apply',
@@ -147,10 +154,16 @@ const ApiPublicWaveWebhookRoute = ApiPublicWaveWebhookRouteImport.update({
   path: '/api/public/wave-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSupportNotifyRoute = ApiSupportNotifyRouteImport.update({
+  id: '/api/support/notify',
+  path: '/api/support/notify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agent': typeof AgentRoute
+  '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
   '/faq': typeof FaqRoute
@@ -162,19 +175,21 @@ export interface FileRoutesByFullPath {
   '/referral': typeof ReferralRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
-  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/casino/$slug': typeof CasinoSlugRoute
   '/match/$id': typeof MatchIdRoute
   '/casino/': typeof CasinoIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
   '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
+  '/api/support/notify': typeof ApiSupportNotifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agent': typeof AgentRoute
+  '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
   '/faq': typeof FaqRoute
@@ -186,21 +201,23 @@ export interface FileRoutesByTo {
   '/referral': typeof ReferralRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
-  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/casino/$slug': typeof CasinoSlugRoute
   '/match/$id': typeof MatchIdRoute
   '/casino': typeof CasinoIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
   '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
+  '/api/support/notify': typeof ApiSupportNotifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/agent': typeof AgentRoute
+  '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
   '/faq': typeof FaqRoute
@@ -212,21 +229,23 @@ export interface FileRoutesById {
   '/referral': typeof ReferralRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
-  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/casino/$slug': typeof CasinoSlugRoute
   '/match/$id': typeof MatchIdRoute
   '/casino/': typeof CasinoIndexRoute
+  '/api/ai/chat': typeof ApiAiChatRoute
   '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
+  '/api/support/notify': typeof ApiSupportNotifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/agent'
+    | '/assistant'
     | '/bets'
     | '/daily'
     | '/faq'
@@ -238,19 +257,21 @@ export interface FileRouteTypes {
     | '/referral'
     | '/reset-password'
     | '/sports'
-    | '/support'
     | '/terms'
     | '/wallet'
     | '/admin'
     | '/casino/$slug'
     | '/match/$id'
     | '/casino/'
+    | '/api/ai/chat'
     | '/api/promo/apply'
     | '/api/public/wave-webhook'
+    | '/api/support/notify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/agent'
+    | '/assistant'
     | '/bets'
     | '/daily'
     | '/faq'
@@ -262,20 +283,22 @@ export interface FileRouteTypes {
     | '/referral'
     | '/reset-password'
     | '/sports'
-    | '/support'
     | '/terms'
     | '/wallet'
     | '/admin'
     | '/casino/$slug'
     | '/match/$id'
     | '/casino'
+    | '/api/ai/chat'
     | '/api/promo/apply'
     | '/api/public/wave-webhook'
+    | '/api/support/notify'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/agent'
+    | '/assistant'
     | '/bets'
     | '/daily'
     | '/faq'
@@ -287,21 +310,23 @@ export interface FileRouteTypes {
     | '/referral'
     | '/reset-password'
     | '/sports'
-    | '/support'
     | '/terms'
     | '/wallet'
     | '/_authenticated/admin'
     | '/casino/$slug'
     | '/match/$id'
     | '/casino/'
+    | '/api/ai/chat'
     | '/api/promo/apply'
     | '/api/public/wave-webhook'
+    | '/api/support/notify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AgentRoute: typeof AgentRoute
+  AssistantRoute: typeof AssistantRoute
   BetsRoute: typeof BetsRoute
   DailyRoute: typeof DailyRoute
   FaqRoute: typeof FaqRoute
@@ -313,14 +338,15 @@ export interface RootRouteChildren {
   ReferralRoute: typeof ReferralRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SportsRoute: typeof SportsRoute
-  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   WalletRoute: typeof WalletRoute
   CasinoSlugRoute: typeof CasinoSlugRoute
   MatchIdRoute: typeof MatchIdRoute
   CasinoIndexRoute: typeof CasinoIndexRoute
+  ApiAiChatRoute: typeof ApiAiChatRoute
   ApiPromoApplyRoute: typeof ApiPromoApplyRoute
   ApiPublicWaveWebhookRoute: typeof ApiPublicWaveWebhookRoute
+  ApiSupportNotifyRoute: typeof ApiSupportNotifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -344,6 +370,13 @@ declare module '@tanstack/react-router' {
       path: '/agent'
       fullPath: '/agent'
       preLoaderRoute: typeof AgentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bets': {
@@ -423,13 +456,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SportsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/support': {
-      id: '/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof SupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -472,6 +498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai/chat': {
+      id: '/api/ai/chat'
+      path: '/api/ai/chat'
+      fullPath: '/api/ai/chat'
+      preLoaderRoute: typeof ApiAiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/promo/apply': {
       id: '/api/promo/apply'
       path: '/api/promo/apply'
@@ -484,6 +517,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/wave-webhook'
       fullPath: '/api/public/wave-webhook'
       preLoaderRoute: typeof ApiPublicWaveWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/support/notify': {
+      id: '/api/support/notify'
+      path: '/api/support/notify'
+      fullPath: '/api/support/notify'
+      preLoaderRoute: typeof ApiSupportNotifyRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -504,6 +544,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AgentRoute: AgentRoute,
+  AssistantRoute: AssistantRoute,
   BetsRoute: BetsRoute,
   DailyRoute: DailyRoute,
   FaqRoute: FaqRoute,
@@ -515,14 +556,15 @@ const rootRouteChildren: RootRouteChildren = {
   ReferralRoute: ReferralRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SportsRoute: SportsRoute,
-  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   WalletRoute: WalletRoute,
   CasinoSlugRoute: CasinoSlugRoute,
   MatchIdRoute: MatchIdRoute,
   CasinoIndexRoute: CasinoIndexRoute,
+  ApiAiChatRoute: ApiAiChatRoute,
   ApiPromoApplyRoute: ApiPromoApplyRoute,
   ApiPublicWaveWebhookRoute: ApiPublicWaveWebhookRoute,
+  ApiSupportNotifyRoute: ApiSupportNotifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

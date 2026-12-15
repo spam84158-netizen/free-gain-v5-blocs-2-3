@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Camera, ImageUp, Loader2, ShieldCheck, Clock, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/image";

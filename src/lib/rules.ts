@@ -10,11 +10,14 @@ export const ADMIN_EMAIL = "yureijianyu@gmail.com";
 export const isAdminEmail = (e?: string | null) => !!e && (ADMIN_EMAILS as readonly string[]).includes(e.toLowerCase());
 /** Daily login bonus, claimable once per calendar day (enforced server-side by claim_daily). */
 export const DAILY_BONUS = 500;
+/** Le bonus se récupère une seule fois tous les 3 jours (contrôlé par la base, SQL 007). */
+export const DAILY_EVERY_DAYS = 3;
 /** First deposit of at least MIN_DEPOSIT credits this welcome bonus (enforced by admin_review). */
-export const WELCOME_BONUS = 5000;
+export const WELCOME_RATE = 0.15;
 /** The welcome bonus still needs a first deposit of at least 2 000 F (unchanged rule). */
-export const WELCOME_MIN_DEPOSIT = 2000;
-export const welcomeBonusFor = (amount: number, alreadyGot: boolean) => (!alreadyGot && amount >= WELCOME_MIN_DEPOSIT ? WELCOME_BONUS : 0);
+export const WELCOME_MIN_DEPOSIT = 5000;
+/** Bonus du 1er dépôt : 15 % du montant, dès 5 000 F, compte vérifié (pièce d'identité approuvée) uniquement. */
+export const welcomeBonusFor = (amount: number, alreadyGot: boolean, kycApproved = false) => (!alreadyGot && kycApproved && amount >= WELCOME_MIN_DEPOSIT ? Math.floor(amount * WELCOME_RATE) : 0);
 export const canWithdraw = (amount: number, balance: number, kycApproved: boolean, wagerLeft = 0, verificationRequired = false) =>
   (kycApproved || (!verificationRequired && !needsExtraVerification(amount))) && wagerLeft <= 0 && amount >= MIN_WITHDRAW && amount <= balance;
 /** Le solde bonus ne se joue au casino que sur les jeux que l'admin a cochés (réglage « games » → bonus). */
@@ -33,16 +36,31 @@ export const roundOutcome = (stake: number, payout: number): "win" | "loss" | "p
 
 /** Deposit review level, mirrors deposit_before_insert(). */
 export type ReviewLevel = "normal" | "extra" | "enhanced";
-export const depositReviewLevel = (amount: number): ReviewLevel => (amount < 3000 ? "normal" : amount === 3000 ? "extra" : "enhanced");
+export const depositReviewLevel = (amount: number): ReviewLevel => (amount < KYC_FROM ? "normal" : "enhanced");
 
 /** Wagering requirement: deposited funds must be staked WAGER_MULTIPLIER times before withdrawal. */
 export const WAGER_MULTIPLIER = 2;
 export const wagerRequired = (deposited: number) => deposited * WAGER_MULTIPLIER;
 export const wagerRemaining = (deposited: number, wagered: number) => Math.max(0, wagerRequired(deposited) - wagered);
 
-/** Only withdrawals above this amount need identity verification; later small withdrawals stay ordinary. */
-export const EXTRA_VERIFICATION_ABOVE = 3000;
-export const needsExtraVerification = (amount: number) => amount > EXTRA_VERIFICATION_ABOVE;
+/** Pièce d'identité exigée à partir de 10 000 F (dépôt ou retrait) ; en dessous, aucune pièce n'est demandée. */
+export const KYC_FROM = 10_000;
+export const EXTRA_VERIFICATION_ABOVE = KYC_FROM;
+export const needsExtraVerification = (amount: number) => amount >= KYC_FROM;
+
+/** Niveaux de fidélité (style 1xBet) : progression sur le total cumulé des mises, en F CFA. */
+export const LOYALTY_LEVELS = [
+  { name: "Cuivre", from: 0 }, { name: "Bronze", from: 25_000 }, { name: "Argent", from: 100_000 }, { name: "Or", from: 500_000 },
+  { name: "Rubis", from: 2_000_000 }, { name: "Saphir", from: 5_000_000 }, { name: "Diamant", from: 15_000_000 }, { name: "VIP", from: 50_000_000 },
+] as const;
+export const loyaltyLevel = (totalStaked: number) => {
+  const t = Math.max(0, totalStaked);
+  let i = 0;
+  while (i + 1 < LOYALTY_LEVELS.length && t >= LOYALTY_LEVELS[i + 1].from) i++;
+  const cur = LOYALTY_LEVELS[i], next = LOYALTY_LEVELS[i + 1] ?? null;
+  const progress = next ? Math.min(1, (t - cur.from) / (next.from - cur.from)) : 1;
+  return { index: i, name: cur.name, next: next?.name ?? null, nextFrom: next?.from ?? null, remaining: next ? next.from - t : 0, progress };
+};
 
 /** Investments: 500 F to 500 000 F each; withdraw any amount from 100 F up to what is available. Rates are indicative, never guaranteed. */
 export const INVEST_MIN = 500;

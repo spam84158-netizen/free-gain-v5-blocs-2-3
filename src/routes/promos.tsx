@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
 import { useState } from "react";
-import { Gift, CalendarCheck, Percent, Trophy, Target, Check, ArrowUpRight, Users } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/lib/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { Gift, Percent, Trophy, Target, Check, ArrowUpRight, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { SectionHead } from "@/components/fg/SectionHead";
@@ -9,7 +11,7 @@ import { SectionHead } from "@/components/fg/SectionHead";
 export const Route = createFileRoute("/promos")({
   head: () => ({ meta: [
     { title: "Promotions & missions — Free Gain" },
-    { name: "description", content: "Bonus de bienvenue, bonus quotidien, cashback, missions et niveaux de fidélité." },
+    { name: "description", content: "Bonus de 1er dépôt, cashback, missions et parrainage." },
     { property: "og:title", content: "Promotions Free Gain" },
     { property: "og:description", content: "Bonus, missions et fidélité." },
   ] }),
@@ -17,14 +19,12 @@ export const Route = createFileRoute("/promos")({
 });
 
 const promos = [
-  { icon: Gift, t: "Bonus de bienvenue 100 %", d: "Jusqu'à 100 000 F. Mise x5 en combinés cote ≥ 1.40.", p: 20 },
+  { icon: Gift, t: "Bonus de 1er dépôt 15 %", d: "15 % du dépôt dès 5 000 F, compte vérifié avec pièce d'identité.", p: 20 },
   { icon: Percent, t: "Cashback hebdo 10 %", d: "Sur vos pertes nettes casino du lundi au dimanche.", p: 55 },
   { icon: Trophy, t: "Crash Masters", d: "Tournoi : meilleur multiplicateur de la semaine.", p: 70 },
 ];
 const missions = [
-  { t: "Placer 3 paris aujourd'hui", r: 300 },
-  { t: "Jouer 10 tours de Mines", r: 200 },
-  { t: "Encaisser à x2 sur Free Plane", r: 500 },
+  { id: "bets3", t: "Placer 3 paris aujourd'hui", r: 100 },
 ];
 
 function PromotionCard({ promo }: { promo: (typeof promos)[number] }) {
@@ -63,8 +63,20 @@ function PromotionCard({ promo }: { promo: (typeof promos)[number] }) {
 
 function Promos() {
   const { credit } = useStore();
-  const [done, setDone] = useState<number[]>([]);
-  const [daily, setDaily] = useState(false);
+  const { session } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string[]>([]);
+
+  const claim = async (id: string, t: string) => {
+    if (!session) { toast("Connectez-vous pour continuer"); return; }
+    setBusy(true);
+    const { data, error } = await supabase.rpc("claim_mission", { _m: id });
+    setBusy(false);
+    if (error) { toast.error("Réessayez dans un instant."); return; }
+    const n = Number(data ?? 0);
+    if (n > 0) { setDone((d) => [...d, id]); credit(n, `Mission : ${t}`, "bonus"); toast.success(`+${fmtF(n)} ajoutés à votre solde bonus`); }
+    else toast("Mission non terminée", { description: "Déjà récupérée récemment, ou pas encore accomplie. Une fois tous les 3 jours." });
+  };
 
   return (
     <div className="fg-content-page fg-stagger space-y-7 px-4 pb-10 pt-4">
@@ -73,35 +85,6 @@ function Promos() {
         <h1 className="font-display font-extrabold">Promos & missions</h1>
       </header>
 
-      <section
-        className="crossmarks rounded-[28px] border-2 border-edge bg-fg-yellow p-5 text-ink"
-        style={{ boxShadow: "0 5px 0 var(--edge-shadow)" }}
-        aria-labelledby="daily-bonus-title"
-      >
-        <div className="flex items-center gap-2">
-          <CalendarCheck className="size-5" />
-          <span className="eyebrow">Votre rendez-vous du jour</span>
-        </div>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-5">
-          <div className="max-w-sm">
-            <h2 id="daily-bonus-title" className="font-display text-3xl font-extrabold tracking-tight">Bonus quotidien</h2>
-            <p className="mt-2 text-sm leading-relaxed">Revenez chaque jour, la récompense augmente.</p>
-          </div>
-          <button
-            type="button"
-            disabled={daily}
-            onClick={() => {
-              credit(250, "Bonus quotidien", "bonus");
-              setDaily(true);
-              toast.success("+250 F");
-            }}
-            className="ink-btn min-w-36 bg-ink text-cream disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {daily ? <><Check className="size-5" />Reçu</> : <><Gift className="size-5" /><span className="num">+250 F</span></>}
-          </button>
-        </div>
-      </section>
-
       <section aria-label="Promotions en cours">
         <SectionHead eyebrow="À ne pas manquer" title="Vos offres du moment" />
         <div className="grid gap-4 pt-2 md:grid-cols-3">
@@ -109,32 +92,24 @@ function Promos() {
         </div>
       </section>
 
-      <section aria-label="Missions du jour">
-        <SectionHead
-          eyebrow="Un défi, une récompense"
-          title="Missions du jour"
-          right={<span className="num ink-chip bg-cream px-3 py-1 text-xs font-bold text-ink">{done.length}/{missions.length}</span>}
-        />
+      <section aria-label="Missions">
+        <SectionHead eyebrow="Un défi, une récompense" title="Missions"
+          right={<span className="num ink-chip bg-cream px-3 py-1 text-xs font-bold text-ink">{done.length}/{missions.length}</span>} />
         <div className="ink-card mt-2 overflow-hidden">
-          {missions.map((mission, i) => {
-            const completed = done.includes(i);
+          {missions.map((m, i) => {
+            const ok = done.includes(m.id);
             return (
-              <div key={mission.t} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-edge" : ""}`}>
-                <span className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-edge text-ink ${completed ? "bg-fg-green" : "bg-cream"}`}>
-                  {completed ? <Check className="size-4" /> : <Target className="size-4" />}
+              <div key={m.id} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-edge" : ""}`}>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-edge text-ink ${ok ? "bg-fg-green" : "bg-cream"}`}>
+                  {ok ? <Check className="size-4" /> : <Target className="size-4" />}
                 </span>
-                <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">{mission.t}</span>
-                <button
-                  type="button"
-                  disabled={completed}
-                  aria-label={completed ? `Récompense reçue : ${mission.t}` : `Recevoir ${fmtF(mission.r)} : ${mission.t}`}
-                  onClick={() => {
-                    credit(mission.r, `Mission : ${mission.t}`, "bonus");
-                    setDone([...done, i]);
-                  }}
-                  className="press num flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-edge bg-fg-yellow px-3 text-xs font-bold text-ink disabled:cursor-not-allowed disabled:bg-fg-green"
-                >
-                  {completed ? <Check className="size-4" /> : `+${fmtF(mission.r)}`}
+                <span className="min-w-0 flex-1 text-sm font-semibold leading-snug">
+                  {m.t}
+                  <span className="block text-xs font-normal text-muted-foreground">Une fois tous les 3 jours</span>
+                </span>
+                <button type="button" disabled={busy || ok} onClick={() => void claim(m.id, m.t)}
+                  className="press num flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-edge bg-fg-yellow px-3 text-xs font-bold text-ink disabled:cursor-not-allowed disabled:bg-fg-green">
+                  {ok ? <Check className="size-4" /> : `+${fmtF(m.r)}`}
                 </button>
               </div>
             );

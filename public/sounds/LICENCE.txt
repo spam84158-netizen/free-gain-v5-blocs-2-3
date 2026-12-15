@@ -1,0 +1,17 @@
+Sons de Free Gain — tous sous licence Creative Commons Zero (CC0, domaine public).
+Source : packs audio de Kenney (www.kenney.nl), distribués sur opengameart.org.
+http://creativecommons.org/publicdomain/zero/1.0/
+
+win.mp3      Short Jingles (jingles_STEEL02) + RPG Audio (handleCoins)
+lose.mp3     Short Jingles (jingles_PIZZA05)
+cashout.mp3  RPG Audio (handleCoins) + Interface Sounds (confirmation_002)
+cash.mp3     RPG Audio (handleCoins2) + Casino Audio (chips-handle-3)
+crash.mp3    Sci-Fi Sounds (explosionCrunch_000)
+play.mp3     Casino Audio (chip-lay-1, chips-stack-3)
+click.mp3    Interface Sounds (click_002)
+tick.mp3     Interface Sounds (tick_002)
+bonus.mp3    Short Jingles (jingles_PIZZA02) + Interface Sounds (glass_001)
+correct.mp3  Interface Sounds (confirmation_001)
+wrong.mp3    Interface Sounds (error_006)
+end.mp3      Short Jingles (jingles_STEEL13)
+notify.mp3   Interface Sounds (confirmation_004)

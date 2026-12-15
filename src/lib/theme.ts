@@ -5,6 +5,7 @@ export const THEMES = [
   { id: "bleu", label: "Bleu", swatch: "#1d3fae", bar: "#0d1b3f", dark: true },
   { id: "vert", label: "Vert", swatch: "#15803d", bar: "#0c2a1e", dark: true },
   { id: "jaune", label: "Jaune", swatch: "#f6d63a", bar: "#f6e36a", dark: false },
+  { id: "creme", label: "Crème", swatch: "#fff7ea", bar: "#fff7ea", dark: false },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
@@ -33,4 +34,4 @@ export function applyTheme(id: ThemeId) {
 }
 
 /** Exécuté avant le premier affichage pour éviter un éclair de mauvaise couleur. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,t=localStorage.getItem("${THEME_KEY}");var ok={noir:1,blanc:0,bleu:1,vert:1,jaune:0};if(!(t in ok))t="${DEFAULT_THEME}";d.dataset.theme=t;d.classList.toggle("dark",!!ok[t]);d.classList.toggle("light",!ok[t])}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,t=localStorage.getItem("${THEME_KEY}");var ok={noir:1,blanc:0,bleu:1,vert:1,jaune:0,creme:0};if(!(t in ok))t="${DEFAULT_THEME}";d.dataset.theme=t;d.classList.toggle("dark",!!ok[t]);d.classList.toggle("light",!ok[t])}catch(e){}})();`;

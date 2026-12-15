@@ -1,8 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SoundToggle } from "@/components/fg/SoundToggle";
+import { useSoundSetting } from "@/lib/use-sound";
 import { stopAllSfx } from "@/lib/sfx";
-import { ArrowLeft, Info } from "lucide-react";
+import { ArrowLeft, Info, Volume2, VolumeX } from "lucide-react";
 import { gameBySlug } from "@/lib/games";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
@@ -56,6 +56,7 @@ function GamePage() {
   const g = gameBySlug(slug)!;
   const { balance, gameNet, claimCashback } = useStore();
   const cb = cashbackAmount(gameNet[g.slug] ?? 0, g.cashback);
+  const { on: sound, toggle: toggleSound } = useSoundSetting();
   const { games: gameCfg } = useSettings();
   const enabled = gameCfg[g.slug]?.enabled !== false;
   const [rules, setRules] = useState(false);
@@ -65,14 +66,20 @@ function GamePage() {
 
   return (
     <div className="fg-content-page fg-stagger space-y-4 p-4 pb-8">
-      <div key={g.slug} className="fg-game-intro" aria-hidden="true"><img src={g.img} alt="" /><strong>{g.name}</strong></div>
       <nav className="flex items-center justify-between gap-2" aria-label="Navigation du jeu">
         <Link to="/casino" className="ink-btn !min-h-10 bg-card !px-3.5 text-sm text-foreground" aria-label="Retour au casino">
           <ArrowLeft className="size-4" />Casino
         </Link>
 
         <div className="flex gap-2">
-          <SoundToggle />
+          <button
+            onClick={toggleSound}
+            aria-label={sound ? "Couper le son" : "Activer le son"}
+            aria-pressed={sound}
+            className="ink-btn !min-h-10 !w-10 !px-0 bg-card text-foreground"
+          >
+            {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+          </button>
           <button
             onClick={() => setRules(!rules)}
             aria-label="Règles"
@@ -101,7 +108,6 @@ function GamePage() {
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           <span className="num rounded-full border-2 border-cream px-2.5 py-1 text-[11px] font-bold">RTP {g.rtp}%</span>
-          <span className="num rounded-full border-2 border-edge bg-fg-yellow px-2.5 py-1 text-[11px] font-bold text-ink">Cashback {g.cashback} %</span>
           <span className="num rounded-full border-2 border-cream px-2.5 py-1 text-[11px]">Solde · {fmtF(balance)}</span>
         </div>
       </header>
@@ -112,22 +118,6 @@ function GamePage() {
           {g.tagline} RTP indicatif <span className="num">{g.rtp} %</span>. Identifiant de tour visible dans l'historique.
         </section>
       )}
-
-      <section className="ink-card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3">
-        <div className="min-w-0 flex-1">
-          <div className="eyebrow mb-1">Votre cashback</div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            <span className="num font-bold text-foreground">{g.cashback} %</span> de vos pertes vous reviennent en bonus.
-          </p>
-        </div>
-        <button
-          disabled={cb <= 0}
-          onClick={() => { claimCashback(g.slug, cb, g.name); toast.success(`Cashback ${fmtF(cb)} ajouté au bonus`); }}
-          className="ink-btn num !min-h-10 bg-fg-yellow !px-3.5 text-sm text-ink disabled:opacity-40"
-        >
-          {cb > 0 ? `Récupérer ${fmtF(cb)}` : "0 F"}
-        </button>
-      </section>
 
       <BatteryCard compact />
 

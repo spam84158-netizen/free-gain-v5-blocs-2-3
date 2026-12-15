@@ -67,7 +67,7 @@ export function useBet() {
       else {
         credit(amount, label, "game");
         if (outcome === "loss") lose(stake - amount);
-        else sfx("cash");
+        else sfx("end");
       }
       if (slug && amount > 0) recordGame(slug, amount);
     },

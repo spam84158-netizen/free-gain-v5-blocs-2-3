@@ -1,14 +1,12 @@
 import { db } from "@/lib/db";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, Phone, ArrowLeft, CheckCircle2, ChevronDown, Lock, Mail, Eye, EyeOff } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Loader2, Phone, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 import { toast } from "sonner";
-import fox from "@/assets/hero-fox.webp";
-import { takePendingAgent } from "@/lib/support-pending";
-import { lovable } from "@/integrations/lovable/index";
+import { Logo } from "@/components/fg/Logo";
+import { lovable } from "@/lib/supabase/lovable-oauth";
 import { useAuth } from "@/lib/auth";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [
@@ -39,24 +37,16 @@ const safeDel = (k: string) => { try { localStorage.removeItem(k); } catch { /* 
 function Login() {
   const nav = useNavigate();
   const { session } = useAuth();
-  const [busy, setBusy] = useState<"google" | "github" | "admin" | null>(null);
+  const [busy, setBusy] = useState<"google" | "github" | null>(null);
   const [gateStep, setGateStep] = useState<"phone" | "code" | "auth">("phone");
   const [phoneNumber, setPhoneNumber] = useState(() => safeGet("fg-last-phone"));
   const [autoCode, setAutoCode] = useState("");
 
-  // Accès administrateur repliable
-  const [showAdminLogin, setShowAdminLogin] = useState(false);
-  const [adminEmail, setAdminEmail] = useState("");
-  const [adminPassword, setAdminPassword] = useState("");
-  const [showPwd, setShowPwd] = useState(false);
-
   // Connecté : on lie le numéro saisi au compte (si besoin) puis on entre.
   useEffect(() => {
     if (!session) return;
-    // Lien d'agent reçu avant la connexion : on y retourne directement.
-    const enter = () => { const t = takePendingAgent(); if (t === null) void nav({ to: "/" }); else void nav({ to: "/agent", search: t ? { ticket: t } : {} }); };
     const p = safeGet("fg-pending-phone");
-    if (!p) { enter(); return; }
+    if (!p) { nav({ to: "/" }); return; }
     void db.rpc("claim_phone", { _phone: p }).then(async ({ error }) => {
       safeDel("fg-pending-phone");
       if (error) {
@@ -65,7 +55,7 @@ function Login() {
         setGateStep("phone");
         return;
       }
-      enter();
+      nav({ to: "/" });
     });
   }, [session, nav]);
 
@@ -90,6 +80,7 @@ function Login() {
   };
 
   const go = async (provider: "google" | "github") => {
+    if (!supabaseConfigured) { toast("Aperçu de démonstration : la connexion n'est pas branchée ici."); return; }
     setBusy(provider);
     const useNative = import.meta.env["VITE_USE_NATIVE_OAUTH"] === "true";
     if (!useNative && provider === "google") {
@@ -115,185 +106,110 @@ function Login() {
     if (error) { setBusy(null); toast.error("Connexion impossible", { description: error.message }); }
   };
 
-  const submitAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adminEmail || !adminPassword) return;
-    setBusy("admin");
-    const { error } = await supabase.auth.signInWithPassword({
-      email: adminEmail.trim().toLowerCase(),
-      password: adminPassword,
-    });
-    setBusy(null);
-    if (error) toast.error("Identifiants administrateur incorrects.");
-    else { toast.success("Connexion administrateur réussie"); nav({ to: "/admin" }); }
-  };
-
-
-  if (gateStep !== "auth") {
-    return (
-      <div className="fg-login bg-background pb-10 text-foreground">
-
-        <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
-          <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last !h-20 !w-20 sm:!h-28 sm:!w-28" />
-          <div className="min-w-0 flex-1">
-            <div className="eyebrow">Bienvenue</div>
-            <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">
-              {gateStep === "phone" ? <>Entrez votre <span className="text-foreground underline decoration-2 underline-offset-4">numéro.</span></> : <>Validation du <span className="text-foreground underline decoration-2 underline-offset-4">code.</span></>}
-            </h1>
-            <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-              {["Accès direct", "Paiements mobiles", "Free Gain"].map((t) => (
-                <span key={t} className="ink-chip bg-cream px-2.5 py-1">{t}</span>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <div className="fg-login-form ink-card !mx-4 space-y-6 p-5 sm:!mx-auto sm:p-8">
-          {gateStep === "phone" ? (
-            <>
-              <div>
-                <h2 className="font-display text-xl font-extrabold tracking-tight">Numéro de téléphone</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Saisissez votre numéro pour accéder à votre solde et à vos paris.</p>
-              </div>
-              <form onSubmit={continueFromPhone} className="space-y-5">
-                <label className="block">
-                  <span className="mb-1.5 block text-xs text-muted-foreground">Numéro mobile (Wave / MTN / Moov / Orange)</span>
-                  <div className="ink-card flex min-h-14 items-center gap-3 px-4 focus-within:ring-2 focus-within:ring-edge focus-within:ring-offset-4">
-                    <Phone className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="num border-r-2 border-edge pr-3 text-sm font-bold">+225</span>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      maxLength={10}
-                      required
-                      placeholder="0700000000"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                      className="num !min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-base !shadow-none outline-none"
-                    />
-                  </div>
-                </label>
-                <button type="submit" className="ink-btn w-full bg-fg-yellow text-ink">
-                  Continuer
-                </button>
-              </form>
-            </>
-          ) : (
-            <div className="space-y-4 text-center">
-              <div className="mx-auto flex size-14 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink">
-                <Phone className="size-6" />
-              </div>
-              <div>
-                <h2 className="font-display text-xl font-extrabold tracking-tight">Code de confirmation</h2>
-                <p className="num mt-1 text-sm text-muted-foreground">Numéro +225 {phoneNumber}</p>
-              </div>
-              <div className="flex justify-center gap-1.5 sm:gap-2" aria-label="Code de confirmation">
-                {autoCode.split("").map((digit, index) => (
-                  <span key={index} className="ink-card num flex h-12 min-w-0 flex-1 items-center justify-center bg-cream text-xl font-bold">{digit}</span>
-                ))}
-              </div>
-              <div className="flex items-center justify-center gap-2 text-sm font-bold text-foreground" role="status">
-                <CheckCircle2 className="size-4" /> Code saisi automatiquement
-              </div>
-              <button type="button" onClick={() => { setGateStep("phone"); setAutoCode(""); }}
-                className="mx-auto flex min-h-11 items-center gap-2 py-2 text-sm text-muted-foreground underline underline-offset-4">
-                <ArrowLeft className="size-4" /> Modifier le numéro
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
+  // Page sobre : une seule carte compacte, centrée. Ni barre d'en-tête, ni accès administrateur (réservé à /admin).
+  const stepIndex = gateStep === "phone" ? 0 : gateStep === "code" ? 1 : 2;
+  const back = () => { setGateStep("phone"); setAutoCode(""); };
   return (
-    <div className="fg-login bg-background pb-10 text-foreground">
-
-      <section className="fg-login-banner crossmarks !mx-4 !my-6 !gap-3 !p-5 sm:!mx-6 sm:!gap-6 sm:!p-8">
-        <img src={fox} alt="Aigle Free Gain" width={106} height={106} fetchPriority="high" className="order-last !h-20 !w-20 sm:!h-28 sm:!w-28" />
-        <div className="min-w-0 flex-1">
-          <div className="eyebrow">Dernière étape</div>
-          <h1 className="font-display mt-1 text-[26px] font-bold leading-[1.05]">Choisissez votre <span className="text-foreground underline decoration-2 underline-offset-4">compte.</span></h1>
-          <p className="mt-2 text-xs text-muted-foreground">Numéro +225 {phoneNumber} · votre solde est enregistré sur votre compte.</p>
+    <div className="fg-login !min-h-[calc(100dvh-34px)] flex flex-col items-center justify-center bg-background px-4 py-6 text-foreground">
+      <div className="w-full max-w-[360px]">
+        <div className="mb-4 flex items-center justify-center gap-2">
+          <Logo size={26} />
+          <span className="fg-wordmark">FREE<span>GAIN</span></span>
         </div>
-      </section>
 
-      <div className="fg-login-form ink-card !mx-4 space-y-5 p-5 sm:!mx-auto sm:p-8">
-        <div>
-          <div className="eyebrow mb-2">Connexion / inscription</div>
-          <h2 className="font-display text-2xl font-extrabold tracking-tight">Votre compte, votre solde.</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Déjà inscrit ? Retrouvez votre compte. Première visite ? Continuez avec un fournisseur pour créer votre compte.</p>
-        </div>
-        <button
-          onClick={() => void go("google")}
-          disabled={!!busy}
-          className="ink-btn relative w-full bg-cream text-ink disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy === "google"
-            ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
-            : <span aria-hidden="true" className="size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}
-          Continuer avec Google
-        </button>
+        <div className="ink-card space-y-4 p-5">
+          <div className="flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={stepIndex + 1} aria-label="Étape de connexion">
+            {[0, 1, 2].map((n) => (
+              <span key={n} className={`h-1.5 flex-1 rounded-full border border-edge ${n <= stepIndex ? "bg-fg-yellow" : "bg-muted"}`} />
+            ))}
+          </div>
 
-        <button
-          onClick={() => void go("github")}
-          disabled={!!busy}
-          className="ink-btn relative w-full bg-ink text-cream disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy === "github"
-            ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
-            : <span aria-hidden="true" className="size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}
-          Continuer avec GitHub
-        </button>
+          {!supabaseConfigured && <p role="note" className="rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu de démonstration : la connexion n'est pas branchée ici.</p>}
 
-        <button
-          type="button"
-          onClick={() => { setGateStep("phone"); setAutoCode(""); }}
-          className="mx-auto mt-2 flex min-h-11 items-center justify-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4"
-        >
-          <ArrowLeft className="size-3.5" /> Changer de numéro
-        </button>
-
-        <p className="border-t-2 border-edge pt-5 text-center text-xs leading-relaxed text-muted-foreground">
-          En continuant, vous acceptez les <Link to="/terms" className="underline">conditions d'utilisation</Link> · <Link to="/privacy-policy" className="underline">confidentialité</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
-        </p>
-
-        {/* Accès discret Administrateur */}
-        <div className="mt-6 border-t-2 border-edge pt-4">
-          <button
-            type="button"
-            onClick={() => setShowAdminLogin(!showAdminLogin)}
-            className="flex min-h-11 w-full items-center justify-between text-sm font-bold text-foreground"
-          >
-            <span className="flex items-center gap-1.5"><Lock className="size-3.5" /> Espace Administrateur</span>
-            <ChevronDown className={cn("size-4 transition-transform", showAdminLogin && "rotate-180")} />
-          </button>
-
-          {showAdminLogin && (
-            <form onSubmit={submitAdmin} className="mt-4 space-y-5 rounded-2xl border-2 border-edge bg-cream p-4">
-              <label className="block text-xs">
-                <span className="mb-1 block text-muted-foreground">Email administrateur</span>
-                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-edge">
-                  <Mail className="size-4 text-muted-foreground" />
-                  <input type="email" required value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="admin@gmail.com" className="!min-h-0 min-w-0 w-full !border-0 bg-transparent !p-0 text-sm !shadow-none outline-none" />
+          {gateStep === "phone" && (
+            <form onSubmit={continueFromPhone} className="space-y-4">
+              <div>
+                <h1 className="font-display text-xl font-extrabold leading-tight tracking-tight">Connexion</h1>
+                <p className="mt-0.5 text-sm text-muted-foreground">Entrez votre numéro de téléphone.</p>
+              </div>
+              <label className="block">
+                <span className="sr-only">Numéro de téléphone mobile</span>
+                <div className="flex min-h-12 items-center gap-2.5 rounded-xl border-2 border-edge bg-background px-3 focus-within:ring-2 focus-within:ring-edge focus-within:ring-offset-2">
+                  <Phone className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="num border-r-2 border-edge pr-2.5 text-sm font-bold">+225</span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    maxLength={10}
+                    required
+                    placeholder="0700000000"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    className="num !min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-base !shadow-none outline-none"
+                  />
                 </div>
               </label>
-              <label className="block text-xs">
-                <span className="mb-1 block text-muted-foreground">Mot de passe</span>
-                <div className="ink-card flex min-h-12 items-center gap-2 bg-card px-3 focus-within:ring-2 focus-within:ring-edge">
-                  <input type={showPwd ? "text" : "password"} required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} placeholder="••••••••" className="!min-h-0 min-w-0 w-full !border-0 bg-transparent !p-0 text-sm !shadow-none outline-none" />
-                  <button type="button" onClick={() => setShowPwd(!showPwd)} aria-label={showPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground">
-                    {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
-                </div>
-              </label>
-              <button type="submit" disabled={busy === "admin"} className="ink-btn w-full bg-ink text-cream disabled:opacity-60">
-                {busy === "admin" ? <Loader2 className="size-4 animate-spin" /> : "Connexion Admin"}
-              </button>
+              <button type="submit" className="ink-btn w-full bg-fg-yellow text-ink">Continuer</button>
             </form>
           )}
+
+          {gateStep === "code" && (
+            <div className="space-y-4">
+              <div>
+                <h1 className="font-display text-xl font-extrabold leading-tight tracking-tight">Code de confirmation</h1>
+                <p className="num mt-0.5 text-sm text-muted-foreground">+225 {phoneNumber}</p>
+              </div>
+              <div className="flex gap-1.5" aria-label="Code de confirmation">
+                {autoCode.split("").map((digit, index) => (
+                  <span key={index} className="num flex h-11 min-w-0 flex-1 items-center justify-center rounded-lg border-2 border-edge bg-cream text-lg font-bold text-ink">{digit}</span>
+                ))}
+              </div>
+              <div className="flex items-center justify-center gap-2 text-sm font-bold" role="status">
+                <CheckCircle2 className="size-4" /> Code saisi automatiquement
+              </div>
+            </div>
+          )}
+
+          {gateStep === "auth" && (
+            <div className="space-y-3">
+              <div>
+                <h1 className="font-display text-xl font-extrabold leading-tight tracking-tight">Choisissez votre compte</h1>
+                <p className="num mt-0.5 text-sm text-muted-foreground">+225 {phoneNumber}</p>
+              </div>
+              <button
+                onClick={() => void go("google")}
+                disabled={!!busy}
+                className="ink-btn relative w-full bg-cream text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {busy === "google"
+                  ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
+                  : <span aria-hidden="true" className="absolute left-4 size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}
+                Continuer avec Google
+              </button>
+              <button
+                onClick={() => void go("github")}
+                disabled={!!busy}
+                className="ink-btn relative w-full bg-ink text-cream disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {busy === "github"
+                  ? <Loader2 className="absolute left-4 size-[18px] animate-spin" />
+                  : <span aria-hidden="true" className="absolute left-4 size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}
+                Continuer avec GitHub
+              </button>
+            </div>
+          )}
+
+          {gateStep !== "phone" && (
+            <button type="button" onClick={back} className="mx-auto flex min-h-10 items-center justify-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4">
+              <ArrowLeft className="size-3.5" /> {gateStep === "code" ? "Modifier le numéro" : "Changer de numéro"}
+            </button>
+          )}
         </div>
+
+        <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
+          <Link to="/terms" className="underline">Conditions</Link> · <Link to="/privacy-policy" className="underline">Confidentialité</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
+        </p>
       </div>
     </div>
   );

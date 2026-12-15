@@ -11,8 +11,14 @@ Supabase → SQL Editor → coller le fichier → Run. Chaque script peut être 
 |---|---|---|---|
 | 1 | `001-generateur-cotes.sql` | Réglages du générateur de cotes, historique, contrôle des limites dans `place_bet` | `app_settings`, `wallet_state`, `wallet_credits`, `bets`, `is_admin()`, `log_action()` existent (V12, V27/V28) |
 | 2 | `002-parrainage.sql` | Code de parrainage unique par compte, attribution du parrain, tableau de bord | `profiles`, `kyc_requests`, `wallet_credits` existent ; état réel de la table `referrals` (voir l'en-tête du script) |
-| 3 | `003-role-agent.sql` | Ajoute le rôle « agent » (support). À lancer seul, avant 004 | le type `app_role` existe |
-| 4 | `004-assistance.sql` | Tickets d'assistance, messages, relais vers un agent, agents anonymes, gestion des agents | `profiles`, `is_admin()`, `log_action()` existent |
+| 3 | `003-retrait-minimum-2000.sql` | Retrait minimum à 2 000 F : réglage `limits.min_withdraw` et refus par la base des demandes de retrait de jeu inférieures à 2 000 F | `app_settings` et `withdrawals` existent (colonnes `amount`, `source`) |
+| 4 | `004-kyc-10000.sql` | Pièce d'identité dès 10 000 F (retraits) : réglage et déclencheur | `app_settings` et `withdrawals` existent (colonnes `amount`, `status`, `extra_verification`) |
+| 5 | `005-bonus-1er-depot-15.sql` | Bonus 1er dépôt = 15 % dès 5 000 F, compte vérifié ; bonus quotidien désactivé | `wallet_credits`, `deposits`, `profiles.welcome_bonus`, `kyc_requests` existent |
+| 6 | `006-mise-a-jour-forcee.sql` | Build minimum exigé (le Worker refuse les paris, dépôts et assistance des anciennes versions ; la lecture reste possible) | `app_settings` existe |
+| 7 | `007-bonus-quotidien-3-jours.sql` | Bonus quotidien 500 F, une seule fois tous les 3 jours (après 005) | `profiles.last_daily`, `wallet_credits` existent |
+| 8 | `008-mission-paris.sql` | Mission « 3 paris » : 100 F de bonus, une fois tous les 3 jours, vérifiée par la base | `bets`, `wallet_credits`, `profiles` existent |
+| 9 | `009-support-agents.sql` | Assistance : conversations, messages, agents humains (voir l'en-tête pour ajouter un agent) | `is_admin()`, `profiles` existent |
+| 10 | `010-blocage-anciennes-versions.sql` | Retraits et jeux du casino refusés (HTTP 426) pour une version sous `min_build` ; l'app affiche alors « Mise à jour disponible » | 006, SQL-V24 (`wallet_commit`), `withdrawals` existent |
 
 Une fois un script exécuté avec succès, déplacez-le dans `sql/executed/`.
 

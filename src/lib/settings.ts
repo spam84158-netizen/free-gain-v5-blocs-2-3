@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { db } from "./db";
-import { DEFAULT_FEES, type FeesConfig } from "./rules";
+import { DEFAULT_FEES, MIN_DEPOSIT, MIN_WITHDRAW, type FeesConfig } from "./rules";
 import { DEFAULT_ODDS_CONFIG, normalizeConfig, type OddsConfig } from "./odds-engine";
 
 export type Settings = {
   games: Record<string, { enabled?: boolean; bonus?: boolean; difficulty?: "easy" | "normal" | "hard"; rtp?: number }>;
   limits: { min_deposit: number; min_withdraw: number; wager_multiplier: number; extra_verification_above: number; invest_max: number; invest_withdraw_min: number };
-  comments: { enabled: boolean; show_demo: boolean };
+  comments: { enabled: boolean };
   telegram: { enabled: boolean; name: string; url: string; description: string };
   notifications: { deposits: boolean; withdrawals: boolean; investments: boolean };
   animations: { win: boolean; loss: boolean };
@@ -25,8 +25,8 @@ export const NETWORKS: { id: NetworkId; name: string }[] = [
 ];
 export const DEFAULT_SETTINGS: Settings = {
   games: { penalty: { enabled: true, difficulty: "normal" } },
-  limits: { min_deposit: 1000, min_withdraw: 1000, wager_multiplier: 2, extra_verification_above: 3000, invest_max: 500000, invest_withdraw_min: 5000 },
-  comments: { enabled: true, show_demo: true },
+  limits: { min_deposit: MIN_DEPOSIT, min_withdraw: MIN_WITHDRAW, wager_multiplier: 2, extra_verification_above: 10000, invest_max: 500000, invest_withdraw_min: 5000 },
+  comments: { enabled: true },
   telegram: { enabled: true, name: "Free Gain 2", url: "https://t.me/FreeGain1", description: "Retrouvez nos actualités et prédictions." },
   notifications: { deposits: true, withdrawals: true, investments: true },
   animations: { win: true, loss: true },

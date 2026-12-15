@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
-import { sfx } from "@/lib/sfx";
+import { sfx, type SfxKind } from "@/lib/sfx";
 
-type SfxKind = Parameters<typeof sfx>[0];
+
 
 /**
  * Minuteries et sons liés à un jeu : quand on quitte la page, les relances automatiques s'arrêtent

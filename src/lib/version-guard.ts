@@ -1,4 +1,5 @@
 import { APP_VERSION } from "./version";
+import { APP_BUILD } from "./update";
 
 /**
  * Empêche l'ancienne version du site de rester affichée.
@@ -7,6 +8,18 @@ import { APP_VERSION } from "./version";
  * Si l'ancienne version revient quand même, on affiche le bandeau « Mettre à jour » (UpdateNotifier).
  */
 if (typeof window !== "undefined") {
+  // Chaque appel vers notre serveur indique le numéro de build ; un 426 déclenche l'écran de mise à jour obligatoire.
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const own = url.startsWith("/") || url.startsWith(window.location.origin);
+    if (!own) return nativeFetch(input, init);
+    const headers = new Headers(init?.headers ?? (typeof input !== "string" && !(input instanceof URL) ? input.headers : undefined));
+    headers.set("x-app-build", String(APP_BUILD));
+    const res = await nativeFetch(input, { ...init, headers });
+    if (res.status === 426) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: true } }));
+    return res;
+  };
   const KEY = "fg-reload-for";
   let running = false;
   const wipe = async () => {
@@ -32,7 +45,16 @@ if (typeof window !== "undefined") {
       window.location.reload();
     } catch { /* hors ligne : on réessaiera */ } finally { running = false; }
   };
-  window.addEventListener("load", () => void check(), { once: true });
+  // À l'ouverture : si le build est sous le minimum du serveur, on propose la mise à jour (le joueur peut passer).
+  const checkMin = async () => {
+    try {
+      const r = await nativeFetch("/api/min-build", { cache: "no-store" });
+      if (!r.ok) return;
+      const { min } = (await r.json()) as { min?: number };
+      if (Number(min) > APP_BUILD) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: false } }));
+    } catch { /* hors ligne */ }
+  };
+  window.addEventListener("load", () => { void check(); void checkMin(); }, { once: true });
   setInterval(() => void check(), 60_000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void check(); });
 }

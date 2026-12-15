@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, ChevronRight, Copy, ImageUp, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { NETWORKS, useSettings, type NetworkId } from "@/lib/settings";
-import { INVEST_DEFAULT_DURATION, INVEST_DURATIONS, investDurationLabel, type InvestDuration, MIN_DEPOSIT, MIN_WITHDRAW, CONFIRM_WITHDRAW_ABOVE, WELCOME_BONUS, WELCOME_MIN_DEPOSIT, depositFee, depositNet, depositReviewLevel, needsExtraVerification, withdrawFee, withdrawNet } from "@/lib/rules";
+import { INVEST_DEFAULT_DURATION, INVEST_DURATIONS, investDurationLabel, type InvestDuration, MIN_DEPOSIT, MIN_WITHDRAW, CONFIRM_WITHDRAW_ABOVE, WELCOME_RATE, WELCOME_MIN_DEPOSIT, depositFee, depositNet, depositReviewLevel, needsExtraVerification, withdrawFee, withdrawNet } from "@/lib/rules";
 import { PayLogo } from "./PayLogo";
 import { Amount } from "./Amount";
 import { KycForm } from "./KycForm";
@@ -238,7 +238,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <Row k={dep ? `Commission${feeTag(settings.fees.deposit)}` : `Frais${amt >= settings.fees.withdraw.from ? feeTag(settings.fees.withdraw) : ""}`} v={<span className="num text-amber">− {fmtF(fee)}</span>} />
             <Row k={dep ? "Montant crédité" : "Montant net reçu"} v={<span className="num font-bold text-gain">{fmtF(nett)}</span>} />
           </div>
-          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${investDurationLabel(dur)}), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? ` Bonus de bienvenue de ${fmtF(WELCOME_BONUS)} après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
+          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${investDurationLabel(dur)}), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT && kyc === "approved" ? ` Bonus de bienvenue de ${fmtF(Math.floor(amt * WELCOME_RATE))} (15 %) après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
           {amtErr && <p role="alert" className="rounded-2xl border-2 border-fg-red bg-fg-red/10 p-3 text-sm font-bold text-loss">{amtErr}</p>}
           <div className={footerClass}>
           <button disabled={busy || !!amtErr} onClick={() => void toRecap()} className={actionClass}>{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>

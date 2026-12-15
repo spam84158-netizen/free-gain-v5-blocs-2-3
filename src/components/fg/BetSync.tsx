@@ -29,7 +29,7 @@ export function BetSync() {
       for (const c of list) {
         const title = c.kind === "battery" ? "Batterie rechargée" : c.kind === "welcome" ? "Bonus de bienvenue" : c.kind === "refund" ? "Retrait remboursé" : "Dépôt validé";
         const body = c.kind === "battery" ? "Votre batterie est à 100 % avec vos tours offerts." : `${fmtF(c.amount)} ajoutés à votre solde.`;
-        sfx("win");
+        sfx(c.kind === "battery" || c.kind === "welcome" ? "bonus" : "cash");
         toast.success(title, { description: body });
         void notify(`Free Gain — ${title}`, body, { tag: `credit-${c.id}`, url: c.kind === "battery" ? "/wallet" : "/wallet" });
       }
@@ -56,10 +56,11 @@ export function BetSync() {
         if (local && local.status !== "open" && r.status !== "refused") continue;
         settle(r.id, r.status, r.payout);
         if (r.status === "lost" || r.status === "refused") {
+          sfx(r.status === "lost" ? "lose" : "notify");
           toast.error(r.status === "lost" ? "Coupon perdu" : "Coupon refusé", { description: `Coupon ${r.id}` });
           continue;
         }
-        sfx("win");
+        sfx(r.status === "won" ? "win" : "notify");
         const title = r.status === "won" ? "Coupon payé !" : "Mise remboursée";
         toast.success(title, { description: `Coupon ${r.id} réglé : +${fmtF(r.payout)}` });
         void notify(`Free Gain — ${title}`, `Coupon ${r.id} : +${fmtF(r.payout)}`, { tag: `bet-${r.id}`, url: "/bets" });
@@ -83,7 +84,7 @@ export function BetSync() {
         const was = seen[k];
         if (!first && was && was !== w.status) {
           const what = w.source === "investment" ? "retrait d'investissement" : "retrait";
-          if (w.status === "paid") { sfx("win"); toast.success("Retrait payé !", { description: `${fmtF(w.amount ?? 0)} envoyés sur votre compte.` }); void notify("Free Gain — Retrait payé !", `Votre ${what} de ${fmtF(w.amount ?? 0)} a été envoyé.`, { tag: k, url: "/wallet" }); }
+          if (w.status === "paid") { sfx("cashout"); toast.success("Retrait payé !", { description: `${fmtF(w.amount ?? 0)} envoyés sur votre compte.` }); void notify("Free Gain — Retrait payé !", `Votre ${what} de ${fmtF(w.amount ?? 0)} a été envoyé.`, { tag: k, url: "/wallet" }); }
           else if (w.status === "approved") { toast.success("Retrait approuvé", { description: "Le paiement va être envoyé." }); void notify("Free Gain — Retrait approuvé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est approuvé.`, { tag: k, url: "/wallet" }); }
           else if (w.status === "rejected") { toast.error("Retrait refusé", { description: "Le montant est remboursé." }); void notify("Free Gain — Retrait refusé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est refusé et remboursé.`, { tag: k, url: "/wallet" }); }
         }

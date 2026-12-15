@@ -3,6 +3,8 @@
  * Les codes sont vérifiés et appliqués côté serveur uniquement.
  */
 
+import { supabase } from "@/lib/supabase/client";
+
 export type PromoCode = {
   id: string;
   code: string;
@@ -23,10 +25,14 @@ export type PromoResult =
 
 /** Valider et appliquer un code promo (appel serveur) */
 export async function applyPromoCode(code: string, userId: string): Promise<PromoResult> {
+  void userId; // le serveur identifie le joueur par sa session, pas par cet identifiant
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return { ok: false, error: "Connectez-vous pour utiliser un code promo." };
   const res = await fetch("/api/promo/apply", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code: code.trim().toUpperCase(), userId }),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ code: code.trim().toUpperCase() }),
   });
   if (!res.ok) return { ok: false, error: "Erreur réseau, réessayez." };
   return res.json() as Promise<PromoResult>;
