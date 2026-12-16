@@ -12,7 +12,7 @@ type Review = { id: string; author: string; rating: number; body: string; create
 const Stars = ({ n }: { n: number }) => <span className="flex shrink-0">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("size-3", i <= n ? "fill-fg-yellow text-ink" : "text-muted-foreground/40")} />)}</span>;
 
 /**
- * Commentaires , signalés par une petite étiquette «  ». Ils sont générés à partir du jour :
+ * Commentaires fictifs, signalés par une petite étiquette « fictif ». Ils sont générés à partir du jour :
  * chaque jour de nouveaux commentaires apparaissent (4 à 7 par jour, sur les 30 derniers jours).
  */
 const NAMES = ["Koffi", "Aïcha", "Moussa", "Fatou", "Yao", "Awa", "Ibrahim", "Mariam", "Kader", "Nadia", "Serge", "Aminata", "Didier", "Rokia", "Jean", "Estelle", "Ousmane", "Ange", "Brice", "Salif", "Edwige", "Hervé", "Binta", "Yannick", "Sali", "Wilfried", "Carine", "Dramane", "Prisca", "Landry", "Gisèle", "Souleymane", "Tatiana", "Boubacar", "Flora", "Armel", "Kady", "Ismaël", "Nelly", "Cédric"];
@@ -56,7 +56,7 @@ const when = (iso: string, now: number) => {
   return Number.isNaN(d) ? "" : d <= 0 ? "Aujourd'hui" : d === 1 ? "Hier" : `Il y a ${d} j`;
 };
 
-/** Avis réels des joueurs, publiés après modération, complétés de commentaires  clairement signalés. */
+/** Avis réels des joueurs, publiés après modération, complétés de commentaires fictifs clairement signalés. */
 export function Reviews() {
   const { comments } = useSettings();
   const { session, profile } = useAuth();
@@ -86,7 +86,7 @@ export function Reviews() {
       {list.length > 0 && <div className="no-scrollbar flex snap-x snap-proximity items-start gap-4 overflow-x-auto px-0.5 pb-2">
         {list.slice(0, 40).map((r) => (
           <article key={r.id} className="ink-card w-64 shrink-0 snap-start bg-cream p-4 text-ink">
-            <div className="flex items-center justify-between gap-1"><span className="truncate font-display text-sm font-bold">{r.author}{(r as Review & { fictive?: boolean }).fictive && <span className="ml-1.5 align-middle text-[9px] font-normal opacity-40"></span>}</span><Stars n={r.rating} /></div>
+            <div className="flex items-center justify-between gap-1"><span className="truncate font-display text-sm font-bold">{r.author}{(r as Review & { fictive?: boolean }).fictive && <span className="ml-1.5 align-middle text-[9px] font-normal opacity-40">fictif</span>}</span><Stars n={r.rating} /></div>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{r.body}</p>
             <div className="mt-2 text-[10px] text-muted-foreground/70">{when(r.created_at, now)}</div>
           </article>

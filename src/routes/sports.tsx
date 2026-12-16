@@ -85,7 +85,7 @@ function Sports() {
           );
         })}
       </div>
-      {!list.length && <div className="fg-empty"><strong>{query ? "Aucun résultat" : "Rien ici pour l'instant"}</strong>{query ? `Aucun match pour « ${query} ».` : real ? "Aucun match dans cet onglet." : "Les vrais matchs s'afficheront dès que la source répondra — aucune rencontre  n'est affichée."}</div>}
+      {!list.length && <div className="fg-empty"><strong>{query ? "Aucun résultat" : "Rien ici pour l'instant"}</strong>{query ? `Aucun match pour « ${query} ».` : real ? "Aucun match dans cet onglet." : "Les vrais matchs s'afficheront dès que la source répondra — aucune rencontre fictive n'est affichée."}</div>}
 
       {slip.length > 0 && (
         <button type="button" onClick={() => window.dispatchEvent(new Event("fg:open-slip"))}

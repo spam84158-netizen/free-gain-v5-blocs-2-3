@@ -26,6 +26,7 @@ import { Route as ReferralRouteImport } from './routes/referral'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SportsRouteImport } from './routes/sports'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TvRouteImport } from './routes/tv'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -121,6 +122,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TvRoute = TvRouteImport.update({
+  id: '/tv',
+  path: '/tv',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerificationRoute = VerificationRouteImport.update({
   id: '/verification',
   path: '/verification',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
   '/terms': typeof TermsRoute
+  '/tv': typeof TvRoute
   '/verification': typeof VerificationRoute
   '/wallet': typeof WalletRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
   '/terms': typeof TermsRoute
+  '/tv': typeof TvRoute
   '/verification': typeof VerificationRoute
   '/wallet': typeof WalletRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -247,6 +255,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sports': typeof SportsRoute
   '/terms': typeof TermsRoute
+  '/tv': typeof TvRoute
   '/verification': typeof VerificationRoute
   '/wallet': typeof WalletRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -277,6 +286,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sports'
     | '/terms'
+    | '/tv'
     | '/verification'
     | '/wallet'
     | '/admin'
@@ -305,6 +315,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sports'
     | '/terms'
+    | '/tv'
     | '/verification'
     | '/wallet'
     | '/admin'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sports'
     | '/terms'
+    | '/tv'
     | '/verification'
     | '/wallet'
     | '/_authenticated/admin'
@@ -364,6 +376,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SportsRoute: typeof SportsRoute
   TermsRoute: typeof TermsRoute
+  TvRoute: typeof TvRoute
   VerificationRoute: typeof VerificationRoute
   WalletRoute: typeof WalletRoute
   CasinoSlugRoute: typeof CasinoSlugRoute
@@ -496,6 +509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tv': {
+      id: '/tv'
+      path: '/tv'
+      fullPath: '/tv'
+      preLoaderRoute: typeof TvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verification': {
       id: '/verification'
       path: '/verification'
@@ -598,6 +618,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SportsRoute: SportsRoute,
   TermsRoute: TermsRoute,
+  TvRoute: TvRoute,
   VerificationRoute: VerificationRoute,
   WalletRoute: WalletRoute,
   CasinoSlugRoute: CasinoSlugRoute,

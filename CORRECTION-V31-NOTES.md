@@ -1,7 +1,7 @@
 # Free Gain V31 — correction des rencontres
 
 - Les rencontres viennent uniquement du scoreboard football ESPN public (sans clé).
-- Suppression du repli automatique vers les matchs de .
+- Suppression du repli automatique vers les matchs de démonstration.
 - Suppression des cotes de remplacement et des marchés secondaires générés artificiellement.
 - Affichage des cotes 1X2 uniquement lorsqu'elles sont réellement renvoyées par la source.
 - Ajout d'un champ de recherche par équipe, adversaire ou compétition dans Sports.

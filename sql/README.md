@@ -28,3 +28,4 @@ Une fois un script exécuté avec succès, déplacez-le dans `sql/executed/`.
 ## Limite
 Ces scripts ont été écrits à partir des fichiers du projet, sans accès à votre base : ils n'ont pas été exécutés ici.
 Si une erreur cite une table ou une fonction absente, ne forcez pas : envoyez le message d'erreur.
+- 014-free-gain-tv.sql — FREE GAIN TV : table tv_streams (catalogue des diffusions officielles) + réglage tv_config.

@@ -67,7 +67,7 @@ export async function fetchFixtures(): Promise<Fixture[]> {
           day: ymd(t) <= today ? "today" : ymd(t) === tomorrow ? "tomorrow" : "after",
         });
       }
-    } catch { /* source indisponible : aucun match  n’est ajouté */ }
+    } catch { /* source indisponible : aucun match fictif n’est ajouté */ }
   }));
   const seen = new Set<string>();
   return out.filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true))).sort((x, y) => Number(y.live) - Number(x.live) || x.time.localeCompare(y.time));

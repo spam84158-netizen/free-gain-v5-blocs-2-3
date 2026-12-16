@@ -33,5 +33,3 @@ dist-ssr
 
 # Identifiants (secrets)
 IDENTIFIANTS-A-REMPLIR.env
-.env
-.env.*

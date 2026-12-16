@@ -26,7 +26,7 @@ function AdminSignIn() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) return;
-    if (!supabaseConfigured) { toast("Aperçu de  : la connexion n'est pas branchée ici."); return; }
+    if (!supabaseConfigured) { toast("Aperçu de démonstration : la connexion n'est pas branchée ici."); return; }
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     setBusy(false);

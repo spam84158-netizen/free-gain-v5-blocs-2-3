@@ -1,7 +1,7 @@
 import { shouldInviteInstall } from "@/lib/install";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, ArrowUpRight, ArrowLeft, Wallet, ScrollText, Gift, Percent, Users, TrendingUp, HelpCircle, Crown } from "lucide-react";
+import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, ArrowUpRight, ArrowLeft, Wallet, ScrollText, Gift, Percent, Users, TrendingUp, HelpCircle, Crown, Tv } from "lucide-react";
 import { Logo } from "./Logo";
 import { BetSlip } from "./BetSlip";
 import { WelcomeDialog } from "./WelcomeDialog";
@@ -27,6 +27,7 @@ const dock = [
 const rail = [
   { to: "/", label: "Accueil", icon: Home },
   { to: "/sports", label: "Matchs & paris", icon: Trophy },
+  { to: "/tv", label: "Free Gain TV", icon: Tv },
   { to: "/bets", label: "Mes coupons", icon: ScrollText },
   { to: "/casino", label: "Casino", icon: Dices },
   { to: "/daily", label: "Quiz foot", icon: Gift },
@@ -100,6 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="num truncate text-[13px] font-bold">{hidden || !ready ? (ready ? "••••• F" : "… F") : <Amount value={balance} />}</span>
             {hidden ? <EyeOff className="size-4 shrink-0 opacity-70" /> : <Eye className="size-4 shrink-0 opacity-70" />}
           </button>
+          <Link to="/tv" aria-label="Free Gain TV" aria-current={path.startsWith("/tv") ? "page" : undefined} className="fg-iconbtn shrink-0"><Tv className="size-5" /></Link>
           <div className="hidden sm:block"><SoundToggle /></div>
           <span className="hidden min-[420px]:contents"><Link to="/wallet" search={{ tab: "wd" }} onClick={(e) => handleWalletGate(e, "wd")} aria-label="Retirer" className="fg-iconbtn"><ArrowUpRight className="size-5" /></Link></span>
           <Link to="/wallet" search={{ tab: "dep" }} onClick={(e) => handleWalletGate(e, "dep")} aria-label="Déposer" className="ink-btn !min-h-10 shrink-0 bg-fg-red !px-3 text-sm text-white"><Plus className="size-4" strokeWidth={3} />Dépôt</Link>

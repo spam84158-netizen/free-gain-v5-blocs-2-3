@@ -21,7 +21,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
   // Première visite : la demande de cookies passe avant la connexion. « undefined » = pas encore lu (rendu serveur).
   const [cookie, setCookie] = useState<CookieChoice | null | undefined>(undefined);
   useEffect(() => { setCookie(readCookieChoice()); }, []);
-  // Aperçu de  sans base branchée : tout reste consultable sans compte.
+  // Aperçu de démonstration sans base branchée : tout reste consultable sans compte.
   const open = !supabaseConfigured || OPEN.some((p) => path === p || path.startsWith(`${p}/`));
   useEffect(() => {
     if (ready && !session && !open) void nav({ to: "/login", replace: true });
