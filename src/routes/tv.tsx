@@ -132,7 +132,7 @@ function TvPage() {
         ) : (
           <div className="fg-empty" role="status">
             <strong>{q.isLoading ? "Chargement…" : "Aucune diffusion officielle pour le moment"}</strong>
-            {q.isLoading ? "" : q.data?.error ?? "Les matchs diffusés gratuitement apparaîtront ici dès qu'un direct officiel sera disponible. Aucun match fictif n'est affiché."}
+            {q.isLoading ? "" : q.data?.error ?? "Les matchs diffusés gratuitement apparaîtront ici dès qu'un direct officiel sera disponible."}
           </div>
         )}
       </div>
