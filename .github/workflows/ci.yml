@@ -1,0 +1,24 @@
+# Vérification automatique (compilation + tests). Ne déploie RIEN : le déploiement est dans deploy.yml (manuel).
+name: CI
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]   # sur main, la compilation est déjà faite par le déploiement : pas de double exécution
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run build
+        env:
+          # Variables publiques de compilation (Settings > Secrets and variables > Actions > Variables)
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}

@@ -13,6 +13,12 @@ const uniq = (a: (string | undefined)[]) => [...new Set(a.filter((x): x is strin
 const short = (s: string) => s.replace(/\s+/g, " ").slice(0, 240);
 const errText = (e: unknown) => short(String((e as { message?: string })?.message ?? e));
 
+// Modèle Groq par défaut (API compatible OpenAI). gpt-oss-120b est un modèle « raisonnement » : une partie du budget de
+// tokens sert à réfléchir, donc on lui laisse de la marge (REASONING_HEADROOM) et on demande un raisonnement court.
+export const GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b";
+const REASONING_HEADROOM = 1024;
+const isGptOss = (model: string) => model.startsWith("openai/gpt-oss");
+
 async function callOpenAiCompat(provider: string, base: string, key: string, models: string[], messages: Msg[], system: string, maxTokens: number): Promise<Result> {
   const attempts: Attempt[] = [];
   for (const model of models) {
@@ -21,7 +27,14 @@ async function callOpenAiCompat(provider: string, base: string, key: string, mod
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         signal: AbortSignal.timeout(TIMEOUT_MS),
-        body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0.6, messages: [{ role: "system", content: system }, ...messages] }),
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "system", content: system }, ...messages],
+          temperature: 0.6,
+          ...(isGptOss(model)
+            ? { max_completion_tokens: maxTokens + REASONING_HEADROOM, reasoning_effort: "low" }
+            : { max_tokens: maxTokens }),
+        }),
       });
       if (r.ok) {
         const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
@@ -101,14 +114,14 @@ type Provider = { id: string; keyName: string; configured: () => boolean; run: (
 const geminiKey = () => secret("GEMINI_API_KEY") ?? secret("GOOGLE_API_KEY");
 export const PROVIDERS: Provider[] = [
   { id: "groq", keyName: "GROQ_API_KEY", configured: () => !!secret("GROQ_API_KEY"),
-    run: (m, s, t) => callOpenAiCompat("groq", "https://api.groq.com/openai/v1", secret("GROQ_API_KEY")!, uniq([secret("GROQ_MODEL"), "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]), m, s, t) },
+    run: (m, s, t) => callOpenAiCompat("groq", "https://api.groq.com/openai/v1", secret("GROQ_API_KEY")!, uniq([secret("GROQ_MODEL"), GROQ_DEFAULT_MODEL, "llama-3.1-8b-instant"]), m, s, t) },
   { id: "gemini", keyName: "GEMINI_API_KEY", configured: () => !!geminiKey(), run: (m, s, t) => callGemini(geminiKey()!, m, s, t) },
   { id: "ai-api", keyName: "AI_API_KEY", configured: () => !!secret("AI_API_KEY"),
     run: (m, s, t) => {
       const key = secret("AI_API_KEY")!;
       const groq = key.startsWith("gsk_");
       const base = (secret("AI_BASE_URL") ?? (groq ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1")).replace(/\/$/, "");
-      return callOpenAiCompat("ai-api", base, key, [secret("AI_MODEL") ?? (groq ? "llama-3.3-70b-versatile" : "gpt-4o-mini")], m, s, t);
+      return callOpenAiCompat("ai-api", base, key, [secret("AI_MODEL") ?? (groq ? GROQ_DEFAULT_MODEL : "gpt-4o-mini")], m, s, t);
     } },
   { id: "lovable", keyName: "LOVABLE_API_KEY", configured: () => !!secret("LOVABLE_API_KEY"), run: (m, s, t) => callLovable(m, s, t) },
   { id: "anthropic", keyName: "ANTHROPIC_API_KEY", configured: () => !!secret("ANTHROPIC_API_KEY"), run: (m, s, t) => callAnthropic(secret("ANTHROPIC_API_KEY")!, m, s, t) },

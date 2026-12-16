@@ -2,6 +2,7 @@
 # Remplace le nom et le lien Telegram dans le code (valeur par défaut).
 # Usage : ./update-telegram.sh   (à lancer à la racine du projet)
 set -euo pipefail
+cd "$(dirname "$0")"
 NEW_NAME="Free Gain 2"
 NEW_URL="https://t.me/SeenXgc"
 FILE="src/lib/settings.ts"

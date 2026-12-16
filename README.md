@@ -4,7 +4,7 @@ Application web full-stack de paris sportifs, casino et investissement, construi
 
 > **Version v43 — à lire d'abord : `CHANGES-v43.md`.**
 >
-> **Déployer sur Cloudflare (richfreegain.com)** : `bun install`, `bun run build`, puis `npx wrangler deploy`. La compilation a besoin de `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` ; `SUPABASE_SERVICE_ROLE_KEY` reste un secret du Worker et n'est jamais écrit dans le dépôt. L'ancienne adresse `*.workers.dev` est redirigée vers `https://richfreegain.com`.
+> **Déployer sur Cloudflare (richfreegain.com)** : GitHub Actions > **Deploy** > Run workflow (Wrangler tourne chez GitHub, jamais sur Android/Termux), ou `git push origin main` si le déploiement Cloudflare est relié au dépôt. Secrets du Worker : `bash installer-identifiants.sh` (API REST Cloudflare). La compilation a besoin de `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` ; `SUPABASE_SERVICE_ROLE_KEY` reste un secret du Worker et n'est jamais écrit dans le dépôt. L'ancienne adresse `*.workers.dev` est redirigée vers `https://richfreegain.com`.
 >
 > **Base de données** : exécuter les scripts de `sql/pending/` dans l'ordre indiqué par `sql/README.md` (ne jamais rejouer `sql/executed/`).
 

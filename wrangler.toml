@@ -1,7 +1,7 @@
-# Worker Cloudflare de Free Gain. Déploiement : `bun run build` puis `npx wrangler deploy`.
+# Worker Cloudflare de Free Gain. Déploiement : GitHub Actions > Deploy (Wrangler tourne chez GitHub, pas sur Android/Termux) ou git push si le déploiement Cloudflare est relié au dépôt.
 # Le point d'entrée et les fichiers statiques sont ajoutés par la compilation (dossier .output).
 # Ne JAMAIS écrire ici SUPABASE_SERVICE_ROLE_KEY ni VITE_SUPABASE_PROJECT_ID : ce sont des secrets
-# du Worker (tableau de bord Cloudflare ou `npx wrangler secret put NOM`).
+# du Worker (tableau de bord Cloudflare ou `bash installer-identifiants.sh`, qui utilise l'API REST Cloudflare).
 name = "free-gain"
 compatibility_date = "2026-12-15"
 compatibility_flags = ["nodejs_compat"]
