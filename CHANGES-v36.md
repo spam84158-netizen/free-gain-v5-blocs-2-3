@@ -22,8 +22,8 @@
 - Retour arrière : la position de défilement est retrouvée (le scroll forcé en haut est retiré).
 - Écran de lancement : 0,9 s au lieu de 1,5 s, 12 flocons au lieu de 34, plus seulement après 30 min d'absence (avant 2 min).
 
-## Données de démonstration
-- Retraits/dépôts récents, activité, avis et joueurs du Crash : étiquetés « Simulation / exemples fictifs ».
+## Données de 
+- Retraits/dépôts récents, activité, avis et joueurs du Crash : étiquetés « Simulation / exemples  ».
 
 ## Limites connues
 - Le tirage des jeux se fait toujours dans le navigateur et le solde est envoyé au serveur par wallet_commit. Pour de l'argent réel, il faut des tirages côté serveur (fonctions SQL), à faire avec le schéma Supabase complet (seuls 2 petits fichiers SQL sont dans l'archive).

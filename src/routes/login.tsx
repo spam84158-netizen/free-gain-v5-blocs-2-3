@@ -203,7 +203,7 @@ function Login() {
   };
 
   const go = async (provider: "google" | "github") => {
-    if (!supabaseConfigured) { toast("Aperçu de démonstration : la connexion n'est pas branchée ici."); say("Aperçu de démonstration : la connexion n'est pas branchée ici."); return; }
+    if (!supabaseConfigured) { toast("Aperçu de  : la connexion n'est pas branchée ici."); say("Aperçu de  : la connexion n'est pas branchée ici."); return; }
     setBusy(provider);
     say(provider === "google" ? "Ouverture de Google. Choisissez votre compte." : "Ouverture de GitHub. Autorisez l'accès.");
     const useNative = import.meta.env["VITE_USE_NATIVE_OAUTH"] === "true";
@@ -281,7 +281,7 @@ function Login() {
           </div>
         )}
 
-        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu de démonstration : la connexion n'est pas branchée ici.</p>}
+        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu de  : la connexion n'est pas branchée ici.</p>}
 
         {gateStep === "phone" && (
           <form key="phone" onSubmit={continueFromPhone} className="fg-lg-step space-y-4">

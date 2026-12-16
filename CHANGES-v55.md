@@ -30,14 +30,14 @@
 - Penalty : son au tir, son quand c'est arrêté / à côté, encaissement.
 - Coin, HiLo, LionJump : déjà sonores, inchangés.
 
-## Étape 5 — joueurs fictifs (jeux d'avion / fusée)
+## Étape 5 — joueurs  (jeux d'avion / fusée)
 - Nouveau composant src/components/games/CrashCrowd.tsx, affiché sous les mises.
-- En-tête : « En direct » avec une petite étiquette discrète « fictif », et à droite le nombre de joueurs en ligne (qui bouge chaque seconde).
-- À chaque tour, jusqu'à 45 joueurs fictifs (nom masqué, mise variable) arrivent en quelques secondes ; en vol ils s'arrêtent chacun à leur cote (« Arrêté x1.84 · +gain »), au crash ceux encore en vol « Perdu x2.31 ».
+- En-tête : « En direct » avec une petite étiquette discrète «  », et à droite le nombre de joueurs en ligne (qui bouge chaque seconde).
+- À chaque tour, jusqu'à 45 joueurs  (nom masqué, mise variable) arrivent en quelques secondes ; en vol ils s'arrêtent chacun à leur cote (« Arrêté x1.84 · +gain »), au crash ceux encore en vol « Perdu x2.31 ».
 - Aucun code de mise n'est affiché.
 
-## Commentaires fictifs (src/components/fg/Reviews.tsx)
-- Environ 150 commentaires fictifs sur les 30 derniers jours (4 à 7 par jour), chacun avec la petite étiquette « fictif » et sa date (Aujourd'hui, Hier, Il y a 3 j…).
+## Commentaires  (src/components/fg/Reviews.tsx)
+- Environ 150 commentaires  sur les 30 derniers jours (4 à 7 par jour), chacun avec la petite étiquette «  » et sa date (Aujourd'hui, Hier, Il y a 3 j…).
 - Chaque jour de nouveaux commentaires apparaissent automatiquement (générés à partir de la date, sans base de données) ; les plus récents en premier, 40 affichés.
 - Les vrais avis des joueurs restent mélangés par date, sans étiquette.
 

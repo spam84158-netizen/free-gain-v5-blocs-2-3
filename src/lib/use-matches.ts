@@ -5,7 +5,7 @@ import { getLiveMatches } from "./live.functions";
 import { capOdd, validOdds, type Match } from "./sports";
 import { useSettings } from "./settings";
 
-/** Matchs réels + cotes : source si disponible, sinon cotes fixées par l'admin. Jamais de match fictif. */
+/** Matchs réels + cotes : source si disponible, sinon cotes fixées par l'admin. Jamais de match . */
 export function useMatches() {
   const fetchLive = useServerFn(getLiveMatches);
   const cfg = useSettings();

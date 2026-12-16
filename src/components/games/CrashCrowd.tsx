@@ -3,7 +3,7 @@ import { fmtF } from "@/lib/format";
 import { grossWin } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
-/** Flux « en direct » du jeu d'avion : des joueurs fictifs qui misent, s'arrêtent à une cote ou perdent au crash. */
+/** Flux « en direct » du jeu d'avion : des joueurs  qui misent, s'arrêtent à une cote ou perdent au crash. */
 type Row = { id: number; name: string; stake: number; target: number; st: "bet" | "out" | "lost"; at?: number };
 
 const NAMES = ["Koffi", "Aïcha", "Moussa", "Fatou", "Yao", "Awa", "Ibrahim", "Mariam", "Kader", "Nadia", "Serge", "Aminata", "Didier", "Rokia", "Jean", "Estelle", "Ousmane", "Ange", "Brice", "Salif", "Edwige", "Hervé", "Binta", "Yannick", "Sali", "Wilfried", "Carine", "Dramane", "Prisca", "Landry"];
@@ -61,7 +61,7 @@ function CrashCrowdImpl({ phase, mult }: { phase: "wait" | "fly" | "crash"; mult
   return (
     <div className="rounded-lg border p-2 text-[11px]">
       <div className="mb-1 flex items-center justify-between">
-        <span className="eyebrow flex items-center gap-1">En direct <span className="text-[9px] font-normal normal-case opacity-40">fictif</span></span>
+        <span className="eyebrow flex items-center gap-1">En direct <span className="text-[9px] font-normal normal-case opacity-40"></span></span>
         <span className="num flex items-center gap-1 text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-gain" />{online.toLocaleString("fr-FR")} en ligne</span>
       </div>
       <div className="max-h-40 space-y-0.5 overflow-y-auto">

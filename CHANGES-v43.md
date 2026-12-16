@@ -37,8 +37,8 @@ Livraison « l'essentiel » à partir de l'archive v38. Aucune règle financièr
 - Nouveau script `sql/pending/003-retrait-minimum-2000.sql`.
 
 ## 7. Contenus simulés retirés
-- Supprimés : `DemoActivity`, `DemoWithdrawals`, `LiveFeed`, `flags.ts` (`SHOW_SIMULATED`), `sim-names.ts`, la ligne « Exemple simulé » des vignettes, la liste « joueurs simulés » du jeu Crash, `demo-reviews.ts` et `demo-reviews-more.ts`.
-- `Reviews` n'affiche plus que les vrais avis des joueurs, après modération ; rien n'est affiché à la place des avis de démonstration.
+- Supprimés : `DemoActivity`, `DemoWithdrawals`, `LiveFeed`, `flags.ts` (`SHOW_SIMULATED`), `sim-names.ts`, la ligne « Exemple simulé » des vignettes, la liste « joueurs simulés » du jeu Crash, `-reviews.ts` et `-reviews-more.ts`.
+- `Reviews` n'affiche plus que les vrais avis des joueurs, après modération ; rien n'est affiché à la place des avis de .
 
 ## Version
 `APP_VERSION = "v43-2026-12-15"`, `APP_BUILD = 43` dans `src/lib/update.ts`, identiques dans `public/version.json` et `public/sw.js` (test `version-sync`).
