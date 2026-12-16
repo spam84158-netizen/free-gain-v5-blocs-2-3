@@ -1,4 +1,4 @@
-/* Free Gain — Service Worker v44 : aucune mise en cache de pages (jamais d'ancienne version), notifications. */
+/* Free Gain — Service Worker v44: aucune mise en cache de pages (jamais d'ancienne version), notifications. */
 const VERSION = "fg-v61-2026-12-16";
 
 self.addEventListener("install", () => { self.skipWaiting(); });
@@ -11,7 +11,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("message", (e) => { if (e.data === "SKIP_WAITING") self.skipWaiting(); });
 
-// Les pages viennent toujours du réseau. Hors ligne : petit message au lieu d'une page cassée.
+// Les pages viennent toujours du réseau. Hors ligne: petit message au lieu d'une page cassée.
 self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.mode === "navigate") {

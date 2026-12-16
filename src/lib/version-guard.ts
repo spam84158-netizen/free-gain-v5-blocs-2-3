@@ -8,7 +8,7 @@ import { APP_BUILD } from "./update";
  * Si l'ancienne version revient quand même, on affiche le bandeau « Mettre à jour » (UpdateNotifier).
  */
 if (typeof window !== "undefined") {
-  // Chaque appel vers notre serveur indique le numéro de build ; un 426 déclenche l'écran de mise à jour obligatoire.
+  // Chaque appel vers notre serveur indique le numéro de build; un 426 déclenche l'écran de mise à jour obligatoire.
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -21,12 +21,12 @@ if (typeof window !== "undefined") {
     return res;
   };
   const KEY = "fg-reload-for";
-  // Mises à jour déjà faites par le joueur (gardées sur l'appareil) : elles ne sont plus jamais redemandées.
+  // Mises à jour déjà faites par le joueur (gardées sur l'appareil): elles ne sont plus jamais redemandées.
   // Une nouvelle mise à jour (autre version, ou nouveau minimum) a une autre valeur et s'affiche normalement.
   const DONE = "fg-update-done";
   const isDone = (t: string) => { try { return (JSON.parse(localStorage.getItem(DONE) ?? "[]") as string[]).includes(t); } catch { return false; } };
   let running = false;
-  // Avant tout rechargement : on laisse finir un éventuel renouvellement de la connexion (sinon le jeton
+  // Avant tout rechargement: on laisse finir un éventuel renouvellement de la connexion (sinon le jeton
   // renouvelé pouvait être perdu au rechargement et le joueur se retrouvait déconnecté). 3 s maximum.
   const settleAuth = async () => {
     try {

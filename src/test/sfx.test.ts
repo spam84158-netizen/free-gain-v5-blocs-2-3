@@ -5,7 +5,7 @@ import { SOUNDS, clampVolume, getVolume, setVolume, soundOn, soundUrl } from "@/
 
 const root = path.resolve(__dirname, "../..");
 
-// `bun test` n'a pas de navigateur simulé : on fournit le strict nécessaire (stockage de l'appareil).
+// `bun test` n'a pas de navigateur simulé: on fournit le strict nécessaire (stockage de l'appareil).
 beforeAll(() => {
   const g = globalThis as unknown as { window?: unknown; localStorage?: Storage };
   if (typeof g.localStorage === "undefined") {

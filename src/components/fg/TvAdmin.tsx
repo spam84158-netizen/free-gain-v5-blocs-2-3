@@ -113,8 +113,8 @@ export function TvAdmin() {
       <section className="ink-card space-y-3 p-4">
         <div className="flex items-center gap-2 font-display text-base font-extrabold"><Tv className="size-5" />Recherche automatique</div>
         <p className="text-xs text-muted-foreground">Le site surveille les chaînes YouTube officielles ci-dessous (≈ 2 unités de quota gratuit par chaîne, au plus toutes les 15 min) et ajoute seulement les directs publics et intégrables dont le titre est de la forme « Équipe A vs Équipe B ». Rien n'est inventé.</p>
-        {st.data && !st.data.hasKey && <p className="rounded-xl bg-fg-yellow p-2 text-xs font-semibold text-ink">Clé YouTube absente : ajoutez le secret <b>YOUTUBE_API_KEY</b> au Worker Cloudflare (clé gratuite, API YouTube Data v3). En attendant, utilisez l'ajout manuel ci-dessous.</p>}
-        {st.isError && <p className="text-xs">Statut indisponible : {errText(st.error)}</p>}
+        {st.data && !st.data.hasKey && <p className="rounded-xl bg-fg-yellow p-2 text-xs font-semibold text-ink">Clé YouTube absente: ajoutez le secret <b>YOUTUBE_API_KEY</b> au Worker Cloudflare (clé gratuite, API YouTube Data v3). En attendant, utilisez l'ajout manuel ci-dessous.</p>}
+        {st.isError && <p className="text-xs">Statut indisponible: {errText(st.error)}</p>}
         {chs.map((c, i) => (
           <div key={`${c.id}-${i}`} className="flex items-center gap-2 rounded-xl border-2 border-line p-2 text-sm">
             <span className="min-w-0 flex-1 truncate"><b>{c.label || c.id}</b>{c.label ? <span className="ml-1 text-xs text-muted-foreground">{c.id}</span> : null}</span>
@@ -122,14 +122,14 @@ export function TvAdmin() {
           </div>
         ))}
         <div className="grid gap-2">
-          <input value={newCh} onChange={(e) => setNewCh(e.target.value)} placeholder="Chaîne officielle : @nom, lien ou identifiant UC…" aria-label="Chaîne YouTube" className={field} autoCapitalize="none" />
+          <input value={newCh} onChange={(e) => setNewCh(e.target.value)} placeholder="Chaîne officielle: @nom, lien ou identifiant UC…" aria-label="Chaîne YouTube" className={field} autoCapitalize="none" />
           <input value={newLabel} onChange={(e) => setNewLabel(e.target.value)} maxLength={80} placeholder="Nom affiché (facultatif)" aria-label="Nom de la chaîne" className={field} />
           <div className="flex gap-2">
             <button type="button" disabled={!newCh.trim() || saveChannels.isPending} onClick={() => { saveChannels.mutate([...chs, { id: newCh.trim(), label: newLabel.trim() }]); setNewCh(""); setNewLabel(""); }} className="ink-btn min-h-11 flex-1 bg-fg-yellow text-ink disabled:opacity-40">Ajouter la chaîne</button>
             <button type="button" disabled={syncMut.isPending} onClick={() => syncMut.mutate()} className="ink-btn min-h-11 flex-1 bg-card disabled:opacity-40"><RefreshCw className={cn("size-4", syncMut.isPending && "animate-spin")} />Synchroniser</button>
           </div>
         </div>
-        {st.data?.config.sync && <p className={cn("text-xs", st.data.config.sync.ok ? "text-muted-foreground" : "text-loss")}>Dernière synchro : {new Date(st.data.config.sync.at).toLocaleString("fr-FR")} — {st.data.config.sync.note}</p>}
+        {st.data?.config.sync && <p className={cn("text-xs", st.data.config.sync.ok ? "text-muted-foreground" : "text-loss")}>Dernière synchro: {new Date(st.data.config.sync.at).toLocaleString("fr-FR")} — {st.data.config.sync.note}</p>}
       </section>
 
       <section className="ink-card space-y-3 p-4">
@@ -144,7 +144,7 @@ export function TvAdmin() {
           <div key={c.videoId} className="flex items-center gap-2 rounded-xl border-2 border-line p-2">
             <img src={c.thumbnail} alt="" loading="lazy" className="h-12 w-20 shrink-0 rounded-lg object-cover" />
             <div className="min-w-0 flex-1"><div className="line-clamp-2 text-xs font-bold">{c.title}</div><div className="truncate text-[11px] text-muted-foreground">{c.channel}</div></div>
-            <button type="button" onClick={() => { setUrl(`https://youtu.be/${c.videoId}`); verifyMut.mutate(`https://youtu.be/${c.videoId}`); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="ink-btn !min-h-9 shrink-0 bg-fg-yellow px-3 text-xs text-ink">Choisir</button>
+            <button type="button" onClick={() => { setUrl(`https://youtu.be/${c.videoId}`); verifyMut.mutate(`https://youtu.be/${c.videoId}`); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="ink-btn!min-h-9 shrink-0 bg-fg-yellow px-3 text-xs text-ink">Choisir</button>
           </div>
         ))}
       </section>
@@ -185,7 +185,7 @@ export function TvAdmin() {
       <section className="space-y-2">
         <h3 className="eyebrow">Diffusions ({rows.length})</h3>
         {list.isLoading && <p className="ink-card p-3 text-sm text-muted-foreground" role="status">Chargement…</p>}
-        {list.isError && <p className="ink-card p-3 text-sm">Liste indisponible : exécutez d'abord <b>sql/pending/014-free-gain-tv.sql</b> dans Supabase. ({errText(list.error)})</p>}
+        {list.isError && <p className="ink-card p-3 text-sm">Liste indisponible: exécutez d'abord <b>sql/pending/014-free-gain-tv.sql</b> dans Supabase. ({errText(list.error)})</p>}
         {!list.isLoading && !list.isError && rows.length === 0 && <p className="ink-card p-3 text-sm text-muted-foreground">Aucune diffusion. Ajoutez un lien officiel ou configurez une chaîne.</p>}
         {rows.map((s) => (
           <div key={s.id} className={cn("ink-card flex items-center gap-2 p-3", !s.is_active && "opacity-60")}>

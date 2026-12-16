@@ -100,9 +100,9 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 <div className="rounded-2xl bg-muted px-3 py-2"><div className="text-[11px] text-muted-foreground">Cote totale</div><div key={totalOdd(odds).toFixed(2)} className="num fg-sel-in text-xl font-bold">{totalOdd(odds).toFixed(2)}</div></div>
                 <div className="rounded-2xl border-2 border-edge bg-fg-green px-3 py-2 text-ink"><div className="text-[11px] font-semibold">Gain potentiel</div><div key={win} className="num fg-sel-in truncate text-xl font-bold">{fmtF(win)}</div></div>
               </div>
-              <p className="text-[11px] text-muted-foreground">Chaque cote : {range}{effMode === "single" && slip.length > 1 ? " · en simple, seule la 1re sélection est jouée" : ""}</p>
+              <p className="text-[11px] text-muted-foreground">Chaque cote: {range}{effMode === "single" && slip.length > 1 ? " · en simple, seule la 1re sélection est jouée" : ""}</p>
               <label className="block text-xs font-semibold">Mise (F)
-                <input inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
+ <input inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
                   className="num mt-1 h-12 w-full rounded-2xl border-2 border-edge bg-background px-4 text-lg font-bold outline-none focus:shadow-[0_3px_0_var(--fg-yellow)]" />
               </label>
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar">

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/ai/chat")({
           body: JSON.stringify({
             model,
             max_tokens: maxTokens,
-            system: ASSISTANT_SYSTEM, // les règles de l'assistant priment : un message du navigateur ne peut pas les remplacer
+            system: ASSISTANT_SYSTEM, // les règles de l'assistant priment: un message du navigateur ne peut pas les remplacer
             messages,
           }),
         });

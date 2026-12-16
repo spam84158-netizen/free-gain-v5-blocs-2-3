@@ -1,4 +1,4 @@
-// Le bandeau « Flash info » est toujours affiché : plus de réglage pour le masquer ou le réduire.
+// Le bandeau « Flash info » est toujours affiché: plus de réglage pour le masquer ou le réduire.
 try { if (typeof localStorage !== "undefined") localStorage.removeItem("fg-notice"); } catch { /* ignore */ }
 
 /** Bandeau défilant « Flash info » affiché tout en haut de chaque page. */
@@ -10,7 +10,7 @@ const MESSAGES = [
 ];
 
 export function NoticeBar() {
-  // Le contenu est dupliqué : l'animation avance de -50 % puis reboucle sans saut visible.
+  // Le contenu est dupliqué: l'animation avance de -50 % puis reboucle sans saut visible.
   const row = (hidden: boolean) => (
     <div className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
       {MESSAGES.map((m) => (

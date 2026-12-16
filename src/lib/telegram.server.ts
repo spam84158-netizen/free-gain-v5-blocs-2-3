@@ -1,8 +1,8 @@
 // Envoi de messages dans le groupe Telegram de l'équipe, côté serveur uniquement.
-// Secrets du Worker : TELEGRAM_BOT_TOKEN, TELEGRAM_SUPPORT_CHAT_ID (optionnel : TELEGRAM_SUPPORT_THREAD_ID pour un groupe à sujets).
+// Secrets du Worker: TELEGRAM_BOT_TOKEN, TELEGRAM_SUPPORT_CHAT_ID (optionnel: TELEGRAM_SUPPORT_THREAD_ID pour un groupe à sujets).
 import { secret } from "./secrets.server";
 
-/** Groupe public de l'équipe (https://t.me/notifyGroupGc) : sert d'adresse de secours si l'identifiant numérique est faux ou absent. */
+/** Groupe public de l'équipe (https://t.me/notifyGroupGc): sert d'adresse de secours si l'identifiant numérique est faux ou absent. */
 export const TELEGRAM_GROUP_HANDLE = "notifyGroupGc";
 
 /** Accepte -1001234567890, un lien t.me/nom, @nom ou nom, et renvoie ce que Telegram comprend (identifiant ou @nom). */
@@ -10,7 +10,7 @@ export function normalizeChatId(raw: string | undefined): string | undefined {
   const v = (raw ?? "").trim();
   if (!v) return undefined;
   if (/^-?\d+$/.test(v)) return v;
-  if (/t\.me\/(\+|joinchat)/i.test(v)) return undefined; // lien d'invitation privé : inutilisable comme identifiant
+  if (/t\.me\/(\+|joinchat)/i.test(v)) return undefined; // lien d'invitation privé: inutilisable comme identifiant
   const c = v.match(/t\.me\/c\/(\d+)/i);
   if (c) return `-100${c[1]}`;
   const link = v.match(/(?:t\.me|telegram\.me)\/([A-Za-z][A-Za-z0-9_]{3,})/i);

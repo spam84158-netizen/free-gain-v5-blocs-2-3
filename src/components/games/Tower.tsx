@@ -9,7 +9,7 @@ import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const FLOORS = 8;
-/** 1 piège sur 3 portes par étage : 2 chances sur 3 de passer. Multiplicateur = 0,96 / (2/3)^étage, soit un retour de 96 % à chaque étage. */
+/** 1 piège sur 3 portes par étage: 2 chances sur 3 de passer. Multiplicateur = 0,96 / (2/3)^étage, soit un retour de 96 % à chaque étage. */
 const mult = (f: number) => (f === 0 ? 1 : Math.floor(0.96 * Math.pow(1.5, f) * 100) / 100);
 export function Tower() {
   const { take, pay } = useBet();

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth";
 
-// L'espace administrateur n'apparaît nulle part sur le site des joueurs : on y entre uniquement par l'adresse /admin.
+// L'espace administrateur n'apparaît nulle part sur le site des joueurs: on y entre uniquement par l'adresse /admin.
 // Sans session, cette adresse affiche le formulaire de connexion administrateur à la place de la page.
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,

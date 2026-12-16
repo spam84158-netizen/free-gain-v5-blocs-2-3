@@ -1,4 +1,4 @@
-// Stockage de session partagé avec l'éditeur dans l'aperçu ; localStorage partout ailleurs (repris du projet d'origine).
+// Stockage de session partagé avec l'éditeur dans l'aperçu; localStorage partout ailleurs (repris du projet d'origine).
 
 /** Storage accepted by Supabase's `auth.storage` option; `localStorage` and the editor broker both satisfy it. */
 export interface PreviewAuthStorage {

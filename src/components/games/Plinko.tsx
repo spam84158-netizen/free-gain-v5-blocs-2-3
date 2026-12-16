@@ -9,7 +9,7 @@ import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const ROWS = 10;
-const MULTS = [22, 5, 2, 1.4, 0.6, 0.3, 0.6, 1.4, 2, 5, 22]; // chemin 50/50 à chaque rangée : retour de 96,4 %
+const MULTS = [22, 5, 2, 1.4, 0.6, 0.3, 0.6, 1.4, 2, 5, 22]; // chemin 50/50 à chaque rangée: retour de 96,4 %
 type Ball = { id: number; path: number[]; step: number };
 
 export function Plinko() {
@@ -112,7 +112,7 @@ export function Plinko() {
               )}
             >
               {m}x
-            </div>
+ </div>
           ))}
         </div>
       </div>

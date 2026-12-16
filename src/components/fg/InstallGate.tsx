@@ -6,7 +6,7 @@ type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome:
 import { INSTALL_SKIP as SKIP, installSkipped, skipInstall } from "@/lib/install";
 const LATER = "freegain:install-later";
 
-// Chrome peut envoyer l'événement avant que l'écran soit monté : on le garde dès le chargement du fichier.
+// Chrome peut envoyer l'événement avant que l'écran soit monté: on le garde dès le chargement du fichier.
 let saved: BIP | null = null;
 const listeners = new Set<(e: BIP | null) => void>();
 if (typeof window !== "undefined") {
@@ -47,7 +47,7 @@ export function InstallGate() {
     setIosOther(k === "ios" && /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua));
     const onSaved = (e: BIP | null) => setEvt(e);
     listeners.add(onSaved);
-    // Ouverture voulue par le joueur (Profil → Installer l'application) : marche même s'il avait choisi « Plus tard ».
+    // Ouverture voulue par le joueur (Profil → Installer l'application): marche même s'il avait choisi « Plus tard ».
     const onOpen = () => { setDone(false); setShow(true); setTimeout(() => setWaited(true), 1500); };
     window.addEventListener("fg:open-install", onOpen);
     if (installSkipped()) return () => { listeners.delete(onSaved); window.removeEventListener("fg:open-install", onOpen); };

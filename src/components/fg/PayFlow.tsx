@@ -227,7 +227,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <div className="mt-3 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 !rounded-none !border-0 !bg-transparent !p-0 text-[clamp(36px,10vw,52px)] font-bold leading-tight !shadow-none outline-hidden" /><span className="num text-2xl font-bold text-foreground">F</span></div>
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">{(dep ? [3000, 5000, 10000, 20000] : [2000, 5000, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} aria-pressed={amt === v} className={cn("press ink-chip num min-h-11 px-2 text-xs font-bold", amt === v ? "bg-ink text-cream" : "bg-cream text-ink")}>{fmtF(v)}</button>)}</div>
             {dep && purpose === "invest" && <div className="mt-4 grid grid-cols-2 gap-2">{INVEST_DURATIONS.map((d) => <button key={d} onClick={() => setDur(d)} aria-pressed={dur === d} className={cn("press ink-chip num min-h-11 text-xs font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>{investDurationLabel(d)}</button>)}</div>}
-            {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible : <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
+            {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible: <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
           </div>
           <div className="ink-card divide-y-2 divide-edge/15 overflow-hidden text-sm">
             <Row k="Réseau" v={<span className="flex items-center gap-2">{net && <PayLogo id={net} size={22} />}{netName}</span>} />
@@ -265,7 +265,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
               Cette opération est irréversible une fois validée. Vérifiez attentivement le numéro bénéficiaire avant de confirmer.
-            </p>
+ </p>
           </div>
           <div className={footerClass}>
           <button disabled={busy} onClick={() => void sendWithdrawal()}
@@ -275,7 +275,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           </div>
           <button onClick={back} className="ink-btn w-full bg-cream text-sm text-ink">
             Modifier
-          </button>
+ </button>
         </div>}
 
         {step === "identity" && <>

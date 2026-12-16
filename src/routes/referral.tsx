@@ -93,14 +93,14 @@ function Referral() {
         </div>
         <h1 id="referral-title" className="mt-5 font-display font-extrabold leading-tight">
           Invitez vos amis.<br />Partagez le bon plan.
-        </h1>
+ </h1>
         <div className="num mt-5 text-[clamp(42px,10vw,76px)] font-extrabold leading-none tracking-[-0.06em]">
           {fmtF(REFERRAL_REWARD)}
         </div>
         <p className="mt-2 font-display text-lg font-bold">par ami vérifié.</p>
         <p className="mt-4 max-w-lg border-t-2 border-edge pt-4 text-sm leading-relaxed">
           Votre ami s'inscrit avec votre code, vérifie son identité et fait un premier dépôt.
-        </p>
+ </p>
       </section>
 
       <section aria-label="Votre invitation">
@@ -168,7 +168,7 @@ function Referral() {
       <section aria-label="Vos filleuls">
         <SectionHead eyebrow="Les amis ont répondu présent" title="Votre équipe" />
         <div className="ink-card mt-2 overflow-hidden">
-          {!friends.length && <div className="p-5 text-sm text-muted-foreground">Aucun filleul pour l'instant. Partagez votre lien : chaque ami inscrit apparaîtra ici.</div>}
+          {!friends.length && <div className="p-5 text-sm text-muted-foreground">Aucun filleul pour l'instant. Partagez votre lien: chaque ami inscrit apparaîtra ici.</div>}
           {friends.map((friend, i) => { const st = stepOf(friend); return (
             <div key={`${friend.at}-${i}`} className={`flex items-center gap-3 p-4 ${i ? "border-t-2 border-edge" : ""}`}>
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-cream font-display font-extrabold text-ink">

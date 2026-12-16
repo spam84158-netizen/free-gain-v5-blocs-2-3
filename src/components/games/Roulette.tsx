@@ -271,7 +271,7 @@ export function Roulette() {
             )}
           >
             {b} · x2
-          </button>
+ </button>
         ))}
       </div>
 
@@ -279,7 +279,7 @@ export function Roulette() {
       {typeof bet === "number" && bet > 0 && (
         <div className="rounded-md border border-amber/40 bg-amber/10 px-3 py-1.5 text-center text-sm">
           Numéro plein <span className="num font-bold">{bet}</span> · x36
-        </div>
+ </div>
       )}
 
       {/* Panel de mise et action */}

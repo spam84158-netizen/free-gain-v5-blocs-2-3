@@ -26,7 +26,7 @@ export function Mines() {
   const [over, setOver] = useState(false);
   const playing = !!bombs && !over;
   const m = minesMult(n, open.size);
-  // Quitter en pleine partie : on encaisse le multiplicateur atteint (ou la mise est rendue si aucune case n'est ouverte).
+  // Quitter en pleine partie: on encaisse le multiplicateur atteint (ou la mise est rendue si aucune case n'est ouverte).
   useOnLeave(() => { if (playing) pay(Math.floor(stake * m), title); });
 
   const start = () => {

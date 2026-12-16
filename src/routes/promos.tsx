@@ -37,7 +37,7 @@ function PromotionCard({ promo }: { promo: (typeof promos)[number] }) {
         </span>
         <span className="num rounded-full border-2 border-edge px-3 py-1 text-xs font-bold">
           {promo.p} %
-        </span>
+ </span>
       </div>
       <h3 className="mt-4 font-display text-lg font-extrabold leading-tight">{promo.t}</h3>
       <p className="mb-5 mt-2 text-sm leading-relaxed text-muted-foreground">{promo.d}</p>

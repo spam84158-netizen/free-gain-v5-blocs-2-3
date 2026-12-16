@@ -1,14 +1,14 @@
-// Guide vocal de la page de connexion : lit les consignes à voix haute, toujours en français.
-// Aucune clé, aucun serveur : c'est la synthèse vocale du navigateur (speechSynthesis).
-// Les navigateurs mobiles n'autorisent la voix qu'après un geste de l'utilisateur : le premier toucher la débloque.
-// Android, iPhone et autres : la langue demandée est toujours le français (fr-FR). Si l'appareil déclare des voix et qu'aucune n'est
-// française, le guide ne parle pas (jamais de français lu avec une voix étrangère) : la bulle écrite reste.
+// Guide vocal de la page de connexion: lit les consignes à voix haute, toujours en français.
+// Aucune clé, aucun serveur: c'est la synthèse vocale du navigateur (speechSynthesis).
+// Les navigateurs mobiles n'autorisent la voix qu'après un geste de l'utilisateur: le premier toucher la débloque.
+// Android, iPhone et autres: la langue demandée est toujours le français (fr-FR). Si l'appareil déclare des voix et qu'aucune n'est
+// française, le guide ne parle pas (jamais de français lu avec une voix étrangère): la bulle écrite reste.
 
 const KEY = "fg-guide-voice";
 
 const hasSpeech = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
-/** La voix est activée par défaut ; le joueur peut la couper (choix gardé sur l'appareil). */
+/** La voix est activée par défaut; le joueur peut la couper (choix gardé sur l'appareil). */
 export const voiceWanted = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } };
 export const setVoiceWanted = (on: boolean) => {
   try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* ignore */ }
@@ -18,7 +18,7 @@ export const voiceAvailable = () => hasSpeech();
 
 const isFrench = (v: SpeechSynthesisVoice) => /^fr([-_]|$)/i.test(v.lang) || /fran[cç]ais|french/i.test(v.name);
 
-/** Les voix arrivent parfois en retard (Chrome, Android) : on les attend un instant. */
+/** Les voix arrivent parfois en retard (Chrome, Android): on les attend un instant. */
 function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   const synth = window.speechSynthesis;
   const now = synth.getVoices();
@@ -31,9 +31,9 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   });
 }
 
-/** Meilleure voix française : fr-FR de qualité d'abord, puis fr-FR, puis tout autre français (fr-CA, fr-BE, fr-CH).
- *  `listed` = nombre de voix que l'appareil déclare. Sur certains Android la liste reste vide alors que le français fonctionne
- *  quand on demande la langue fr-FR : dans ce cas on parle quand même, en imposant la langue. */
+/** Meilleure voix française: fr-FR de qualité d'abord, puis fr-FR, puis tout autre français (fr-CA, fr-BE, fr-CH).
+ * `listed` = nombre de voix que l'appareil déclare. Sur certains Android la liste reste vide alors que le français fonctionne
+ * quand on demande la langue fr-FR: dans ce cas on parle quand même, en imposant la langue. */
 async function frenchVoice(): Promise<{ voice: SpeechSynthesisVoice | null; listed: number }> {
   if (!hasSpeech()) return { voice: null, listed: 0 };
   const all = await loadVoices();
@@ -53,16 +53,16 @@ export async function speak(text: string, onBoundary?: (speaking: boolean) => vo
   const synth = window.speechSynthesis;
   const mine = ++epoch;
   try { synth.cancel(); } catch { /* ignore */ }
-  // iPhone : une phrase lancée juste après cancel() est parfois avalée, on laisse respirer le lecteur.
+  // iPhone: une phrase lancée juste après cancel() est parfois avalée, on laisse respirer le lecteur.
   await new Promise<void>((r) => window.setTimeout(r, 70));
   if (mine !== epoch) return;
   const { voice, listed } = await frenchVoice();
   if (mine !== epoch) return;
-  if (!voice && listed > 0) return; // l'appareil a des voix mais aucune française : on reste muet
+  if (!voice && listed > 0) return; // l'appareil a des voix mais aucune française: on reste muet
   await new Promise<void>((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
     if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang.replace("_", "-") : "fr-FR"; // Android écrit « fr_FR » ; la langue est toujours le français
+    u.lang = voice ? voice.lang.replace("_", "-") : "fr-FR"; // Android écrit « fr_FR »; la langue est toujours le français
     u.rate = 0.96;
     u.pitch = 1.05;
     const end = () => { if (mine === epoch) onBoundary?.(false); resolve(); };

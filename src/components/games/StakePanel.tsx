@@ -5,7 +5,7 @@ import { useSettings } from "@/lib/settings";
 import { createContext, useContext, type ReactNode } from "react";
 export const GameSlug = createContext("");
 
-/** Solde jouable sur ce jeu : l'argent réel, plus le bonus seulement si l'admin a coché ce jeu. */
+/** Solde jouable sur ce jeu: l'argent réel, plus le bonus seulement si l'admin a coché ce jeu. */
 function usePlayable() {
   const { balance: real, bonus } = useStore();
   const settings = useSettings();

@@ -43,7 +43,7 @@ const SAY: Record<Step, string> = {
   done: "Parfait, vous êtes connecté. Bienvenue sur Free Gain !",
 };
 
-// Pièces qui tombent en arrière-plan (valeurs fixes : même rendu serveur et navigateur).
+// Pièces qui tombent en arrière-plan (valeurs fixes: même rendu serveur et navigateur).
 const COINS = Array.from({ length: 14 }, (_, i) => ({
   x: `${(i * 37 + 6) % 96}%`, s: `${16 + ((i * 7) % 14)}px`, d: `${9 + ((i * 5) % 8)}s`, w: `${-((i * 3) % 11)}s`, dx: `${((i % 2 ? 1 : -1) * (14 + ((i * 9) % 40)))}px`,
 }));
@@ -266,7 +266,7 @@ function Login() {
       </div>
 
       {canTalk && noFrench && voiceOn && (
-        <p role="note" className="fg-lg-foot" style={{ maxWidth: 400 }}>Aucune voix française trouvée sur cet appareil : le guide reste écrit. Android : Réglages, Langue, Synthèse vocale, installez le français. iPhone : Réglages, Accessibilité, Contenu énoncé, Voix, Français. Puis rechargez la page.</p>
+        <p role="note" className="fg-lg-foot" style={{ maxWidth: 400 }}>Aucune voix française trouvée sur cet appareil: le guide reste écrit. Android: Réglages, Langue, Synthèse vocale, installez le français. iPhone: Réglages, Accessibilité, Contenu énoncé, Voix, Français. Puis rechargez la page.</p>
       )}
 
       <div className="fg-lg-card">
@@ -281,7 +281,7 @@ function Login() {
           </div>
         )}
 
-        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu de démonstration : la connexion n'est pas branchée ici.</p>}
+        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu de: la connexion n'est pas branchée ici.</p>}
 
         {gateStep === "phone" && (
           <form key="phone" onSubmit={continueFromPhone} className="fg-lg-step space-y-4">
@@ -332,11 +332,11 @@ function Login() {
             <button onClick={() => void go("google")} disabled={!!busy} className="fg-lg-oauth g">
               <span className="ico">{busy === "google" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}</span>
               Continuer avec Google
-            </button>
+ </button>
             <button onClick={() => void go("github")} disabled={!!busy} className="fg-lg-oauth h">
               <span className="ico">{busy === "github" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}</span>
               Continuer avec GitHub
-            </button>
+ </button>
             <p className="flex items-center justify-center gap-1.5 pt-1 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" /> Connexion sécurisée, nous ne voyons jamais votre mot de passe.</p>
           </div>
         )}
@@ -347,7 +347,7 @@ function Login() {
               {SPARKS.map((s) => <span key={s.n} className="fg-lg-spark" style={{ "--n": s.n, "--c": s.c } as React.CSSProperties} aria-hidden="true" />)}
               <svg className="fg-lg-tick" viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="40" /><path d="M26 47 L40 61 L65 32" /></svg>
             </div>
-            <h1 className="fg-lg-title fg-lg-shine">Terminé !</h1>
+            <h1 className="fg-lg-title fg-lg-shine">Terminé!</h1>
             <p className="fg-lg-sub"><Typed text="Votre compte est prêt. Nous ouvrons l'application…" /></p>
             <Link to="/" className="fg-lg-go mt-2 max-w-[260px]">Entrer maintenant</Link>
           </div>
@@ -360,7 +360,7 @@ function Login() {
 
       <p className="fg-lg-foot">
         <Link to="/terms" className="underline">Conditions</Link> · <Link to="/privacy-policy" className="underline">Confidentialité</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
-      </p>
+ </p>
     </div>
   );
 }

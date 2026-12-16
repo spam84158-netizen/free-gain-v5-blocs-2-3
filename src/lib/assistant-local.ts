@@ -1,4 +1,4 @@
-// Assistant hors-ligne : réponses locales variées, sans serveur d'IA.
+// Assistant hors-ligne: réponses locales variées, sans serveur d'IA.
 const KB: [RegExp, string][] = [
   [/^(salut|bonjour|bonsoir|coucou|hello|hey|yo)\b/i, "Bonjour ! Je suis Foxy. Posez-moi une question sur un dépôt, un retrait, la batterie, un jeu ou votre compte."],
   [/merci|thanks/i, "Avec plaisir ! N'hésitez pas si vous avez une autre question."],
@@ -29,7 +29,7 @@ const FALLBACKS = [
   "Cette question dépasse ce que je sais ici. Pour un cas précis (paiement, compte), utilisez l'assistance ; sinon, dites-moi de quel sujet il s'agit.",
 ];
 let n = 0;
-/** `previous` = dernière réponse affichée : on ne la répète jamais mot pour mot. */
+/** `previous` = dernière réponse affichée: on ne la répète jamais mot pour mot. */
 export function localAnswer(q: string, previous?: string) {
   const hit = KB.find(([re]) => re.test(q));
   if (hit && hit[1] !== previous) return hit[1];

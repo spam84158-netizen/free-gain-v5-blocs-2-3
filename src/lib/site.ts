@@ -1,4 +1,4 @@
-/** Domaine officiel de Free Gain : seule adresse utilisée dans les liens partagés (parrainage). */
+/** Domaine officiel de Free Gain: seule adresse utilisée dans les liens partagés (parrainage). */
 export const SITE_URL = "https://richfreegain.com";
 export const referralLink = (code: string) => `${SITE_URL}/?ref=${encodeURIComponent(code)}`;
 

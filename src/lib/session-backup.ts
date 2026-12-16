@@ -1,8 +1,8 @@
 /**
  * Copie de secours de la connexion (jeton de renouvellement uniquement).
- * Pourquoi : certains navigateurs de téléphone (onglet Chrome ouvert depuis Telegram/TikTok, WebView, mode
- * économie de stockage) vident le localStorage quand le site est mis à jour ou rechargé : le joueur se
- * retrouvait déconnecté. Le jeton est donc gardé aussi dans IndexedDB et dans un cookie ; au démarrage, si la
+ * Pourquoi: certains navigateurs de téléphone (onglet Chrome ouvert depuis Telegram/TikTok, WebView, mode
+ * économie de stockage) vident le localStorage quand le site est mis à jour ou rechargé: le joueur se
+ * retrouvait déconnecté. Le jeton est donc gardé aussi dans IndexedDB et dans un cookie; au démarrage, si la
  * session normale a disparu, on la reprend depuis cette copie.
  * Une déconnexion voulue par le joueur efface toujours la copie (clearSessionBackup).
  */

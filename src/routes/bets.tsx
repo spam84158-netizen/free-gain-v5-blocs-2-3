@@ -161,12 +161,12 @@ function CouponCode() {
           <div className="eyebrow">Un coupon à partager</div>
           <h2 id="coupon-code-title" className="font-display text-xl font-extrabold">
             Code coupon
-          </h2>
+ </h2>
         </div>
       </div>
       <p className="mt-3 max-w-xl text-sm text-muted-foreground">
         Entrez le code d'un coupon pour afficher ses matchs et les mettre dans votre ticket.
-      </p>
+ </p>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <input
@@ -223,7 +223,7 @@ function CouponCode() {
             className="ink-btn mt-4 w-full bg-cream text-ink"
           >
             <Ticket className="size-4" />Mettre dans mon ticket
-          </button>
+ </button>
         </div>
       )}
     </section>
@@ -243,7 +243,7 @@ function Bets() {
           <h1 className="font-display font-extrabold">Mes paris</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Vos sélections. Vos mises. Tous vos résultats.
-          </p>
+ </p>
         </div>
         <span className="flex size-14 shrink-0 -rotate-6 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink shadow-card">
           <Ticket className="size-6" />
@@ -283,10 +283,10 @@ function Bets() {
             <div className="fg-empty !m-0 !p-0">
               <strong>Aucun coupon ici.</strong>
               Retrouvez vos paris dans cet espace dès votre prochaine mise.
-            </div>
+ </div>
             <Link to="/sports" className="ink-btn mt-5 bg-fg-yellow px-6 text-ink">
               Parier maintenant
-            </Link>
+ </Link>
           </div>
         )}
       </section>

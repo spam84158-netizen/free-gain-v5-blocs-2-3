@@ -1,5 +1,5 @@
 // Diagnostic complet vu DEPUIS le Worker (clés présentes, IA qui répond, Telegram qui envoie), en texte brut.
-// Réservé à qui connaît DIAG_KEY (secret du Worker, créé par termux-ia-telegram.sh). Sans DIAG_KEY : la page n'existe pas.
+// Réservé à qui connaît DIAG_KEY (secret du Worker, créé par termux-ia-telegram.sh). Sans DIAG_KEY: la page n'existe pas.
 import { secret } from "./secrets.server";
 import { runAssistant, testProviders } from "./assistant.server";
 import { telegramDiagnose } from "./telegram.server";

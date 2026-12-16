@@ -35,7 +35,7 @@ function AssistantPage() {
   const [now, setNow] = useState(() => Date.now());
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
-  // Page plein écran : on fige le défilement de la page derrière.
+  // Page plein écran: on fige le défilement de la page derrière.
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef<number | null>(null);

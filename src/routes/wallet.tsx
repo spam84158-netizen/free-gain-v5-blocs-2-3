@@ -99,7 +99,7 @@ function RequestCard({ request, compact = false }: { request: Req; compact?: boo
           </div>
           {!compact && request.net != null && request.net !== request.amount && request.net > 0 && (
             <div className="mt-1 text-xs text-muted-foreground">
-              Net : <span className="num font-semibold">{fmtF(request.net)}</span>
+              Net: <span className="num font-semibold">{fmtF(request.net)}</span>
             </div>
           )}
         </div>
@@ -139,7 +139,7 @@ function WagerProgress({ deposited, wagered }: { deposited: number; wagered: num
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-muted-foreground">
           <span className="num font-bold text-foreground">×{WAGER_MULTIPLIER}</span> les dépôts
-        </span>
+ </span>
         <span className="num font-bold">
           {fmtF(Math.min(wagered, required))} / {fmtF(required)}
         </span>
@@ -248,7 +248,7 @@ function Wallet() {
           className="fg-tab"
         >
           <Layers className="mr-1.5 inline size-4" />Portefeuille
-        </button>
+ </button>
         <button
           type="button"
           role="tab"
@@ -259,7 +259,7 @@ function Wallet() {
           className="fg-tab"
         >
           <History className="mr-1.5 inline size-4" />Mes Dépôts & Retraits
-          {requestsAll.length > 0 && (
+ {requestsAll.length > 0 && (
             <span className="num ml-2 rounded-full bg-cream px-2 py-0.5 text-[10px] text-ink">
               {requestsAll.length}
             </span>
@@ -279,7 +279,7 @@ function Wallet() {
                 <span className="text-[11px] font-bold uppercase tracking-widest opacity-75">Compte de jeu</span>
                 <span className="rounded-full border border-cream/30 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
                   Solde total
-                </span>
+ </span>
               </div>
               <Amount
                 value={balance + bonus}
@@ -367,7 +367,7 @@ function Wallet() {
               <span className="block font-display text-lg font-extrabold">Investissement</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
                 Dépôt et retrait séparés, avec leur propre historique
-              </span>
+ </span>
             </span>
             <ChevronRight className="size-5 shrink-0" />
           </Link>
@@ -390,7 +390,7 @@ function Wallet() {
               <div className="fg-empty">
                 <strong>Votre historique commence ici</strong>
                 Aucun dépôt ni retrait pour l’instant.
-              </div>
+ </div>
             ) : (
               <div className="ink-card overflow-hidden">
                 {requestsAll.slice(0, 8).map((r) => (
@@ -409,7 +409,7 @@ function Wallet() {
               <div className="fg-empty">
                 <strong>Pas encore d’opération</strong>
                 Vos parties et vos gains apparaîtront ici.
-              </div>
+ </div>
             ) : (
               <div className="ink-card overflow-hidden">
                 {txs.slice(0, 30).map((t) => (
@@ -438,10 +438,10 @@ function Wallet() {
             <div className="eyebrow mb-2">Le détail de vos mouvements</div>
             <h2 className="font-display text-2xl font-extrabold leading-tight tracking-tight">
               Mes Dépôts & Retraits
-            </h2>
+ </h2>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
               Compte de jeu, batterie et investissement ont chacun leurs dépôts et retraits.
-            </p>
+ </p>
             <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filtrer les demandes">
               {([["all", "Tout"], ["wallet", "Compte"], ["battery", "Batterie"], ["invest", "Invest."]] as const).map(([k, label]) => (
                 <button
@@ -464,12 +464,12 @@ function Wallet() {
             <div className="fg-empty">
               <strong>Votre historique personnel</strong>
               Connectez-vous pour consulter vos demandes.
-            </div>
+ </div>
           ) : requestsList.length === 0 ? (
             <div className="fg-empty">
               <strong>Aucune demande pour l’instant</strong>
               Aucune demande de dépôt ou retrait enregistrée.
-            </div>
+ </div>
           ) : (
             <div className="fg-stagger grid items-start gap-4 md:grid-cols-2">
               {requestsList.map((r) => (

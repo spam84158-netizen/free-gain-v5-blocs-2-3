@@ -141,7 +141,7 @@ function TvPage() {
       <Rail title="Prochains matchs" icon={<Tv className="size-5" />} items={upcoming} activeId={selected?.id} onPick={pick} />
       <Rail title="Rediffusions" icon={<History className="size-5" />} items={replays} activeId={selected?.id} onPick={pick} />
 
-      {streams.length > 0 && <p className="px-4 text-[11px] leading-snug text-muted-foreground">Diffusions officielles proposées par leurs diffuseurs et lues dans le lecteur YouTube. Tous les matchs ne sont pas disponibles gratuitement ; la disponibilité peut varier selon votre pays.</p>}
+      {streams.length > 0 && <p className="px-4 text-[11px] leading-snug text-muted-foreground">Diffusions officielles proposées par leurs diffuseurs et lues dans le lecteur YouTube. Tous les matchs ne sont pas disponibles gratuitement; la disponibilité peut varier selon votre pays.</p>}
     </div>
   );
 }

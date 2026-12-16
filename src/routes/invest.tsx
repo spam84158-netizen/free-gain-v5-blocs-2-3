@@ -25,7 +25,7 @@ export const Route = createFileRoute("/invest")({
 
 type Inv = { id: string; amount: number; duration_days: number; rate_ppm: number; started_at: string; ends_at: string; withdrawn: number; status: string };
 const daysSince = (iso: string) => (Date.now() - new Date(iso).getTime()) / 86_400_000;
-/** Horloge d'une seconde : les gains acquis avancent à l'écran en direct. */
+/** Horloge d'une seconde: les gains acquis avancent à l'écran en direct. */
 function useTick(ms = 1000) { const [, set] = useState(0); useEffect(() => { const t = setInterval(() => set((n) => n + 1), ms); return () => clearInterval(t); }, [ms]); }
 const dec = (n: number) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: n < 0.1 ? 4 : 2 }).format(n).replace(/\u202f/g, "\u00a0") + "\u00a0F";
 type Hist = { id: string; dir: "in" | "out"; amount: number; method: string; status: string; created_at: string };
@@ -58,7 +58,7 @@ function Invest() {
     mutationFn: async () => {
       if (!validInvestAmount(amt)) throw new Error("amount");
       if (amt > balance) throw new Error("balance");
-      // 1) on retire d'abord le montant du solde ; 2) on ouvre l'investissement ; si l'ouverture échoue, on rend le montant.
+      // 1) on retire d'abord le montant du solde; 2) on ouvre l'investissement; si l'ouverture échoue, on rend le montant.
       if (!debit(amt, "Investissement", "withdraw")) throw new Error("balance");
       const { error } = await db.from("investments").insert({ user_id: session!.user.id, amount: amt, duration_days: dur });
       if (error) { credit(amt, "Investissement annulé (remboursé)", "refund"); throw error; }
@@ -106,13 +106,13 @@ function Invest() {
 
         <p className="mt-5 max-w-xl text-sm leading-relaxed opacity-80">
           Portefeuille séparé du jeu. De <span className="num">{fmtF(INVEST_MIN)}</span> à <span className="num">{fmtF(INVEST_MAX)}</span> par investissement.
-          Retirez le montant que vous voulez, à tout moment, dans la limite du disponible.
-        </p>
+ Retirez le montant que vous voulez, à tout moment, dans la limite du disponible.
+ </p>
       </section>
 
       <div className="flex gap-3 rounded-2xl border-2 border-edge bg-cream p-4 text-xs leading-relaxed">
         <AlertTriangle className="size-5 shrink-0 text-foreground" />
-        <p>Les rendements affichés sont <b>indicatifs et non garantis</b>. Le capital est bloqué jusqu'à la fin de la durée choisie ; les gains acquis se retirent librement. Les petits montants progressent lentement. N'investissez que ce que vous pouvez vous permettre d'immobiliser.</p>
+        <p>Les rendements affichés sont <b>indicatifs et non garantis</b>. Le capital est bloqué jusqu'à la fin de la durée choisie; les gains acquis se retirent librement. Les petits montants progressent lentement. N'investissez que ce que vous pouvez vous permettre d'immobiliser.</p>
       </div>
 
       {!session ? (
@@ -125,12 +125,12 @@ function Invest() {
           setFlow(true);
         }} className="ink-btn !h-auto min-h-14 w-full gap-2 bg-fg-yellow px-5 py-3 text-ink">
           <ArrowDownLeft className="size-5" />Déposer directement en investissement
-        </button>
-        <p className="px-1 text-[11px] text-muted-foreground">Dépôt séparé : le montant net va tout de suite dans l'investissement, sans passer par le solde de jeu. Le retrait se fait plus bas, sur chaque investissement.</p>
+ </button>
+        <p className="px-1 text-[11px] text-muted-foreground">Dépôt séparé: le montant net va tout de suite dans l'investissement, sans passer par le solde de jeu. Le retrait se fait plus bas, sur chaque investissement.</p>
 
         <section className="ink-card space-y-5 p-5">
           <label className="block text-sm font-bold">Montant (max {fmtF(INVEST_MAX)})
-            <input inputMode="numeric" value={amt} onChange={(e) => setAmt(Math.min(INVEST_MAX, Number(e.target.value.replace(/\D/g, "")) || 0))} className="num mt-2 min-h-12 w-full rounded-2xl border-2 border-edge bg-cream px-4 text-lg outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-2" />
+ <input inputMode="numeric" value={amt} onChange={(e) => setAmt(Math.min(INVEST_MAX, Number(e.target.value.replace(/\D/g, "")) || 0))} className="num mt-2 min-h-12 w-full rounded-2xl border-2 border-edge bg-cream px-4 text-lg outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-2" />
           </label>
 
           <div className="grid grid-cols-5 gap-2">
@@ -175,7 +175,7 @@ function Invest() {
                   <Amount value={i.amount} className="num text-2xl font-bold" animate={false} />
                   <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Clock className="size-3" />{investDurationLabel(i.duration_days)}</span>
                   <div className="col-span-2 mt-4 h-3 overflow-hidden rounded-full border-2 border-edge bg-cream"><div className="h-full bg-fg-yellow" style={{ width: `${pct}%` }} /></div>
-                  {d < i.duration_days && <div className="col-span-2 mt-2 text-[11px] text-muted-foreground">Gain actuel : <span className="num font-semibold text-gain">+{dec(perSec)}</span> chaque seconde (taux réel, {(i.rate_ppm / 10000).toFixed(2)} % / jour)</div>}
+                  {d < i.duration_days && <div className="col-span-2 mt-2 text-[11px] text-muted-foreground">Gain actuel: <span className="num font-semibold text-gain">+{dec(perSec)}</span> chaque seconde (taux réel, {(i.rate_ppm / 10000).toFixed(2)} % / jour)</div>}
                   <div className="col-span-2 mt-5 grid grid-cols-3 gap-2 text-[11px]">
                     <div className="min-w-0"><div className="text-muted-foreground">Acquis (en direct)</div><span className="num block truncate text-gain">{dec(live)}</span></div>
                     <div className="min-w-0"><div className="text-muted-foreground">Retiré</div><Amount value={i.withdrawn} animate={false} /></div>

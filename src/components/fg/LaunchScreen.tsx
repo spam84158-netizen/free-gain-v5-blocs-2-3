@@ -6,9 +6,9 @@ import { Snow, useFestive } from "./Festive";
 import { SHOW_INTRO_EVENT } from "@/lib/welcome";
 
 const LAST_ACTIVE_KEY = "fg-last-active-time";
-/** Absent plus de 3 minutes : l'écran « Bon retour » s'affiche au retour (et à la toute première ouverture). */
+/** Absent plus de 3 minutes: l'écran « Bon retour » s'affiche au retour (et à la toute première ouverture). */
 const INACTIVE_THRESHOLD_MS = 3 * 60 * 1000;
-/** Durée fixe de l'écran : 7 secondes, compte à rebours 7 → 1. */
+/** Durée fixe de l'écran: 7 secondes, compte à rebours 7 → 1. */
 const SHOW_SECS = 7;
 const SHOW_MS = SHOW_SECS * 1000;
 const R = 47;
@@ -18,11 +18,11 @@ const markActive = () => {
   try { localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now())); } catch { /* rien */ }
 };
 
-/** Logos de clubs affichés en bas : deux rangées qui défilent en sens inverse. */
+/** Logos de clubs affichés en bas: deux rangées qui défilent en sens inverse. */
 const CLUBS = Object.values(teams).filter((t) => !/Côte d'Ivoire|Senegal|Morocco|Nigeria|Cameroon|Egypt/.test(t.name));
 
 function ClubRow({ list, reverse }: { list: typeof CLUBS; reverse?: boolean }) {
-  // Le contenu est doublé : la piste avance de -50 % puis reboucle sans saut visible.
+  // Le contenu est doublé: la piste avance de -50 % puis reboucle sans saut visible.
   const row = (hidden: boolean) => (
     <div className="flex shrink-0 items-center gap-5 pr-5" aria-hidden={hidden || undefined}>
       {list.map((t) => <img key={t.name} src={t.logo} alt={hidden ? "" : t.name} width={40} height={40} loading="eager" decoding="async" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }} />)}

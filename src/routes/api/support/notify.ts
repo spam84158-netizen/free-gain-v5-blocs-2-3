@@ -9,7 +9,7 @@ const sent = new Set<string>();
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
 // Alerte Telegram dans le groupe du support quand un joueur clique sur « Parler à un agent ».
-// Secrets du Worker : TELEGRAM_BOT_TOKEN, TELEGRAM_SUPPORT_CHAT_ID.
+// Secrets du Worker: TELEGRAM_BOT_TOKEN, TELEGRAM_SUPPORT_CHAT_ID.
 export const Route = createFileRoute("/api/support/notify")({
   server: {
     handlers: {
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/support/notify")({
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
         if (!env || !token || !ticketId) return json({ ok: false, reason: "requete-incomplete" }, 400);
         if (!secret("TELEGRAM_BOT_TOKEN")) { console.error("[support] Telegram : TELEGRAM_BOT_TOKEN absent des secrets du Worker."); return json({ ok: false, reason: "telegram-non-configure" }); }
-        // Lecture avec le jeton du joueur : seule SA conversation est visible (règles d'accès de la base).
+        // Lecture avec le jeton du joueur: seule SA conversation est visible (règles d'accès de la base).
         const asUser = createClient(env.url, env.key, { global: { fetch: keyedFetch(env.key), headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
         const { data: t } = await asUser.from("support_tickets").select("id, player_name, subject, status, escalated_at").eq("id", ticketId).maybeSingle();
         if (!t) { console.error("[support] Telegram : conversation introuvable avec le jeton du joueur."); return json({ ok: false, reason: "conversation-introuvable" }); }

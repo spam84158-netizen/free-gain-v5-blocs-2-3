@@ -59,11 +59,11 @@ function Casino() {
         <div>
           <h1 className="font-display font-extrabold tracking-tight">
             Casino Originals
-          </h1>
+ </h1>
         </div>
         <span className="ink-chip num shrink-0 bg-fg-yellow px-3 py-2 text-xs font-bold text-ink">
           {games.length} jeux
-        </span>
+ </span>
       </header>
 
       <Link
@@ -105,7 +105,7 @@ function Casino() {
               setMax(18);
             }}
             aria-label="Rechercher un jeu"
-            placeholder="Quel sera votre prochain jeu ?"
+            placeholder="Quel sera votre prochain jeu?"
             className="!min-h-0 min-w-0 flex-1 !border-0 !bg-transparent !shadow-none text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
@@ -150,7 +150,7 @@ function Casino() {
           <div className="fg-empty">
             <strong>Aucun jeu trouvé</strong>
             Essayez un autre nom ou une autre catégorie.
-          </div>
+ </div>
         )}
 
         {list.length > max && (
@@ -160,7 +160,7 @@ function Casino() {
               className="ink-btn w-full bg-cream text-ink"
             >
               Voir plus de jeux
-              <span className="num rounded-full bg-ink px-2 py-0.5 text-xs text-cream">
+ <span className="num rounded-full bg-ink px-2 py-0.5 text-xs text-cream">
                 {list.length - max}
               </span>
             </button>

@@ -19,7 +19,7 @@ function Lines({ lines }: { lines: DiagLine[] | null }) {
   );
 }
 
-/** Onglet Diagnostic : teste l'assistant IA et les alertes Telegram, et dit exactement ce qui bloque. */
+/** Onglet Diagnostic: teste l'assistant IA et les alertes Telegram, et dit exactement ce qui bloque. */
 export function IntegrationsAdmin() {
   const [ai, setAi] = useState<DiagLine[] | null>(null);
   const [tg, setTg] = useState<DiagLine[] | null>(null);
@@ -43,7 +43,7 @@ export function IntegrationsAdmin() {
         </div>
         <button type="button" onClick={() => void run("ai")} disabled={busy !== null} className="ink-btn bg-fg-yellow text-ink disabled:opacity-60">
           {busy === "ai" ? <Loader2 className="size-4 animate-spin" /> : null} Tester l'assistant
-        </button>
+ </button>
         <Lines lines={ai} />
       </section>
 
@@ -55,10 +55,10 @@ export function IntegrationsAdmin() {
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void run("tg")} disabled={busy !== null} className="ink-btn bg-cream text-ink disabled:opacity-60">
             {busy === "tg" ? <Loader2 className="size-4 animate-spin" /> : null} Vérifier
-          </button>
+ </button>
           <button type="button" onClick={() => void run("tgsend")} disabled={busy !== null} className="ink-btn bg-fg-yellow text-ink disabled:opacity-60">
             {busy === "tgsend" ? <Loader2 className="size-4 animate-spin" /> : null} Vérifier et envoyer un essai
-          </button>
+ </button>
         </div>
         <Lines lines={tg} />
       </section>

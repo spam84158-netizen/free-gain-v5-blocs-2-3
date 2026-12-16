@@ -13,8 +13,8 @@ const SYM = [
   { I: Cherry, c: "text-loss", w: 30, pay: 10 }, { I: Bell, c: "text-amber", w: 24, pay: 15 }, { I: Star, c: "text-sky", w: 18, pay: 25 },
   { I: Zap, c: "text-primary", w: 12, pay: 45 }, { I: Gem, c: "text-gain", w: 8, pay: 110 }, { I: Crown, c: "text-amber", w: 4, pay: 300 },
 ];
-/** Gain par ligne = (mise / 5) x pay. Trois symboles identiques paient `pay` ; deux identiques à gauche (le 3e différent) paient PAIR.
- *  Retour joueur calculé sur l'ensemble des tirages : 95,97 %. */
+/** Gain par ligne = (mise / 5) x pay. Trois symboles identiques paient `pay`; deux identiques à gauche (le 3e différent) paient PAIR.
+ * Retour joueur calculé sur l'ensemble des tirages: 95,97 %. */
 const PAIR = 0.5;
 const total = SYM.reduce((a, s) => a + s.w, 0);
 const draw = () => { let r = Math.random() * total; for (let i = 0; i < SYM.length; i++) { r -= SYM[i]!.w; if (r <= 0) return i; } return 0; };
@@ -64,7 +64,7 @@ export function Slots() {
         </div>
       </div>
       <div className="grid grid-cols-6 gap-1 text-center">{SYM.map((S, i) => <div key={i} className="rounded border p-1">{em ? <div className="text-base leading-none">{em[i]}</div> : <S.I className={`mx-auto size-4 ${S.c}`} />}<div className="num text-[10px]">x{S.pay / 5}</div></div>)}</div>
-      <p className="text-center text-[11px] text-muted-foreground">Multiplicateur de la mise par ligne avec 3 symboles identiques. 2 identiques à gauche : x0.1 par ligne.</p>
+      <p className="text-center text-[11px] text-muted-foreground">Multiplicateur de la mise par ligne avec 3 symboles identiques. 2 identiques à gauche: x0.1 par ligne.</p>
       <div className="space-y-3 rounded-lg border p-3"><StakeInput stake={stake} setStake={setStake} disabled={spin} /><ActionButton disabled={spin} onClick={go}>Tourner · 5 lignes · {fmtF(stake)}</ActionButton></div>
     </div>
   );

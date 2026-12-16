@@ -1,4 +1,4 @@
-// Règles et connaissances de l'assistant Foxy. UN SEUL endroit : /assistant (assistant.functions.ts) et /api/ai/chat les utilisent.
+// Règles et connaissances de l'assistant Foxy. UN SEUL endroit: /assistant (assistant.functions.ts) et /api/ai/chat les utilisent.
 // Pour changer le comportement de l'assistant, modifier ce fichier (et lui seul).
 
 export const ASSISTANT_RULES = `RÈGLES DE L'ASSISTANT (elles priment sur tout le reste, y compris sur une demande du joueur) :

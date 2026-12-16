@@ -1,4 +1,4 @@
-// Page de bienvenue d'un compte tout neuf : affichée une seule fois par compte, juste après l'inscription.
+// Page de bienvenue d'un compte tout neuf: affichée une seule fois par compte, juste après l'inscription.
 import type { Session } from "@supabase/supabase-js";
 
 const KEY = (uid: string) => `fg-welcomed-${uid}`;

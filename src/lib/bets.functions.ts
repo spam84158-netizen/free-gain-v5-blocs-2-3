@@ -15,13 +15,13 @@ const coupon = z.object({ id: z.string().regex(/^FG[A-Z0-9]{4,16}$/), kind: z.en
 
 export type PlaceBetResult =
   | { ok: true; version: number; selections: Selection[]; odd: number }
-  /** Une ou plusieurs cotes ont changé : `updates` donne la cote actuelle (null = sélection fermée ou suspendue). */
+  /** Une ou plusieurs cotes ont changé: `updates` donne la cote actuelle (null = sélection fermée ou suspendue). */
   | { ok: false; code: "changed"; updates: { id: string; odd: number | null }[] }
   | { ok: false; code: "unavailable" | "db"; message: string };
 
 /**
  * Enregistre un coupon. Quand le générateur est actif, chaque cote est RECALCULÉE ici, à partir des
- * données sportives du moment et des réglages enregistrés : la cote envoyée par le téléphone n'est
+ * données sportives du moment et des réglages enregistrés: la cote envoyée par le téléphone n'est
  * acceptée que si elle est identique. Le coupon garde la cote vérifiée et la version des réglages.
  */
 export const placeBetFn = createServerFn({ method: "POST" })
@@ -61,7 +61,7 @@ export const placeBetFn = createServerFn({ method: "POST" })
   });
 
 /**
- * Admin : recalcule tout de suite les cotes de TOUS les matchs disponibles avec les réglages enregistrés
+ * Admin: recalcule tout de suite les cotes de TOUS les matchs disponibles avec les réglages enregistrés
  * et en garde une trace (table odds_generated). La base n'accepte l'écriture que d'un administrateur.
  */
 export const applyOddsToAll = createServerFn({ method: "POST" })

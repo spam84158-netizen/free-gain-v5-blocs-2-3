@@ -6,9 +6,9 @@ import { supabaseAdminClient } from "./supabase-admin.server";
 import { secret } from "./secrets.server";
 import { TV_COLUMNS, parseTeams, parseYoutubeId, thumbOf, type TvStatus, type TvStream } from "./tv";
 
-// FREE GAIN TV — côté serveur. Sources : YouTube uniquement (lecteur officiel intégrable).
+// FREE GAIN TV — côté serveur. Sources: YouTube uniquement (lecteur officiel intégrable).
 // Clé gratuite YOUTUBE_API_KEY (Google Cloud → API YouTube Data v3, quota gratuit 10 000 unités/jour) = secret du Worker, jamais dans le code.
-// Sans clé : l'ajout manuel fonctionne (vérification par oEmbed, sans clé) ; la recherche et la synchro automatiques sont désactivées.
+// Sans clé: l'ajout manuel fonctionne (vérification par oEmbed, sans clé); la recherche et la synchro automatiques sont désactivées.
 
 const YT = "https://www.googleapis.com/youtube/v3";
 const SYNC_EVERY_MS = 15 * 60_000; // synchro automatique au plus toutes les 15 min (≈ 2 unités de quota par chaîne)
@@ -23,7 +23,7 @@ export type VerifyResult = {
 export type Candidate = { videoId: string; title: string; channel: string; thumbnail: string; status: "live" | "upcoming"; startsAt: string | null };
 
 type Admin = SupabaseClient<Database>;
-// La table tv_streams n'est pas dans les types générés : vue non typée, comme src/lib/db.ts côté navigateur.
+// La table tv_streams n'est pas dans les types générés: vue non typée, comme src/lib/db.ts côté navigateur.
 const loose = (c: Admin) => c as unknown as SupabaseClient;
 
 async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
@@ -258,7 +258,7 @@ export const tvSearchLive = createServerFn({ method: "POST" })
     await assertAdmin(context.supabase, context.userId);
     if (!data.q) throw new Error("Saisissez une recherche (ex. nom d'une équipe ou d'une compétition).");
     if (!secret("YOUTUBE_API_KEY")) throw new Error("Recherche indisponible : ajoutez le secret YOUTUBE_API_KEY (gratuit) ou collez un lien à la main.");
-    // 100 unités de quota par recherche : action volontairement manuelle.
+    // 100 unités de quota par recherche: action volontairement manuelle.
     const r = await yt<{ items?: { id: { videoId: string } }[] }>("search", { part: "id", type: "video", eventType: data.kind, videoEmbeddable: "true", q: data.q, maxResults: "10" });
     const ids = (r.items ?? []).map((i) => i.id.videoId).filter(Boolean);
     if (!ids.length) return [];

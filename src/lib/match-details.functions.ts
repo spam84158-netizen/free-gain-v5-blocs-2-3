@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 // Détails d'une rencontre (stats, forme, confrontations, faits de jeu) depuis le résumé public ESPN.
-// Tout est facultatif : si la source ne donne rien, la page affiche « indisponible » (jamais de fausses stats).
+// Tout est facultatif: si la source ne donne rien, la page affiche « indisponible » (jamais de fausses stats).
 const SLUG: Record<string, string> = { "700": "eng.1", "740": "esp.1", "710": "fra.1", "730": "ita.1", "720": "ger.1", "775": "uefa.champions" };
 
 export type MatchDetails = {

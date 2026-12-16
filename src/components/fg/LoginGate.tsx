@@ -7,7 +7,7 @@ import { Logo } from "./Logo";
 import { CookieConsent } from "./CookieConsent";
 import { readCookieChoice, type CookieChoice } from "@/lib/cookie-consent";
 
-// Pages visibles sans compte : connexion, réinitialisation du mot de passe, conditions, FAQ.
+// Pages visibles sans compte: connexion, réinitialisation du mot de passe, conditions, FAQ.
 // /admin affiche son propre formulaire de connexion (voir routes/_authenticated/route.tsx).
 // Pages lisibles AVANT d'avoir répondu à la demande de cookies (le visiteur peut vouloir lire avant d'accepter).
 const READABLE = ["/privacy-policy", "/terms", "/faq"];
@@ -18,10 +18,10 @@ export function LoginGate({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { session, ready } = useAuth();
   const nav = useNavigate();
-  // Première visite : la demande de cookies passe avant la connexion. « undefined » = pas encore lu (rendu serveur).
+  // Première visite: la demande de cookies passe avant la connexion. « undefined » = pas encore lu (rendu serveur).
   const [cookie, setCookie] = useState<CookieChoice | null | undefined>(undefined);
   useEffect(() => { setCookie(readCookieChoice()); }, []);
-  // Aperçu de démonstration sans base branchée : tout reste consultable sans compte.
+  // Aperçu de sans base branchée: tout reste consultable sans compte.
   const open = !supabaseConfigured || OPEN.some((p) => path === p || path.startsWith(`${p}/`));
   useEffect(() => {
     if (ready && !session && !open) void nav({ to: "/login", replace: true });
