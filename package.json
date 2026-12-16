@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "": "vitest run",
+    ":watch": "vitest",
     "build:standalone": "VITE_USE_NATIVE_OAUTH=true vite build --config vite.config.standalone.ts",
     "dev:standalone": "VITE_USE_NATIVE_OAUTH=true vite --config vite.config.standalone.ts"
   },
