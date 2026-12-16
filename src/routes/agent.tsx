@@ -62,7 +62,7 @@ function AgentPage() {
     const ids = new Set(waiting.map((t) => t.id));
     if (known.current && agent?.is_online) {
       const fresh = waiting.filter((t) => !known.current!.has(t.id));
-      if (fresh.length) { sfx("notify"); void notify("Nouvelle demande d'assistance", fresh[0].player_name ?? "Joueur", { tag: "support-queue" }); }
+      if (fresh.length) { sfx("notify"); void notify("Nouvelle demande d'assistance", fresh[0]?.player_name ?? "Joueur", { tag: "support-queue" }); }
     }
     known.current = ids;
   }, [tickets.data]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,7 +86,7 @@ function AgentPage() {
     <div className="mx-auto w-full max-w-3xl space-y-3 pb-6">
       <div className="ink-card flex items-center gap-3 p-3">
         <Headset className="size-6 shrink-0" />
-        <div className="min-w-0 flex-1"><div className="font-display text-base font-extrabold">Espace agent</div><div className="truncate text-xs text-muted-foreground">{agent.first_name} · {waiting.length} en attente</div></div>
+        <div className="min-w-0 flex-1"><div className="font-display text-base font-extrabold">Espace agent</div><div className="truncate text-xs text-muted-foreground">Nom vu par les joueurs : {agent.first_name} · {waiting.length} en attente</div></div>
         <button type="button" disabled={busy} onClick={() => void act("agent_set_online", { _on: !agent.is_online })}
           className={`press min-h-11 shrink-0 rounded-full border-2 border-edge px-4 text-sm font-bold ${agent.is_online ? "bg-fg-green text-ink" : "bg-card text-foreground"}`}>{agent.is_online ? "En ligne" : "Hors ligne"}</button>
       </div>

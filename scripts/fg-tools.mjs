@@ -147,7 +147,7 @@ async function pushSecrets(env) {
   let fails = 0;
   for (const name of names) {
     const r = await cf(token, `/accounts/${account}/workers/scripts/${WORKER}/secrets`, { method: "PUT", body: JSON.stringify({ name, text: env[name], type: "secret_text" }) });
-    if ((r.status === 200 || r.status === 201) && r.json?.success === true) ok(`Secret envoyé : ${name}`);
+    if (r.status === 200 && r.json?.success) ok(`Secret envoyé : ${name}`);
     else { fails++; ko(`Secret refusé : ${name} — ${cfErr(r)}`); if (r.status === 404) { say(`   → le Worker « ${WORKER} » n'existe pas : déployez-le d'abord.`); break; } if (r.status === 403) { say("   → permission « Workers Scripts : Modifier » manquante sur le jeton."); break; } }
   }
   const l = await cf(token, `/accounts/${account}/workers/scripts/${WORKER}/secrets`);

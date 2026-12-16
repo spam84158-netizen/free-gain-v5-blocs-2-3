@@ -180,12 +180,13 @@ function AssistantPage() {
   return mounted ? createPortal(page, document.body) : null;
 }
 
-function Bubble({ who, body, agent }: { who: SupportMsg["sender"]; body: string; agent?: string | null }) {
+function Bubble({ who, body, agent }: { who: SupportMsg["sender"]; body: string; agent?: string | null | undefined }) {
   if (who === "user") return <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm border-2 border-edge bg-ink px-4 py-3 text-[15px] leading-relaxed text-cream">{body}</div>;
   if (who === "system") return <div className="mx-auto max-w-[90%] rounded-xl bg-card px-3 py-2 text-center text-xs text-muted-foreground">{body}</div>;
   return (
     <div className="flex items-start gap-2">
-      {who === "ai" ? <img src={fox} alt="" className="mt-0.5 size-9 shrink-0 rounded-full border-2 border-edge object-cover" /> : <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-xs font-bold">{(agent ?? "A").slice(0, 1)}</span>}
+      {/* Le personnel est anonyme : même avatar que l'assistant, seul le nom au hasard (alias) change. */}
+      <img src={fox} alt="" className="mt-0.5 size-9 shrink-0 rounded-full border-2 border-edge object-cover" />
       <div className="min-w-0 max-w-[90%] break-words rounded-2xl rounded-tl-sm border-2 border-edge bg-card px-4 py-3 text-[15px] leading-relaxed text-foreground">
         {who === "agent" && agent && <div className="mb-0.5 text-[11px] font-bold">{agent}</div>}
         <div className="prose prose-sm max-w-none"><ReactMarkdown>{body}</ReactMarkdown></div>

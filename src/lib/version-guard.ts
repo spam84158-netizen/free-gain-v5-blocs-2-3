@@ -34,7 +34,7 @@ if (typeof window !== "undefined") {
       if (!supabaseConfigured) return;
       const { saveSessionBackup } = await import("./session-backup");
       const { data } = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000))]);
-      saveSessionBackup(data.session?.refresh_token);
+      await Promise.race([saveSessionBackup(data.session?.refresh_token), new Promise<void>((r) => setTimeout(r, 2000))]);
     } catch { /* on recharge quand même */ }
   };
   const wipe = async () => {

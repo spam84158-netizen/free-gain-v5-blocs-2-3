@@ -72,18 +72,32 @@ function askPersistentStorage() {
   try { void navigator.storage?.persist?.().catch(() => undefined); } catch { /* non pris en charge */ }
 }
 
-/** Garde le jeton de renouvellement de la session en cours. */
-export function saveSessionBackup(refreshToken: string | null | undefined) {
-  if (typeof window === "undefined" || !refreshToken) return;
+/**
+ * Garde le jeton de renouvellement de la session en cours.
+ * Le cookie est écrit tout de suite ; la promesse rendue se termine quand IndexedDB a fini d'écrire :
+ * à ATTENDRE avant tout rechargement de la page (sinon l'écriture est coupée et une ancienne copie, déjà
+ * périmée par le renouvellement du jeton, reste en place — cause des déconnexions à la mise à jour).
+ */
+export function saveSessionBackup(refreshToken: string | null | undefined): Promise<void> {
+  if (typeof window === "undefined" || !refreshToken) return Promise.resolve();
   askPersistentStorage();
   cookieSet(refreshToken);
-  void idbSet(refreshToken);
+  return idbSet(refreshToken).catch(() => undefined);
 }
 
-/** Jeton gardé en secours (IndexedDB d'abord, puis cookie), ou null. */
+/**
+ * Jetons gardés en secours, le plus récent d'abord (le cookie est écrit de façon synchrone, donc au moins aussi
+ * frais qu'IndexedDB), sans doublon. La reprise les essaie tous avant de renoncer.
+ */
+export async function readSessionBackups(): Promise<string[]> {
+  if (typeof window === "undefined") return [];
+  const list = [cookieGet(), await idbGet()].filter((x): x is string => !!x);
+  return [...new Set(list)];
+}
+
+/** Jeton de secours le plus récent, ou null. */
 export async function readSessionBackup(): Promise<string | null> {
-  if (typeof window === "undefined") return null;
-  return (await idbGet()) ?? cookieGet();
+  return (await readSessionBackups())[0] ?? null;
 }
 
 /** À appeler quand le joueur se déconnecte volontairement : plus aucune reprise automatique. */

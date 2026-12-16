@@ -22,7 +22,7 @@ const sections: [string, string][] = [
   ["7. Finalités", "Gérer votre compte, traiter les paiements, régler les paris, lutter contre la fraude et le blanchiment, améliorer le service et respecter nos obligations légales. Pas de publicité ciblée et aucune revente de vos données."],
   ["8. Partage", "Vos données sont partagées seulement avec les prestataires nécessaires au service (hébergement, base de données, opérateurs de paiement) ou avec les autorités lorsque la loi l'exige."],
   ["9. Sécurité et conservation", "Connexions chiffrées, accès restreint par compte, preuves de paiement et pièces d'identité accessibles uniquement à l'administrateur. Les données sont conservées tant que le compte est actif, puis le temps exigé par la loi."],
-  ["10. Stockage sur l'appareil", "Le site garde sur votre téléphone votre session de connexion et vos préférences (thème, ticket en cours). Vous pouvez les effacer en vous déconnectant ou en vidant les données du navigateur."],
+  ["10. Stockage sur l'appareil", "À votre première visite, le site vous demande d'accepter l'utilisation des cookies (votre choix est gardé sur l'appareil). Les cookies essentiels, nécessaires pour rester connecté, restent actifs dans tous les cas. Le site garde sur votre téléphone votre session de connexion et vos préférences (thème, ticket en cours). Vous pouvez les effacer en vous déconnectant ou en vidant les données du navigateur."],
   ["11. Vos droits", "Vous pouvez demander l'accès, la correction ou la suppression de vos données, ou la fermeture de votre compte, via l'assistance dans l'application."],
   ["12. Modifications", "Cette politique peut évoluer ; la version en vigueur est toujours publiée sur cette page. Dernière mise à jour : décembre 2026."],
 ];

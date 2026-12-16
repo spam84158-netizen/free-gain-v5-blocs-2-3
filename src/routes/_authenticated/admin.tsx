@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Activity, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Activity, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone, Headset } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +16,7 @@ import { DEFAULT_SETTINGS, NETWORKS, settingsQuery, type NetworkId, type Setting
 import { PayLogo } from "@/components/fg/PayLogo";
 import { OddsEngineAdmin } from "@/components/fg/OddsEngineAdmin";
 import { IntegrationsAdmin } from "@/components/fg/IntegrationsAdmin";
+import { AgentsAdmin } from "@/components/fg/AgentsAdmin";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administration — Free Gain" }, { name: "robots", content: "noindex" }] }),
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 const tabs = [
   ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
   ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["odds", "Cotes", Tag], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
-  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["sec", "Sécurité", ShieldCheck], ["diag", "Diagnostic", Activity],
+  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["team", "Équipe", Headset], ["sec", "Sécurité", ShieldCheck], ["diag", "Diagnostic", Activity],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 type P = { id: string; display_name: string | null; email: string | null; status: string; created_at: string };
@@ -89,6 +90,7 @@ function Admin() {
         {tab === "promo" && <PromoAdmin />}
         {tab === "log" && <ActivityLog />}
         {tab === "sec" && <><SecurityInfo /><KycList /></>}
+        {tab === "team" && <AgentsAdmin />}
         {tab === "diag" && <IntegrationsAdmin />}
       </TabBoundary></div>
       </div>

@@ -53,7 +53,7 @@ export function UpdateNotifier() {
       if (supabaseConfigured) {
         const { saveSessionBackup } = await import("@/lib/session-backup");
         const { data } = await Promise.race([supabase.auth.getSession(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000))]);
-        saveSessionBackup(data.session?.refresh_token);
+        await Promise.race([saveSessionBackup(data.session?.refresh_token), new Promise<void>((r) => setTimeout(r, 2000))]);
       }
     } catch { /* on continue */ }
     try {

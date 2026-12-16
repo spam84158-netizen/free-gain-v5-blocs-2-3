@@ -56,8 +56,8 @@ export const LOYALTY_LEVELS = [
 export const loyaltyLevel = (totalStaked: number) => {
   const t = Math.max(0, totalStaked);
   let i = 0;
-  while (i + 1 < LOYALTY_LEVELS.length && t >= LOYALTY_LEVELS[i + 1].from) i++;
-  const cur = LOYALTY_LEVELS[i], next = LOYALTY_LEVELS[i + 1] ?? null;
+  while (i + 1 < LOYALTY_LEVELS.length && t >= LOYALTY_LEVELS[i + 1]!.from) i++;
+  const cur = LOYALTY_LEVELS[i]!, next = LOYALTY_LEVELS[i + 1] ?? null;
   const progress = next ? Math.min(1, (t - cur.from) / (next.from - cur.from)) : 1;
   return { index: i, name: cur.name, next: next?.name ?? null, nextFrom: next?.from ?? null, remaining: next ? next.from - t : 0, progress };
 };

@@ -20,6 +20,8 @@ Supabase → SQL Editor → coller le fichier → Run. Chaque script peut être 
 | 9 | `009-support-agents.sql` | Assistance : conversations, messages, agents humains (voir l'en-tête pour ajouter un agent) | `is_admin()`, `profiles` existent |
 | 10 | `010-blocage-anciennes-versions.sql` | Retraits et jeux du casino refusés (HTTP 426) pour une version sous `min_build` ; l'app affiche alors « Mise à jour disponible » | 006, SQL-V24 (`wallet_commit`), `withdrawals` existent |
 | 11 | `011-profil-modifiable.sql` | Le joueur peut changer son nom de profil et sa photo (fonction `update_my_profile`, rien d'autre n'est modifiable) | `profiles` existe |
+| 12 | `012-kyc-envoi-photos.sql` | Envoi des photos de vérification d'identité | voir CHANGES-v58 |
+| 13 | `013-equipe-support-complet.sql` | Équipe d'assistance complète : agents anonymes (nom au hasard), nommés par e-mail depuis l'admin | `is_admin()`, `profiles` existent |
 
 Une fois un script exécuté avec succès, déplacez-le dans `sql/executed/`.
 

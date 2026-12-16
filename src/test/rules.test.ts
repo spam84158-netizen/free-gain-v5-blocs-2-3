@@ -39,9 +39,10 @@ describe("wallet rules", () => {
     expect(canWithdraw(2000, 8000, false)).toBe(true);
     expect(canWithdraw(3000, 8000, false)).toBe(true);
   });
-  it("a withdrawal of 3 001 F needs approved ID", () => {
-    expect(canWithdraw(3001, 8000, false)).toBe(false);
-    expect(canWithdraw(3001, 8000, true)).toBe(true);
+  it("a withdrawal of 10 000 F or more needs approved ID", () => {
+    expect(canWithdraw(3001, 20000, false)).toBe(true);
+    expect(canWithdraw(10000, 20000, false)).toBe(false);
+    expect(canWithdraw(10000, 20000, true)).toBe(true);
   });
   it("after a large attempt, 2 000 F stays blocked until ID approval", () => {
     expect(canWithdraw(2000, 8000, false, 0, true)).toBe(false);

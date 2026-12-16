@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "@/lib/supabase/client";
-import { clearSessionBackup, readSessionBackup, saveSessionBackup } from "@/lib/session-backup";
+import { readSessionBackup, readSessionBackups, saveSessionBackup } from "@/lib/session-backup";
 
 export type Profile = { id: string; display_name: string | null; avatar_url: string | null; email: string | null; status: string; welcome_bonus: boolean; withdraw_verification_required?: boolean };
 export type Kyc = "none" | "pending" | "approved" | "rejected";
@@ -52,32 +52,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // réseau coupé ou lent = on réessaie, on ne renvoie jamais le joueur sur /login pour ça.
   const recovering = useRef(false);
   const needRecover = useRef(false);
+  const refused = useRef(new Set<string>()); // copies déjà refusées par le serveur : inutile de les réessayer
   const recover = useCallback(async (): Promise<boolean> => {
     if (recovering.current) return false;
     recovering.current = true;
     try {
-      const rt = await readSessionBackup();
-      if (!rt) { needRecover.current = false; setSession(null); void load(null); return true; }
+      const tokens = (await readSessionBackups()).filter((t) => !refused.current.has(t));
+      if (tokens.length === 0) { needRecover.current = false; setSession(null); void load(null); return true; }
       // Un autre onglet (ou le client lui-même) a peut-être déjà repris la session.
       const live = (await supabase.auth.getSession()).data.session;
       if (live) { needRecover.current = false; setSession(live); void load(live); return true; }
-      for (let i = 0; i < 3; i++) {
-        const { data, error } = await supabase.auth.refreshSession({ refresh_token: rt }).catch((e: unknown) => ({ data: { session: null }, error: e }));
-        if (data.session) {
-          needRecover.current = false;
-          saveSessionBackup(data.session.refresh_token);
-          setSession(data.session); void load(data.session);
-          return true;
+      // On essaie chaque copie de secours (la plus récente d'abord). Une copie périmée (jeton déjà renouvelé) est
+      // refusée : ce n'est PAS une raison de déconnecter tant qu'une autre copie peut marcher.
+      let rejected = 0;
+      for (let round = 0; round < 3; round++) {
+        let network = false;
+        for (const rt of tokens) {
+          const { data, error } = await supabase.auth.refreshSession({ refresh_token: rt }).catch((e: unknown) => ({ data: { session: null }, error: e }));
+          if (data.session) {
+            needRecover.current = false;
+            void saveSessionBackup(data.session.refresh_token);
+            setSession(data.session); void load(data.session);
+            return true;
+          }
+          if (isRejection(error)) { rejected++; refused.current.add(rt); } else { network = true; }
         }
-        if (isRejection(error)) {
-          const again = (await supabase.auth.getSession()).data.session;
-          if (again) { needRecover.current = false; setSession(again); void load(again); return true; }
-          needRecover.current = false;
-          await clearSessionBackup();
-          setSession(null); void load(null);
-          return true;
-        }
-        await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
+        // Une reprise faite par un autre onglet pendant ce temps ?
+        const again = (await supabase.auth.getSession()).data.session;
+        if (again) { needRecover.current = false; setSession(again); void load(again); return true; }
+        if (!network) break; // toutes les copies sont refusées par le serveur
+        await new Promise((r) => setTimeout(r, 1200 * (round + 1)));
+      }
+      if (rejected >= tokens.length) {
+        // Le serveur refuse vraiment toutes les copies : session terminée. La copie n'est PAS effacée ici (un autre onglet
+        // peut être en train de la renouveler) ; seule la déconnexion voulue (Profil) ou une nouvelle connexion la remplace.
+        needRecover.current = false;
+        setSession(null); void load(null);
+        return true;
       }
       needRecover.current = true; // réseau absent : on réessaiera
       return false;
@@ -97,12 +108,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setSession(s);
       // Copie de secours à chaque nouveau jeton : la connexion survit à un vidage du stockage du navigateur.
-      if (s?.refresh_token) saveSessionBackup(s.refresh_token);
+      if (s?.refresh_token) void saveSessionBackup(s.refresh_token);
       if (event === "SIGNED_IN" || event === "USER_UPDATED") setTimeout(() => void load(s), 0);
     });
     void (async () => {
       const { data: { session: s } } = await supabase.auth.getSession();
-      if (s) { saveSessionBackup(s.refresh_token); setSession(s); setReady(true); void load(s); return; }
+      if (s) { void saveSessionBackup(s.refresh_token); setSession(s); setReady(true); void load(s); return; }
       // Session absente (stockage vidé, mise à jour…) : reprise depuis la copie de secours avant de dire « déconnecté ».
       const done = await recover();
       if (alive && done) setReady(true);
