@@ -12,7 +12,7 @@ type Review = { id: string; author: string; rating: number; body: string; create
 const Stars = ({ n }: { n: number }) => <span className="flex shrink-0">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("size-3", i <= n ? "fill-fg-yellow text-ink" : "text-muted-foreground/40")} />)}</span>;
 
 /**
- * Commentaires fictifs, signalés par une petite étiquette « fictif ». Ils sont générés à partir du jour :
+ * Commentaires , signalés par une petite étiquette «  ». Ils sont générés à partir du jour :
  * chaque jour de nouveaux commentaires apparaissent (4 à 7 par jour, sur les 30 derniers jours).
  */
 const NAMES = ["Koffi", "Aïcha", "Moussa", "Fatou", "Yao", "Awa", "Ibrahim", "Mariam", "Kader", "Nadia", "Serge", "Aminata", "Didier", "Rokia", "Jean", "Estelle", "Ousmane", "Ange", "Brice", "Salif", "Edwige", "Hervé", "Binta", "Yannick", "Sali", "Wilfried", "Carine", "Dramane", "Prisca", "Landry", "Gisèle", "Souleymane", "Tatiana", "Boubacar", "Flora", "Armel", "Kady", "Ismaël", "Nelly", "Cédric"];
@@ -56,7 +56,7 @@ const when = (iso: string, now: number) => {
   return Number.isNaN(d) ? "" : d <= 0 ? "Aujourd'hui" : d === 1 ? "Hier" : `Il y a ${d} j`;
 };
 
-/** Avis réels des joueurs, publiés après modération, complétés de commentaires fictifs clairement signalés. */
+/** Avis réels des joueurs, publiés après modération, complétés de commentaires  clairement signalés. */
 export function Reviews() {
   const { comments } = useSettings();
   const { session, profile } = useAuth();
