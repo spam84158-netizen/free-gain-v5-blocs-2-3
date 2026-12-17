@@ -35,9 +35,18 @@ type Step = "phone" | "code" | "auth" | "done";
 const STEPS: Step[] = ["phone", "code", "auth", "done"];
 const LABELS = ["Numéro", "Code", "Compte"];
 
+type CountryCode = "+225" | "+221" | "+223" | "+226";
+
+const PHONE_LENGTHS: Record<CountryCode, number> = {
+  "+225": 10,
+  "+221": 9,
+  "+223": 8,
+  "+226": 8,
+};
+
 // Ce que le guide dit (à voix haute et dans la bulle) à chaque étape.
 const SAY: Record<Step, string> = {
-  phone: "Bienvenue sur Free Gain. Entrez votre numéro de téléphone à dix chiffres, puis touchez Continuer.",
+  phone: "Bienvenue sur Free Gain. Choisissez votre indicatif, saisissez votre numéro puis touchez Continuer.",
   code: "Je vérifie votre numéro. Ne faites rien : le code de confirmation se remplit tout seul.",
   auth: "Dernière étape. Touchez Google ou GitHub pour choisir le compte qui gardera votre solde.",
   done: "Parfait, vous êtes connecté. Bienvenue sur Free Gain !",
@@ -98,6 +107,11 @@ function Login() {
   const [busy, setBusy] = useState<"google" | "github" | null>(null);
   const [gateStep, setGateStep] = useState<Step>("phone");
   const [phoneNumber, setPhoneNumber] = useState(() => safeGet("fg-last-phone"));
+  const [countryCode, setCountryCode] = useState<CountryCode>(() => {
+    const saved = safeGet("fg-country-code");
+    return (["+225", "+221", "+223", "+226"].includes(saved)
+      ? saved : "+225") as CountryCode;
+  });
   const [autoCode, setAutoCode] = useState("");
   const [bad, setBad] = useState(false);
 
@@ -186,18 +200,30 @@ function Login() {
 
   const continueFromPhone = (e: React.FormEvent) => {
     e.preventDefault();
+
     const digits = phoneNumber.replace(/\D/g, "");
-    if (!/^\d{10}$/.test(digits)) {
+    const requiredLength = PHONE_LENGTHS[countryCode];
+
+    if (digits.length !== requiredLength) {
       setBad(true);
       window.setTimeout(() => setBad(false), 500);
-      const m = digits.length === 0 ? "Entrez d'abord votre numéro de téléphone." : `Il manque des chiffres : un numéro en contient dix, et vous en avez mis ${digits.length}.`;
+
+      const m = digits.length === 0
+        ? "Entrez d'abord votre numéro de téléphone."
+        : `Ce numéro doit contenir ${requiredLength} chiffres. Vous en avez saisi ${digits.length}.`;
+
       say(m);
-      toast.error("Entrez un numéro de téléphone à 10 chiffres (ex: 0700000000).");
+      toast.error(`Entrez un numéro national de ${requiredLength} chiffres.`);
       return;
     }
+
+    const internationalPhone = `${countryCode}${digits}`;
+
     setPhoneNumber(digits);
-    safeSet("fg-pending-phone", digits);
+    safeSet("fg-pending-phone", internationalPhone);
     safeSet("fg-last-phone", digits);
+    safeSet("fg-country-code", countryCode);
+
     setAutoCode(String(Math.floor(100000 + Math.random() * 900000)));
     setGateStep("code");
   };
@@ -293,19 +319,38 @@ function Login() {
               <label className="fg-lg-field" data-bad={bad}>
                 <span className="sr-only">Numéro de téléphone mobile</span>
                 <Phone className="size-4 shrink-0 text-muted-foreground" />
-                <span className="num border-r-2 border-edge pr-2.5 text-sm font-bold">+225</span>
+                <select
+                  aria-label="Indicatif du pays"
+                  value={countryCode}
+                  onChange={(e) => {
+                    const next = e.target.value as CountryCode;
+                    setCountryCode(next);
+                    setPhoneNumber("");
+                    safeSet("fg-country-code", next);
+                  }}
+                  className="max-w-[112px] border-r-2 border-edge bg-transparent pr-2 text-sm font-bold outline-none"
+                >
+                  <option value="+225">🇨🇮 +225</option>
+                  <option value="+221">🇸🇳 +221</option>
+                  <option value="+223">🇲🇱 +223</option>
+                  <option value="+226">🇧🇫 +226</option>
+                </select>
                 <input
                   type="tel"
                   inputMode="numeric"
                   autoComplete="tel-national"
-                  maxLength={10}
-                  placeholder="0700000000"
+                  maxLength={PHONE_LENGTHS[countryCode]}
+                  placeholder={
+                    countryCode === "+225" ? "0700000000"
+                    : countryCode === "+221" ? "770000000"
+                    : "70000000"
+                  }
                   value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, PHONE_LENGTHS[countryCode]))}
                   className="num !min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-lg tracking-wider !shadow-none outline-none"
                 />
               </label>
-              <div className="fg-lg-dots" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} data-on={i < digitsCount} />)}</div>
+              <div className="fg-lg-dots" aria-hidden="true">{Array.from({ length: PHONE_LENGTHS[countryCode] }, (_, i) => <i key={i} data-on={i < digitsCount} />)}</div>
             </div>
             <button type="submit" className="fg-lg-go">Continuer</button>
           </form>
@@ -314,7 +359,7 @@ function Login() {
         {gateStep === "code" && (
           <div key="code" className="fg-lg-step">
             <h1 className="fg-lg-title fg-lg-shine">Code de confirmation</h1>
-            <p className="fg-lg-sub num">+225 {phoneNumber}</p>
+            <p className="fg-lg-sub num">{countryCode} {phoneNumber}</p>
             <div className="fg-lg-code mt-4" aria-label="Code de confirmation">
               {autoCode.split("").map((digit, index) => <span key={index} className="num" style={{ "--i": index } as React.CSSProperties}>{digit}</span>)}
             </div>
@@ -327,7 +372,7 @@ function Login() {
           <div key="auth" className="fg-lg-step space-y-3">
             <div>
               <h1 className="fg-lg-title fg-lg-shine">Choisissez votre compte</h1>
-              <p className="fg-lg-sub num">+225 {phoneNumber}</p>
+              <p className="fg-lg-sub num">{countryCode} {phoneNumber}</p>
             </div>
             <button onClick={() => void go("google")} disabled={!!busy} className="fg-lg-oauth g">
               <span className="ico">{busy === "google" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}</span>
