@@ -27,23 +27,35 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Vérifier le Worker généré par Nitro
         run: |
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const file = ".output/server/wrangler.json";
-            if (!fs.existsSync(file)) {
-              throw new Error("Configuration Nitro absente : " + file);
-            }
-            const config = JSON.parse(fs.readFileSync(file, "utf8"));
-            if (!config.main) {
-              throw new Error("Point d'entrée main absent de la configuration Nitro.");
-            }
-            const entry = path.resolve(path.dirname(file), config.main);
-            if (!fs.existsSync(entry)) {
-              throw new Error("Point d'entrée Worker introuvable : " + entry);
-            }
-            console.log("Configuration Worker valide :", entry);
-          '
+          node <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const file = ".output/server/wrangler.json";
+
+          if (!fs.existsSync(file)) {
+            throw new Error("Configuration Nitro absente : " + file);
+          }
+
+          const config = JSON.parse(fs.readFileSync(file, "utf8"));
+
+          if (!config.main) {
+            throw new Error("Point d entree absent de la configuration Nitro.");
+          }
+
+          const entry = path.resolve(path.dirname(file), config.main);
+
+          if (!fs.existsSync(entry)) {
+            throw new Error("Worker introuvable : " + entry);
+          }
+
+          if (config.name !== "free-gain") {
+            throw new Error("Nom du Worker incorrect : " + config.name);
+          }
+
+          console.log("Worker valide :", entry);
+          console.log("Nom :", config.name);
+          console.log("Configuration Nitro valide.");
+          NODE
       - name: Déployer le Worker avec Wrangler 4
         run: npx --yes wrangler@4 deploy --config .output/server/wrangler.json
         env:
