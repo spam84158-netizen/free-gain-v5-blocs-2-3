@@ -19,6 +19,7 @@ import { LoginGate } from "../components/fg/LoginGate";
 import { NoticeBar } from "../components/fg/NoticeBar";
 import { AccountScope } from "../components/fg/AccountScope";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
+import { BroadcastCenter } from "@/components/fg/BroadcastCenter";
 import { NewAccountWelcome } from "../components/fg/NewAccountWelcome";
 import { InstallGate } from "../components/fg/InstallGate";
 import { UpdateNotifier } from "../components/fg/UpdateNotifier";
@@ -159,6 +160,7 @@ function RootComponent() {
           <Festive />
           <NewAccountWelcome />
           <LaunchScreen />
+          <BroadcastCenter />
           <InstallGate />
           <UpdateNotifier />
           <RefClaim />

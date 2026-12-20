@@ -5,6 +5,8 @@
 # Variables GitHub requises : VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY (valeurs publiques, compilées dans le site)
 name: Deploy
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 concurrency:
   group: deploy-free-gain

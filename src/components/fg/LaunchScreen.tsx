@@ -54,7 +54,8 @@ export function LaunchScreen() {
       markActive();
       player?.stop(500); player = null;
       setLeaving(true);
-      endTimer = setTimeout(() => { setVisible(false); setLeaving(false); shownRef.current = false; }, 480);
+      endTimer = setTimeout(() => { setVisible(false); setLeaving(false); shownRef.current = false;
+        window.dispatchEvent(new Event("fg:intro-finished")); }, 480);
     };
 
     const shouldShow = () => {
@@ -92,7 +93,7 @@ export function LaunchScreen() {
       else if (shouldShow()) run();
     };
 
-    if (shouldShow()) run(); else markActive();
+    if (shouldShow()) run(); else { markActive(); window.dispatchEvent(new Event("fg:intro-finished")); }
     const beat = setInterval(() => { if (document.visibilityState === "visible") markActive(); }, 15000);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", markActive);
