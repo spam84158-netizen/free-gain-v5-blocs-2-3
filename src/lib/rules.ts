@@ -28,9 +28,11 @@ export const MIN_STAKE = 100;
 export const REFERRAL_REWARD = 1000;
 export const totalOdd = (odds: number[]) => odds.reduce((a, b) => a * b, 1);
 export const potentialWin = (stake: number, odds: number[]) => Math.floor(stake * totalOdd(odds));
-/** Cash-out value: stake * odds discounted by settlement progress and a 7% margin. */
+/** Cash-out : jamais plus de 98 % de la mise (avant : jusqu'à la moitié du gain potentiel, bien trop élevé).
+ *  Pour changer le taux, modifier CASHOUT_RATE. */
+export const CASHOUT_RATE = 0.98;
 export const cashoutValue = (stake: number, odd: number, progress: number) =>
-  Math.floor(stake * (1 + (odd - 1) * Math.min(1, Math.max(0, progress))) * 0.93);
+  Math.floor(Math.min(stake * CASHOUT_RATE, stake * (1 + (odd - 1) * Math.min(1, Math.max(0, progress))) * 0.93));
 /** Gross win = stake x odd, in whole FCFA. No automatic refund at any odd. */
 export const grossWin = (stake: number, odd: number) => Math.floor(stake * odd);
 /** A payout below the stake is a loss even when part of the stake comes back. */

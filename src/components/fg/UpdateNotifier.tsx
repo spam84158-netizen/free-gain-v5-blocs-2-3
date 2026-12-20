@@ -3,6 +3,7 @@ import { Bell, RefreshCw } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { sfx } from "@/lib/sfx";
 import { UpdateProgress } from "./UpdateProgress";
+import { BroadcastMedia } from "./BroadcastMedia";
 
 type Notice = { title?: string; message?: string; image_url?: string };
 const DEFAULT_NOTICE: Required<Pick<Notice, "title" | "message">> = {
@@ -12,12 +13,11 @@ const DEFAULT_NOTICE: Required<Pick<Notice, "title" | "message">> = {
 
 /**
  * Mise à jour : à l'ouverture de l'application (une fois l'écran d'accueil terminé), une notification de l'administrateur
- * (photo + message réglés dans l'administration) propose « Faire la mise à jour ». Le bouton ouvre la page de mise à jour
+ * (photo + message réglés dans l'administration) impose « Faire la mise à jour » (obligatoire, aucun bouton pour passer). Le bouton ouvre la page de mise à jour
  * (nuages, décompte de 0 à 100 %) puis recharge l'application ; la connexion est sauvegardée avant, personne n'est déconnecté.
  */
 export function UpdateNotifier() {
   const [pending, setPending] = useState(false);
-  const [forced, setForced] = useState(false);
   const [running, setRunning] = useState(false);
   const [intro, setIntro] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -34,13 +34,10 @@ export function UpdateNotifier() {
       if (t) targets.current.add(t);
       setPending((v) => { if (!v) { sfx("notify"); void notify("Free Gain — mise à jour", "Une nouvelle version est prête. Ouvrez l'application pour l'installer.", { tag: "fg-update", url: "/" }); } return true; });
     };
-    // Mise à jour demandée par le serveur : le joueur peut passer (« Plus tard »), sauf si une action a été refusée (blocked).
+    // Mise à jour demandée par le serveur : OBLIGATOIRE, pas de « Plus tard ».
     const force = (e: Event) => {
-      const blocked = Boolean((e as CustomEvent<{ blocked?: boolean }>).detail?.blocked);
       const t = (e as CustomEvent<{ target?: string }>).detail?.target;
       if (t) targets.current.add(t);
-      if (!blocked && sessionStorage.getItem("fg-update-skip") === "1") return;
-      if (blocked) setForced(true);
       show();
     };
     window.addEventListener("fg:update-available", show);
@@ -98,24 +95,22 @@ export function UpdateNotifier() {
     window.location.replace(`${window.location.pathname}?_v=${Date.now()}`);
   }, []);
 
-  const later = () => { try { sessionStorage.setItem("fg-update-skip", "1"); } catch { /* ignore */ } setPending(false); };
-
   if (running) return <UpdateProgress prepare={prepare} finish={finish} />;
   if (!pending || !intro || notice === null) return null;
   const title = notice.title?.trim() || DEFAULT_NOTICE.title;
   const message = notice.message?.trim() || DEFAULT_NOTICE.message;
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4">
-      <article className="w-full max-w-md overflow-hidden rounded-2xl border-2 border-edge bg-background shadow-2xl">
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/90 p-4" role="alertdialog" aria-modal="true">
+      <article className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-edge bg-background shadow-2xl">
         <div className="flex items-center gap-2 bg-fg-yellow p-3 text-ink">
           <Bell size={16} /><span className="text-xs font-extrabold uppercase">Annonce importante</span>
         </div>
-        {notice.image_url && <img src={notice.image_url} alt="" className="max-h-52 w-full object-cover" />}
+        {notice.image_url && <div className="p-3 pb-0"><BroadcastMedia url={notice.image_url} /></div>}
         <div className="space-y-4 p-5">
           <h2 className="text-xl font-extrabold">{title}</h2>
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{message}</p>
           <button onClick={() => setRunning(true)} className="ink-btn flex min-h-12 w-full items-center justify-center gap-2 bg-fg-red font-bold text-white"><RefreshCw className="size-4" />Faire la mise à jour</button>
-          {!forced && <button onClick={later} className="press w-full rounded-xl px-4 py-2 text-sm font-semibold text-muted-foreground">Plus tard</button>}
+          <p className="text-center text-[11px] text-muted-foreground">Mise à jour obligatoire : elle doit être terminée avant de continuer.</p>
         </div>
       </article>
     </div>

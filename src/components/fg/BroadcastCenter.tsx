@@ -3,12 +3,12 @@ import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { BroadcastMedia } from "./BroadcastMedia";
+import { OPEN_MESSAGES_EVENT, setUnreadMessages } from "@/lib/messages-bus";
 import {
   Bell,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  MessageSquare,
   X
 } from "lucide-react";
 
@@ -44,6 +44,12 @@ export function BroadcastCenter() {
     return () => {
       window.removeEventListener("fg:intro-finished", done);
     };
+  }, []);
+
+  useEffect(() => {
+    const open = () => setArchive(true);
+    window.addEventListener(OPEN_MESSAGES_EVENT, open);
+    return () => window.removeEventListener(OPEN_MESSAGES_EVENT, open);
   }, []);
 
   useEffect(() => {
@@ -110,6 +116,7 @@ export function BroadcastCenter() {
 
   const unread = items.filter(x => !read.includes(x.id));
   const current = unread[index];
+  useEffect(() => { setUnreadMessages(session?.user.id ? unread.length : 0); }, [unread.length, session?.user.id]);
 
   useEffect(() => {
     if (!current) return;
@@ -147,34 +154,19 @@ export function BroadcastCenter() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setArchive(true)}
-        className="fixed bottom-24 right-3 z-[80] flex items-center gap-2 rounded-full border-2 border-edge bg-fg-yellow px-4 py-3 text-xs font-bold text-ink shadow-xl"
-      >
-        <MessageSquare className="size-4" />
-        Messages
-
-        {unread.length > 0 && (
-          <span className="rounded-full bg-fg-red px-2 py-0.5 text-white">
-            {unread.length}
-          </span>
-        )}
-      </button>
-
       {archive && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4">
           <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border bg-background p-4">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-bold">Messages et annonces</h2>
-              <button onClick={() => setArchive(false)}>
+              <h2 className="font-bold">Notifications</h2>
+              <button onClick={() => setArchive(false)} aria-label="Fermer">
                 <X />
               </button>
             </div>
 
             {items.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Aucune annonce disponible.
+                Aucune notification pour le moment.
               </p>
             )}
 
@@ -213,7 +205,7 @@ export function BroadcastCenter() {
               {revisit.title}
             </h2>
 
-            {revisit.image_url && <BroadcastMedia url={revisit.image_url} className="mb-3 max-h-56 w-full rounded-xl object-cover" />}
+            {revisit.image_url && <BroadcastMedia url={revisit.image_url} className="mb-3" />}
 
             <p className="whitespace-pre-wrap text-sm">
               {revisit.body}
@@ -236,7 +228,7 @@ export function BroadcastCenter() {
 
       {introDone && !archive && !revisit && current && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90 p-4">
-          <article className="w-full max-w-md overflow-hidden rounded-2xl border-2 border-edge bg-background shadow-2xl">
+          <article className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-edge bg-background shadow-2xl">
             <div className="flex items-center justify-between bg-fg-yellow p-3 text-ink">
               <span className="flex items-center gap-2 text-xs font-extrabold uppercase">
                 <Bell size={16} />
@@ -248,7 +240,7 @@ export function BroadcastCenter() {
               </span>
             </div>
 
-            {current.image_url && <BroadcastMedia url={current.image_url} className="max-h-52 w-full object-cover" />}
+            {current.image_url && <div className="p-3 pb-0"><BroadcastMedia url={current.image_url} /></div>}
 
             <div className="space-y-4 p-5">
               <h2 className="text-xl font-extrabold">

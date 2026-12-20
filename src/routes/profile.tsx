@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { User, Wallet, Gift, Users, Shield, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown, TrendingUp } from "lucide-react";
+import { User, Wallet, Gift, Users, Shield, LifeBuoy, LogOut, ShieldCheck, Ticket, ChevronRight, LogIn, Crown, TrendingUp, Bell, MessagesSquare } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { loyaltyLevel } from "@/lib/rules";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +17,7 @@ import { UI_SCALE_DEFAULT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP, getUiScale
 import { isInstalledApp } from "@/lib/install";
 import { useSoundSetting } from "@/lib/use-sound";
 import { sfx } from "@/lib/sfx";
+import { openMessages, useUnreadMessages } from "@/lib/messages-bus";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 
-type AccountLink = "/admin" | "/verification" | "/edit-profile" | "/invest" | "/wallet" | "/promos" | "/referral" | "/bets" | "/daily" | "/faq" | "/assistant" | "/terms" | "/privacy-policy";
+type AccountLink = "/admin" | "/verification" | "/edit-profile" | "/invest" | "/wallet" | "/promos" | "/groupe" | "/referral" | "/bets" | "/daily" | "/faq" | "/assistant" | "/terms" | "/privacy-policy";
 
 function AccountRow({
   icon: Icon,
@@ -84,6 +85,7 @@ function Profile() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const { volume, setVolume } = useSoundSetting();
+  const unreadMsgs = useUnreadMessages();
   const [uiScale, setUiScaleState] = useState(() => getUiScale());
   const changeScale = (v: number) => setUiScaleState(setUiScale(v));
   const installed = typeof window !== "undefined" && isInstalledApp();
@@ -161,6 +163,7 @@ function Profile() {
           {isAdmin && <AccountRow icon={Crown} label="Panneau administrateur" right="Privé" to="/admin" />}
           <AccountRow icon={Gift} label="Promotions & missions" to="/promos" />
           <AccountRow icon={Users} label="Parrainage" to="/referral" />
+          <AccountRow icon={MessagesSquare} label="Communauté" right="Le groupe de tous les joueurs" tone="bg-fg-green" to="/groupe" />
         </div>
       </section>
 
@@ -231,6 +234,9 @@ function Profile() {
             </button>
           </div>
         )}
+        <div className="mb-3">
+          <AccountRow icon={Bell} label="Notifications" right={unreadMsgs > 0 ? `${unreadMsgs} non lue${unreadMsgs > 1 ? "s" : ""}` : "Annonces et messages de l'équipe"} tone="bg-fg-yellow" onClick={openMessages} />
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <AccountRow icon={Shield} label="Jeu responsable" right="Limites, pause" tone="bg-cream" onClick={() => toast("Limites de dépôt, perte, session et auto-exclusion")} />
           <AccountRow icon={LifeBuoy} label="FAQ" tone="bg-cream" to="/faq" />
