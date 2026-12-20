@@ -48,6 +48,9 @@ export function UpdateNotifier() {
     };
     window.addEventListener("fg:update-available", show);
     window.addEventListener("fg:update-required", force);
+    // Mise à jour déjà signalée AVANT que cet écran soit monté (profil encore en lecture) : on la reprend ici.
+    const early = (window as unknown as { __fgUpdate?: { target?: string } }).__fgUpdate;
+    if (early) show(new CustomEvent("fg:update-available", { detail: { target: early.target } }));
     let cleanup = () => {};
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.getRegistration().then((reg) => {

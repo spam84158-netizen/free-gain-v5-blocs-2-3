@@ -3,7 +3,7 @@ import {
   MIN_DEPOSIT, MIN_WITHDRAW, potentialWin, grossWin, cashbackAmount, welcomeBonusFor, canWithdraw, DAILY_BONUS, DAILY_EVERY_DAYS,
   depositReviewLevel, wagerRequired, wagerRemaining, needsExtraVerification, loyaltyLevel, INVEST_MAX, INVEST_DURATIONS, investDurationLabel, validInvestAmount,
   investAvailable, canWithdrawInvest, investDailyRatePpm, penaltyStepMult, PENALTY_SAVE, ADMIN_EMAIL, ADMIN_EMAILS, isAdminEmail, roundOutcome,
-  QUIZ_MIN_STAKE, rechargeFreeRounds, rechargeSpins, BATTERY_RECHARGE_MIN, acceptsBonus,
+  QUIZ_MIN_STAKE, rechargeFreeRounds, rechargeSpins, BATTERY_RECHARGE_MIN, acceptsBonus, KYC_FOR_WITHDRAWALS,
 } from "@/lib/rules";
 import { ALL_QUESTIONS, quizOdd, shuffleAnswers } from "@/lib/quiz-questions";
 
@@ -39,9 +39,10 @@ describe("wallet rules", () => {
     expect(canWithdraw(2000, 8000, false)).toBe(true);
     expect(canWithdraw(3000, 8000, false)).toBe(true);
   });
-  it("a withdrawal of 10 000 F or more needs approved ID", () => {
+  it("a withdrawal of 10 000 F or more needs approved ID only while KYC_FOR_WITHDRAWALS is on", () => {
+    // Depuis la v64 l'interrupteur est à false : plus aucune pièce demandée. Le test suit l'interrupteur, il ne le fige pas.
     expect(canWithdraw(3001, 20000, false)).toBe(true);
-    expect(canWithdraw(10000, 20000, false)).toBe(false);
+    expect(canWithdraw(10000, 20000, false)).toBe(!KYC_FOR_WITHDRAWALS);
     expect(canWithdraw(10000, 20000, true)).toBe(true);
   });
   it("after a large attempt, 2 000 F stays blocked until ID approval", () => {

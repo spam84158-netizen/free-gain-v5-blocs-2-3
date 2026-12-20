@@ -64,6 +64,7 @@ if (typeof window !== "undefined") {
       if (version === APP_VERSION && !returning) return;
       // Nouvelle version sur le serveur : on affiche TOUJOURS la page de mise à jour (obligatoire, avec décompte),
       // plus de rechargement silencieux. C'est elle qui sauvegarde la connexion, vide les anciens fichiers et recharge.
+      (window as unknown as { __fgUpdate?: { target: string } }).__fgUpdate = { target: `v:${version}` };
       window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } }));
     } catch { /* hors ligne : on réessaiera */ } finally { running = false; }
   };
@@ -73,6 +74,7 @@ if (typeof window !== "undefined") {
       const r = await nativeFetch("/api/min-build", { cache: "no-store" });
       if (!r.ok) return;
       const { min } = (await r.json()) as { min?: number };
+      if (Number(min) > APP_BUILD && !isDone(`m:${min}`)) (window as unknown as { __fgUpdate?: { target: string } }).__fgUpdate = { target: `m:${min}` };
       if (Number(min) > APP_BUILD && !isDone(`m:${min}`)) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: false, target: `m:${min}` } }));
     } catch { /* hors ligne */ }
   };

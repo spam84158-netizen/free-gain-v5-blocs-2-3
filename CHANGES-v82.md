@@ -25,8 +25,8 @@ Fichier : `src/components/fg/AppShell.tsx` (liste `BALANCE_PAGES`).
 ## 4) Mise à jour imposée à tout le monde
 - Déjà en place (v80) et conservé : la page « Mise à jour disponible » (obligatoire, sans bouton pour passer) s'affiche chez tout appareil déjà utilisé ;
   rien ne se met à jour en cachette, c'est le clic sur « Faire la mise à jour » qui lance l'installation, connexion conservée.
-- Pour **bloquer aussi les actions** (paris, dépôts, retraits, casino) des anciennes versions : exécuter `sql/pending/023-imposer-v82.sql`
-  UNIQUEMENT quand `https://richfreegain.com/version.json` affiche v82.
+- Pour **bloquer aussi les actions** (paris, dépôts, retraits, casino) des anciennes versions : exécuter `sql/pending/023-imposer-v84.sql`
+  UNIQUEMENT quand `https://richfreegain.com/version.json` affiche v83.
 
 ## Version 82
 `update.ts`, `public/version.json`, `public/sw.js` en **v82-2026-12-20** (build 82).

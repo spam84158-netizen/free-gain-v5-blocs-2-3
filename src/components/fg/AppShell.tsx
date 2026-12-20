@@ -40,10 +40,11 @@ const rail = [
   { to: "/faq", label: "Aide", icon: HelpCircle },
 ] as const;
 
-// Le solde de l'en-tête n'apparaît que là où l'on mise, dépose, retire ou suit son argent.
-// Absent ailleurs (TV, communauté, promotions, parrainage, quiz, modification du profil, assistance, administration).
+// Le solde de l'en-tête n'apparaît que là où l'on MISE : Accueil, Matchs et paris, Casino et jeux.
+// Absent partout ailleurs : Portefeuille, Profil et Investissement ont déjà leur propre carte de solde ; ni sur TV, Communauté,
+// Promotions, Parrainage, Quiz, Mes coupons, Vérification, Modification du profil, Assistance, Administration.
 // Pour ajouter / retirer une page : modifier cette liste (un début de chemin suffit).
-const BALANCE_PAGES = ["/sports", "/match", "/casino", "/bets", "/wallet", "/invest", "/profile", "/verification"] as const;
+const BALANCE_PAGES = ["/sports", "/match", "/casino"] as const;
 const showsBalance = (path: string) => path === "/" || BALANCE_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
 
 const isActive = (path: string, to: string) => (to === "/" ? path === "/" : path.startsWith(to));
