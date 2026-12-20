@@ -1,4 +1,5 @@
 import { askTopUp } from "@/lib/store";
+import { NumberField } from "@/components/fg/NumberField";
 import { useContext, useEffect, useRef, useState } from "react";
 import { GameSlug } from "./StakePanel";
 import { themeFor } from "@/lib/game-themes";
@@ -18,6 +19,33 @@ import { CrashCrowd } from "./CrashCrowd";
 type Phase = "wait" | "fly" | "crash";
 /** Crash point with a 96 % RTP: P(crash >= m) = 0.96 / m. Independent of the player's history. */
 export const drawCrash = (u = Math.random()) => Math.max(1, Math.floor((0.96 / (1 - u)) * 100) / 100);
+
+/** Champ « cote cible » : on peut tout effacer et retaper sa cote ; la valeur n'est validée (min 1,01) qu'en quittant le champ. */
+function AutoOddInput({ label, value, onCommit }: { label: string; value: number; onCommit: (n: number) => void }) {
+  const [txt, setTxt] = useState<string | null>(null);
+  const parse = (t: string) => { const n = Number(t.replace(",", ".").trim()); return Number.isFinite(n) && n > 0 ? n : NaN; };
+  const commit = () => {
+    if (txt === null) return;
+    const n = parse(txt);
+    if (Number.isFinite(n)) onCommit(Math.min(1000, Math.max(1.01, Math.round(n * 100) / 100)));
+    setTxt(null);
+  };
+  return (
+    <input
+      aria-label={label} inputMode="decimal" value={txt ?? String(value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => {
+        const t = e.target.value.replace(/[^0-9.,]/g, "");
+        setTxt(t);
+        const n = parse(t);
+        if (Number.isFinite(n) && n >= 1.01) onCommit(Math.min(1000, Math.round(n * 100) / 100));
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      className="num w-full min-w-0 bg-transparent outline-hidden"
+    />
+  );
+}
 
 type Slot = { stake: number; auto: number; useAuto: boolean; queued: boolean; live?: { stake: number; out?: number | undefined } | undefined };
 const newSlot = (stake: number): Slot => ({ stake, auto: 2, useAuto: false, queued: false });
@@ -207,7 +235,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
               <StakeInput compact stake={s.stake} setStake={(n) => upd(i, { stake: n })} disabled={!!s.live || s.queued} />
               <label className="flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px]">
                 <input type="checkbox" checked={s.useAuto} onChange={(e) => upd(i, { useAuto: e.target.checked })} className="accent-[var(--color-primary)]" />Retrait auto x
-                <input aria-label={`Cote cible mise ${i + 1}`} inputMode="decimal" value={s.auto} onChange={(e) => upd(i, { auto: Math.max(1.01, Number(e.target.value) || 1.01) })} className="num w-full min-w-0 bg-transparent outline-hidden" />
+                <AutoOddInput label={`Cote cible mise ${i + 1}`} value={s.auto} onCommit={(n) => upd(i, { auto: n })} />
               </label>
               {s.live && !s.live.out && phase === "fly" ? (
                 <ActionButton compact tone="amber" onClick={() => cashout(i)}>Encaisser {fmtF(grossWin(s.live.stake, mult))}</ActionButton>
@@ -244,7 +272,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
           <div className="mt-2 grid grid-cols-2 gap-2">
             {([["Parties", "rounds"], ["Budget max", "budget"], ["Limite de pertes", "lossLimit"], ["Arrêt si gain ≥", "stopOnWin"]] as const).map(([l, k]) => (
               <label key={k} className="rounded-md border p-2"><div className="text-muted-foreground">{l}</div>
-                <input disabled={auto.on} inputMode="numeric" value={auto[k]} onChange={(e) => setAuto((a) => ({ ...a, [k]: Number(e.target.value.replace(/\D/g, "")) || 0 }))} className="num w-full bg-transparent text-sm outline-hidden" /></label>
+                <NumberField disabled={auto.on} value={auto[k]} onValue={(n) => setAuto((a) => ({ ...a, [k]: n }))} className="num w-full bg-transparent text-sm outline-hidden" /></label>
             ))}
           </div>
         )}

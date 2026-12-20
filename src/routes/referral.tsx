@@ -11,10 +11,10 @@ import { SectionHead } from "@/components/fg/SectionHead";
 
 export const Route = createFileRoute("/referral")({
   head: () => ({ meta: [
-    { title: "Parrainage — Free Gain" },
-    { name: "description", content: "Invitez vos amis et gagnez 1 000 F par filleul vérifié." },
-    { property: "og:title", content: "Parrainage Free Gain" },
-    { property: "og:description", content: "1 000 F par ami vérifié." },
+    { title: "Parrainage — Christmas Free Gain" },
+    { name: "description", content: "Invitez vos amis et gagnez 1 000 F par filleul Invités." },
+    { property: "og:title", content: "Parrainage Christmas Free Gain" },
+    { property: "og:description", content: "1 000 F par ami Invité." },
   ] }),
   component: Referral,
 });
@@ -64,7 +64,7 @@ function Referral() {
   const code = q.data?.code ?? "";
   const friends = q.data?.friends ?? [];
   const link = code ? referralLink(code) : "";
-  const text = encodeURIComponent(`Rejoins-moi sur Free Gain avec mon code ${code} : ${link}`);
+  const text = encodeURIComponent(`Rejoins-moi sur Christmas Free Gain avec mon code ${code} : ${link}`);
   const shares = [
     { name: "WhatsApp", href: `https://wa.me/?text=${text}`, img: icon("whatsapp", "25D366") },
     { name: "Telegram", href: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`, img: icon("telegram", "26A5E4") },
@@ -97,7 +97,7 @@ function Referral() {
         <div className="num mt-5 text-[clamp(42px,10vw,76px)] font-extrabold leading-none tracking-[-0.06em]">
           {fmtF(REFERRAL_REWARD)}
         </div>
-        <p className="mt-2 font-display text-lg font-bold">par ami vérifié.</p>
+        <p className="mt-2 font-display text-lg font-bold">par ami Invité.</p>
         <p className="mt-4 max-w-lg border-t-2 border-edge pt-4 text-sm leading-relaxed">
           Votre ami s'inscrit avec votre code, vérifie son identité et fait un premier dépôt.
         </p>

@@ -5,7 +5,7 @@ import { APP_BUILD } from "./update";
  * Empêche l'ancienne version du site de rester affichée.
  * Le serveur publie /version.json (jamais mis en cache). Si la version du serveur est différente de celle
  * du code chargé, on vide les caches, on met à jour le service worker et on recharge une fois.
- * Si l'ancienne version revient quand même, on affiche le bandeau « Mettre à jour » (UpdateNotifier).
+ * Dès que la version diffère, on affiche la page de mise à jour obligatoire (UpdateNotifier), jamais de rechargement silencieux.
  */
 if (typeof window !== "undefined") {
   // Chaque appel vers notre serveur indique le numéro de build ; un 426 déclenche l'écran de mise à jour obligatoire.
@@ -25,6 +25,14 @@ if (typeof window !== "undefined") {
   // Une nouvelle mise à jour (autre version, ou nouveau minimum) a une autre valeur et s'affiche normalement.
   const DONE = "fg-update-done";
   const isDone = (t: string) => { try { return (JSON.parse(localStorage.getItem(DONE) ?? "[]") as string[]).includes(t); } catch { return false; } };
+  const addDone = (t: string) => { try { const prev = JSON.parse(localStorage.getItem(DONE) ?? "[]") as string[]; localStorage.setItem(DONE, JSON.stringify([...new Set([...prev, t])].slice(-20))); } catch { /* stockage indisponible */ } };
+  // Appareil déjà utilisé avant cette ouverture ? Lu AVANT que l'écran « Bon retour » ne marque l'activité.
+  // Les pages viennent toujours du réseau : un joueur qui rouvre l'application après une livraison charge DIRECTEMENT la nouvelle
+  // version, donc la version du serveur est égale à celle du code et l'ancien contrôle ne proposait jamais la mise à jour.
+  // Désormais, chaque appareil déjà utilisé voit la page de mise à jour une fois par version ; un nouvel appareil est considéré à jour.
+  let returning = false;
+  try { returning = localStorage.getItem("fg-last-active-time") !== null; } catch { /* rien */ }
+  if (!returning) addDone(`v:${APP_VERSION}`);
   let running = false;
   // Avant tout rechargement : on laisse finir un éventuel renouvellement de la connexion (sinon le jeton
   // renouvelé pouvait être perdu au rechargement et le joueur se retrouvait déconnecté). 3 s maximum.
@@ -45,21 +53,18 @@ if (typeof window !== "undefined") {
     if (running) return;
     running = true;
     try {
-      const r = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
-      if (!r.ok) return;
-      const { version } = (await r.json()) as { version?: string };
-      if (!version || version === APP_VERSION) { sessionStorage.removeItem(KEY); return; }
+      let version: string = APP_VERSION;
+      try {
+        const r = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (r.ok) { try { const j = (await r.json()) as { version?: string }; if (j?.version) version = j.version; } catch { /* réponse illisible : on se base sur le code chargé */ } }
+      } catch { return; /* hors ligne : on réessaiera */ }
+      if (version === APP_VERSION) sessionStorage.removeItem(KEY);
       if (isDone(`v:${version}`)) return;
-      if (sessionStorage.getItem(KEY) === version) {
-        window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } }));
-        return;
-      }
-      // Pas de rechargement automatique pendant une partie (la mise en jeu serait perdue) : on affiche seulement le bandeau.
-      if (window.location.pathname.startsWith("/casino/")) { window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } })); return; }
-      sessionStorage.setItem(KEY, version);
-      await settleAuth();
-      await wipe();
-      window.location.reload();
+      // Même version que le serveur : la page n'est proposée qu'aux appareils déjà utilisés qui ne l'ont jamais faite.
+      if (version === APP_VERSION && !returning) return;
+      // Nouvelle version sur le serveur : on affiche TOUJOURS la page de mise à jour (obligatoire, avec décompte),
+      // plus de rechargement silencieux. C'est elle qui sauvegarde la connexion, vide les anciens fichiers et recharge.
+      window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } }));
     } catch { /* hors ligne : on réessaiera */ } finally { running = false; }
   };
   // À l'ouverture : si le build est sous le minimum du serveur, on propose la mise à jour (le joueur peut passer).
@@ -71,8 +76,9 @@ if (typeof window !== "undefined") {
       if (Number(min) > APP_BUILD && !isDone(`m:${min}`)) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: false, target: `m:${min}` } }));
     } catch { /* hors ligne */ }
   };
-  window.addEventListener("load", () => { void check(); void checkMin(); }, { once: true });
-  setInterval(() => void check(), 60_000);
+  const first = () => { void check(); void checkMin(); };
+  if (document.readyState === "complete") window.setTimeout(first, 1500); else window.addEventListener("load", first, { once: true });
+  setInterval(() => void check(), 20_000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void check(); });
 }
 export {};

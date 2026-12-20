@@ -3,5 +3,5 @@
  * APP_VERSION / APP_BUILD ici, public/version.json et la constante VERSION de public/sw.js.
  * Le test src/test/version-sync.test.ts échoue si l'un des trois est oublié.
  */
-export const APP_BUILD = 60;
-export const APP_VERSION = "v60-2026-12-16";
+export const APP_BUILD = 81;
+export const APP_VERSION = "v81-2026-12-20";

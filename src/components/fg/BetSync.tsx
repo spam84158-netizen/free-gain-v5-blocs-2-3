@@ -31,7 +31,7 @@ export function BetSync() {
         const body = c.kind === "battery" ? "Votre batterie est à 100 % avec vos tours offerts." : `${fmtF(c.amount)} ajoutés à votre solde.`;
         sfx(c.kind === "battery" || c.kind === "welcome" ? "bonus" : "cash");
         toast.success(title, { description: body });
-        void notify(`Free Gain — ${title}`, body, { tag: `credit-${c.id}`, url: c.kind === "battery" ? "/wallet" : "/wallet" });
+        void notify(`Christmas Free Gain — ${title}`, body, { tag: `credit-${c.id}`, url: c.kind === "battery" ? "/wallet" : "/wallet" });
       }
     };
     window.addEventListener("fg:credits", on);
@@ -63,7 +63,7 @@ export function BetSync() {
         sfx(r.status === "won" ? "win" : "notify");
         const title = r.status === "won" ? "Coupon payé !" : "Mise remboursée";
         toast.success(title, { description: `Coupon ${r.id} réglé : +${fmtF(r.payout)}` });
-        void notify(`Free Gain — ${title}`, `Coupon ${r.id} : +${fmtF(r.payout)}`, { tag: `bet-${r.id}`, url: "/bets" });
+        void notify(`Christmas Free Gain — ${title}`, `Coupon ${r.id} : +${fmtF(r.payout)}`, { tag: `bet-${r.id}`, url: "/bets" });
       }
 
       // 2. Dépôts : seul le refus est annoncé ici (la validation arrive avec le crédit, ci-dessus)
@@ -72,7 +72,7 @@ export function BetSync() {
         const k = `d:${d.id}`;
         if (!first && seen[k] && seen[k] !== d.status && d.status === "rejected") {
           toast.error("Dépôt refusé", { description: `Votre dépôt de ${fmtF(d.amount ?? 0)} n'a pas pu être validé.` });
-          void notify("Free Gain — Dépôt refusé", `Votre dépôt de ${fmtF(d.amount ?? 0)} n'a pas pu être validé.`, { tag: k, url: "/wallet" });
+          void notify("Christmas Free Gain — Dépôt refusé", `Votre dépôt de ${fmtF(d.amount ?? 0)} n'a pas pu être validé.`, { tag: k, url: "/wallet" });
         }
         next[k] = d.status;
       }
@@ -84,9 +84,9 @@ export function BetSync() {
         const was = seen[k];
         if (!first && was && was !== w.status) {
           const what = w.source === "investment" ? "retrait d'investissement" : "retrait";
-          if (w.status === "paid") { sfx("cashout"); toast.success("Retrait payé !", { description: `${fmtF(w.amount ?? 0)} envoyés sur votre compte.` }); void notify("Free Gain — Retrait payé !", `Votre ${what} de ${fmtF(w.amount ?? 0)} a été envoyé.`, { tag: k, url: "/wallet" }); }
-          else if (w.status === "approved") { toast.success("Retrait approuvé", { description: "Le paiement va être envoyé." }); void notify("Free Gain — Retrait approuvé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est approuvé.`, { tag: k, url: "/wallet" }); }
-          else if (w.status === "rejected") { toast.error("Retrait refusé", { description: "Le montant est remboursé." }); void notify("Free Gain — Retrait refusé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est refusé et remboursé.`, { tag: k, url: "/wallet" }); }
+          if (w.status === "paid") { sfx("cashout"); toast.success("Retrait payé !", { description: `${fmtF(w.amount ?? 0)} envoyés sur votre compte.` }); void notify("Christmas Free Gain — Retrait payé !", `Votre ${what} de ${fmtF(w.amount ?? 0)} a été envoyé.`, { tag: k, url: "/wallet" }); }
+          else if (w.status === "approved") { toast.success("Retrait approuvé", { description: "Le paiement va être envoyé." }); void notify("Christmas Free Gain — Retrait approuvé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est approuvé.`, { tag: k, url: "/wallet" }); }
+          else if (w.status === "rejected") { toast.error("Retrait refusé", { description: "Le montant est remboursé." }); void notify("Christmas Free Gain — Retrait refusé", `Votre ${what} de ${fmtF(w.amount ?? 0)} est refusé et remboursé.`, { tag: k, url: "/wallet" }); }
         }
         next[k] = w.status;
       }

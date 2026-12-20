@@ -11,7 +11,7 @@ import { POLL_MS, TICKET_COLS, type SupportMsg, type Ticket } from "@/lib/suppor
 
 export const Route = createFileRoute("/agent")({
   validateSearch: (s: Record<string, unknown>): { t?: string } => (typeof s["t"] === "string" && s["t"].length < 60 ? { t: s["t"] } : {}),
-  head: () => ({ meta: [{ title: "Espace agent — Free Gain" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Espace agent — Christmas Free Gain" }, { name: "robots", content: "noindex" }] }),
   component: AgentPage,
 });
 

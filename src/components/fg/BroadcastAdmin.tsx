@@ -19,7 +19,11 @@ type Broadcast = {
 };
 
 /** Photo + message de la notification « Mise à jour disponible » montrée aux joueurs (SQL 019). */
-function UpdateNoticeAdmin() {
+const UPDATE_BC_KEY = "fg-update-broadcast-id";
+const UPDATE_DEFAULT_TITLE = "Mise à jour disponible";
+const UPDATE_DEFAULT_BODY = "Une nouvelle version de Christmas Free Gain est prête. Mettez à jour pour garder toutes les fonctions. Votre compte reste connecté et votre solde ne change pas.";
+
+function UpdateNoticeAdmin({ onPublished }: { onPublished?: () => void }) {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [image, setImage] = useState<string | null>(null);
@@ -51,6 +55,24 @@ function UpdateNoticeAdmin() {
       if (error) throw error;
       setImage(url); setFile(null);
       toast.success("Notification de mise à jour enregistrée.");
+      // Le même texte part aussi dans les annonces (cloche + liste « Publications récentes »). L'annonce précédente de mise à jour est remplacée.
+      if (title.trim() || message.trim()) {
+        try {
+          const { data: au, error: authErr } = await supabase.auth.getUser();
+          if (authErr || !au.user) throw new Error("Session administrateur introuvable.");
+          try { const prev = localStorage.getItem(UPDATE_BC_KEY); if (prev) await db.from("broadcasts").delete().eq("id", prev); } catch { /* rien */ }
+          const { data: row, error: bErr } = await db.from("broadcasts").insert({
+            created_by: au.user.id, kind: "announcement", title: title.trim() || UPDATE_DEFAULT_TITLE, body: message.trim() || UPDATE_DEFAULT_BODY,
+            image_url: url, link_url: null, link_label: null,
+          }).select("id").single();
+          if (bErr) throw bErr;
+          try { if (row?.id) localStorage.setItem(UPDATE_BC_KEY, String(row.id)); } catch { /* rien */ }
+          toast.success("Texte aussi publié dans les annonces.");
+          onPublished?.();
+        } catch (e) {
+          toast.error("Texte enregistré, mais pas publié dans les annonces", { description: e instanceof Error ? e.message : String(e) });
+        }
+      }
     } catch (e) {
       toast.error("Enregistrement impossible", { description: e instanceof Error ? e.message : String(e) });
     } finally { setBusy(false); }
@@ -59,7 +81,7 @@ function UpdateNoticeAdmin() {
   return (
     <div className="ink-card space-y-3 p-4">
       <div className="flex items-center gap-2 text-sm font-bold"><RefreshCw className="size-4" />Notification de mise à jour</div>
-      <p className="text-xs text-muted-foreground">Affichée aux joueurs à l'ouverture de l'application quand une nouvelle version existe, avec le bouton « Faire la mise à jour ». Vide = texte par défaut.</p>
+      <p className="text-xs text-muted-foreground">Affichée aux joueurs à l'ouverture de l'application quand une nouvelle version existe, avec le bouton « Faire la mise à jour ». Le texte est aussi publié dans les annonces. Vide = texte par défaut.</p>
       <input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="Titre (ex. Nouvelle version disponible)" className="h-11 w-full rounded-lg border bg-card px-3 text-sm" />
       <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={600} rows={3} placeholder="Message pour les joueurs" className="w-full rounded-lg border bg-card p-3 text-sm" />
       {(file || image) && <img src={file ? URL.createObjectURL(file) : image!} alt="" className="max-h-40 w-full rounded-lg object-cover" />}
@@ -292,7 +314,7 @@ export function BroadcastAdmin() {
         </button>
       </div>
 
-      <UpdateNoticeAdmin />
+      <UpdateNoticeAdmin onPublished={() => void load()} />
 
       <div className="eyebrow px-1">Publications récentes</div>
 

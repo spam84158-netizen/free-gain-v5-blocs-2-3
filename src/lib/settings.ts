@@ -6,7 +6,8 @@ import { DEFAULT_ODDS_CONFIG, normalizeConfig, type OddsConfig } from "./odds-en
 export type Settings = {
   games: Record<string, { enabled?: boolean; bonus?: boolean; difficulty?: "easy" | "normal" | "hard"; rtp?: number }>;
   limits: { min_deposit: number; min_withdraw: number; wager_multiplier: number; extra_verification_above: number; invest_max: number; invest_withdraw_min: number };
-  comments: { enabled: boolean };
+  /** show_fiction_labels : afficher (coché) ou non (décoché, par défaut) la petite mention « fictif » sur les commentaires et le flux du jeu d'avion ; les commentaires et joueurs fictifs, eux, restent toujours. */
+  comments: { enabled: boolean; show_fiction_labels: boolean };
   telegram: { enabled: boolean; name: string; url: string; description: string };
   notifications: { deposits: boolean; withdrawals: boolean; investments: boolean };
   animations: { win: boolean; loss: boolean };
@@ -16,7 +17,7 @@ export type Settings = {
   match_odds: Record<string, [number, number, number]>;
   /** Cotes 1X2 appliquées aux matchs sans aucune cote (désactivé tant que non renseigné). */
   default_odds: { enabled: boolean; odds: [number, number, number] };
-  /** Générateur de cotes Free Gain (football) : réglages centralisés, appliqués par le serveur à tous les matchs. */
+  /** Générateur de cotes Christmas Free Gain (football) : réglages centralisés, appliqués par le serveur à tous les matchs. */
   odds_engine: OddsConfig;
 };
 export type NetworkId = "wave" | "orange" | "mtn" | "moov" | "celpaid";
@@ -26,8 +27,8 @@ export const NETWORKS: { id: NetworkId; name: string }[] = [
 export const DEFAULT_SETTINGS: Settings = {
   games: { penalty: { enabled: true, difficulty: "normal" } },
   limits: { min_deposit: MIN_DEPOSIT, min_withdraw: MIN_WITHDRAW, wager_multiplier: 2, extra_verification_above: 10000, invest_max: 500000, invest_withdraw_min: 5000 },
-  comments: { enabled: true },
-  telegram: { enabled: true, name: "Free Gain 2", url: "https://t.me/FreeGain1", description: "Retrouvez nos actualités et prédictions." },
+  comments: { enabled: true, show_fiction_labels: false },
+  telegram: { enabled: true, name: "Christmas Free Gain 2", url: "https://t.me/FreeGain1", description: "Retrouvez nos actualités et prédictions." },
   notifications: { deposits: true, withdrawals: true, investments: true },
   animations: { win: true, loss: true },
   accounts: { wave: { enabled: true, number: "0565313998", name: "" }, orange: { enabled: false, number: "", name: "" }, mtn: { enabled: true, number: "0565313998", name: "" }, moov: { enabled: false, number: "", name: "" }, celpaid: { enabled: false, number: "", name: "" } },

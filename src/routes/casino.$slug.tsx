@@ -5,7 +5,6 @@ import { stopAllSfx } from "@/lib/sfx";
 import { ArrowLeft, Info, Volume2, VolumeX } from "lucide-react";
 import { gameBySlug } from "@/lib/games";
 import { useStore } from "@/lib/store";
-import { fmtF } from "@/lib/format";
 import { Crash } from "@/components/games/Crash";
 import { Mines } from "@/components/games/Mines";
 import { Plinko } from "@/components/games/Plinko";
@@ -43,10 +42,10 @@ const SCENES: Record<string, string> = {
 export const Route = createFileRoute("/casino/$slug")({
   loader: ({ params }) => { const g = gameBySlug(params.slug); if (!g) throw notFound(); return { name: g.name, tagline: g.tagline }; },
   head: ({ loaderData }) => ({ meta: [
-    { title: loaderData ? `${loaderData.name} — Casino Free Gain` : "Jeu — Free Gain" },
-    { name: "description", content: loaderData?.tagline ?? "Jeu du casino Free Gain" },
-    { property: "og:title", content: loaderData ? `${loaderData.name} — Free Gain` : "Jeu — Free Gain" },
-    { property: "og:description", content: loaderData?.tagline ?? "Casino Free Gain" },
+    { title: loaderData ? `${loaderData.name} — Casino Christmas Free Gain` : "Jeu — Christmas Free Gain" },
+    { name: "description", content: loaderData?.tagline ?? "Jeu du casino Christmas Free Gain" },
+    { property: "og:title", content: loaderData ? `${loaderData.name} — Christmas Free Gain` : "Jeu — Christmas Free Gain" },
+    { property: "og:description", content: loaderData?.tagline ?? "Casino Christmas Free Gain" },
   ] }),
   component: GamePage,
 });
@@ -54,7 +53,7 @@ export const Route = createFileRoute("/casino/$slug")({
 function GamePage() {
   const { slug } = Route.useParams();
   const g = gameBySlug(slug)!;
-  const { balance, gameNet, claimCashback } = useStore();
+  const { gameNet, claimCashback } = useStore();
   const cb = cashbackAmount(gameNet[g.slug] ?? 0, g.cashback);
   const { on: sound, toggle: toggleSound } = useSoundSetting();
   const { games: gameCfg } = useSettings();
@@ -99,7 +98,7 @@ function GamePage() {
         <div className="flex items-center gap-3">
           <img src={g.img} alt="" className="size-14 shrink-0 rounded-2xl border-2 border-cream object-cover sm:size-20" />
           <div className="min-w-0">
-            <div className="text-[10px] font-bold uppercase tracking-widest opacity-70">Free Gain · Casino Originals</div>
+            <div className="text-[10px] font-bold uppercase tracking-widest opacity-70">Christmas Free Gain · Casino Originals</div>
             <h1 className="mt-1 break-words font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{g.name}</h1>
           </div>
         </div>
@@ -108,7 +107,6 @@ function GamePage() {
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           <span className="num rounded-full border-2 border-cream px-2.5 py-1 text-[11px] font-bold">RTP {g.rtp}%</span>
-          <span className="num rounded-full border-2 border-cream px-2.5 py-1 text-[11px]">Solde · {fmtF(balance)}</span>
         </div>
       </header>
 

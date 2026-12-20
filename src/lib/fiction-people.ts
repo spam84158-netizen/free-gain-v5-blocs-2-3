@@ -2,7 +2,7 @@
  * Membres de la Communauté : mêmes personnes à chaque ouverture (ordre et noms stables).
  * On ne voit QUE le nom et la photo de profil (jamais d'e-mail). Les photos sont des portraits dessinés (SVG intégré, aucun fichier à charger).
  */
-export const FICTION_MEMBER_COUNT = 809070;
+export const FICTION_MEMBER_COUNT = 80970;
 
 // ───────── PRÉNOMS ─────────
 const FIRST_BF = ["Wendyam", "Wendkouni", "Pawendé", "Rasmané", "Rasmata", "Issouf", "Adama", "Idrissa", "Boukary", "Salif", "Seydou", "Souleymane", "Harouna", "Alassane", "Abdoul", "Abdoulaye", "Lassina", "Hamidou", "Inoussa", "Gaston", "Désiré", "Fidèle", "Aristide", "Blaise", "Dieudonné", "Evariste", "Honoré", "Innocent", "Romuald", "Moumouni", "Mahamadi", "Mahamoudou", "Nouhoun", "Tiémoko", "Soumaïla", "Yacouba", "Zakaria", "Bakary", "Brahima", "Daouda", "Drissa", "Fousseni", "Salimata", "Fatimata", "Zénabou", "Nafissatou", "Habibou", "Pélagie", "Edwige", "Honorine", "Ramatou", "Safiatou", "Alima", "Rokia", "Awa", "Mariam", "Aminata", "Aïcha", "Zeinab", "Habib", "Cheick", "Ousmane", "Moussa", "Ibrahim", "Kader", "Karim", "Oumar", "Amadou", "Abdou", "Sékou", "Tidiane", "Lamoussa", "Bénéwendé", "Pascal", "Hyacinthe", "Valérie", "Flore", "Estelle", "Delphine", "Solange", "Brigitte", "Odette", "Colette", "Georgette", "Léontine", "Marceline", "Rosalie", "Adèle", "Clémentine", "Euphrasie", "Pulchérie", "Wendlassida", "Tégawendé", "Kiswendsida", "Nongma", "Napoko", "Sidwaya", "Poko", "Bibata", "Hadizatou", "Kadidia", "Korotimi", "Mamounata", "Minata", "Ouréiba", "Raïssa", "Saïdou", "Tasséré", "Yembi", "Zéphirin", "Augustin", "Basile", "Casimir", "Damien", "Elie", "Firmin", "Grégoire", "Isidore", "Lazare", "Modeste", "Nestor", "Prosper", "Térence", "Wilfried"];

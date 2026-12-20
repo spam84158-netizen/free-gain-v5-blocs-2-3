@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/sports")({
   head: () => ({ meta: [
-    { title: "Paris sportifs — Free Gain" },
+    { title: "Paris sportifs — Christmas Free Gain" },
     { name: "description", content: "Rencontres de football réelles, scores et recherche par équipe." },
-    { property: "og:title", content: "Paris sportifs — Free Gain" },
+    { property: "og:title", content: "Paris sportifs — Christmas Free Gain" },
     { property: "og:description", content: "Rencontres de football réelles et recherche de matchs." },
   ] }),
   component: Sports,
@@ -85,7 +85,7 @@ function Sports() {
           );
         })}
       </div>
-      {!list.length && <div className="fg-empty"><strong>{query ? "Aucun résultat" : "Rien ici pour l'instant"}</strong>{query ? `Aucun match pour « ${query} ».` : real ? "Aucun match dans cet onglet." : "Les vrais matchs s'afficheront dès que la source répondra — aucune rencontre fictive n'est affichée."}</div>}
+      {!list.length && <div className="fg-empty"><strong>{query ? "Aucun résultat" : "Rien ici pour l'instant"}</strong>{query ? `Aucun match pour « ${query} ».` : real ? "Aucun match dans cet onglet." : "Les vrais matchs s'afficheront dès que la source répondra."}</div>}
 
       {slip.length > 0 && (
         <button type="button" onClick={() => window.dispatchEvent(new Event("fg:open-slip"))}

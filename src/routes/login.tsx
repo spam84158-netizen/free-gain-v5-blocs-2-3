@@ -9,14 +9,15 @@ import { lovable } from "@/lib/supabase/lovable-oauth";
 import { useAuth } from "@/lib/auth";
 import { clearSessionBackup } from "@/lib/session-backup";
 import { isNewAccount } from "@/lib/welcome";
+import { BonusPromoSheet } from "@/components/fg/BonusPromo";
 import { hasFrenchVoice, setVoiceWanted, speak, stopSpeaking, voiceAvailable, voiceWanted } from "@/lib/voice-guide";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [
-    { title: "Connexion — Free Gain" },
-    { name: "description", content: "Connectez-vous à Free Gain avec votre numéro de téléphone." },
-    { property: "og:title", content: "Connexion — Free Gain" },
-    { property: "og:description", content: "Pariez, jouez et gagnez avec Free Gain." },
+    { title: "Connexion — Christmas Free Gain" },
+    { name: "description", content: "Connectez-vous à Christmas Free Gain avec votre numéro de téléphone." },
+    { property: "og:title", content: "Connexion — Christmas Free Gain" },
+    { property: "og:description", content: "Pariez, jouez et gagnez avec Christmas Free Gain." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -37,10 +38,10 @@ const LABELS = ["Numéro", "Code", "Compte"];
 
 // Ce que le guide dit (à voix haute et dans la bulle) à chaque étape.
 const SAY: Record<Step, string> = {
-  phone: "Bienvenue sur Free Gain. Entrez votre numéro de téléphone à dix chiffres, puis touchez Continuer.",
+  phone: "Bienvenue sur Christmas Free Gain. Entrez votre numéro de téléphone à dix chiffres, puis touchez Continuer.",
   code: "Je vérifie votre numéro. Ne faites rien : le code de confirmation se remplit tout seul.",
   auth: "Dernière étape. Touchez Google ou GitHub pour choisir le compte qui gardera votre solde.",
-  done: "Parfait, vous êtes connecté. Bienvenue sur Free Gain !",
+  done: "Parfait, vous êtes connecté. Bienvenue sur Christmas Free Gain !",
 };
 
 // Pièces qui tombent en arrière-plan (valeurs fixes : même rendu serveur et navigateur).
@@ -97,6 +98,9 @@ function Login() {
   const { session } = useAuth();
   const [busy, setBusy] = useState<"google" | "github" | null>(null);
   const [gateStep, setGateStep] = useState<Step>("phone");
+  // Page « 200 % de bonus » : montrée une fois par session, aux visiteurs pas encore connectés.
+  const [promo, setPromo] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem("fg-promo200") !== "1"; } catch { return false; } });
+  const closePromo = () => { try { sessionStorage.setItem("fg-promo200", "1"); } catch { /* ignore */ } setPromo(false); };
   const [phoneNumber, setPhoneNumber] = useState(() => safeGet("fg-last-phone"));
   const [autoCode, setAutoCode] = useState("");
   const [bad, setBad] = useState(false);
@@ -203,7 +207,7 @@ function Login() {
   };
 
   const go = async (provider: "google" | "github") => {
-    if (!supabaseConfigured) { toast("Aperçu de démonstration : la connexion n'est pas branchée ici."); say("Aperçu de démonstration : la connexion n'est pas branchée ici."); return; }
+    if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); say("Aperçu : la connexion n'est pas branchée ici."); return; }
     setBusy(provider);
     say(provider === "google" ? "Ouverture de Google. Choisissez votre compte." : "Ouverture de GitHub. Autorisez l'accès.");
     const useNative = import.meta.env["VITE_USE_NATIVE_OAUTH"] === "true";
@@ -215,7 +219,7 @@ function Login() {
         );
         if (r.error) throw r.error;
         if (r.redirected) return;
-        toast.success("Bienvenue sur Free Gain");
+        toast.success("Bienvenue sur Christmas Free Gain");
         return;
       } catch { /* on tente la connexion native */ }
     }
@@ -237,6 +241,7 @@ function Login() {
   // Page sobre : ni barre d'en-tête, ni accès administrateur (réservé à /admin).
   return (
     <div className="fg-lg">
+      {promo && !session && <BonusPromoSheet onContinue={closePromo} />}
       <div className="fg-lg-bg" aria-hidden="true">
         <span className="fg-lg-orb a" /><span className="fg-lg-orb b" /><span className="fg-lg-orb c" />
         <span className="fg-lg-grid" />
@@ -245,7 +250,7 @@ function Login() {
 
       <div className="fg-lg-brand">
         <span className="logo"><Logo size={30} /></span>
-        <span className="fg-wordmark">FREE<span>GAIN</span></span>
+        <span className="fg-wordmark"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></span>
       </div>
       <p className="fg-lg-tagline" aria-hidden="true"><TypeLoop phrases={TAGLINES} /></p>
 
@@ -281,7 +286,7 @@ function Login() {
           </div>
         )}
 
-        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu de démonstration : la connexion n'est pas branchée ici.</p>}
+        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu : la connexion n'est pas branchée ici.</p>}
 
         {gateStep === "phone" && (
           <form key="phone" onSubmit={continueFromPhone} className="fg-lg-step space-y-4">

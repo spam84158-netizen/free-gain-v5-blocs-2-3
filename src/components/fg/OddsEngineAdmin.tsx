@@ -56,8 +56,8 @@ export function OddsEngineAdmin() {
   return (
     <section className="ink-card space-y-4 p-4">
       <div>
-        <h2 className="font-display text-lg font-extrabold">Générateur de cotes Free Gain</h2>
-        <p className="mt-1 text-xs text-muted-foreground">Free Gain calcule ses propres cotes pour tous les matchs de football et tous les marchés. Les cotes du fournisseur ne sont plus affichées ; elles servent seulement à estimer la force des équipes.</p>
+        <h2 className="font-display text-lg font-extrabold">Générateur de cotes Christmas Free Gain</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Christmas Free Gain calcule ses propres cotes pour tous les matchs de football et tous les marchés. Les cotes du fournisseur ne sont plus affichées ; elles servent seulement à estimer la force des équipes.</p>
       </div>
       <label className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-background px-3 text-sm font-bold">
         <span>Génération personnalisée {saved.enabled ? "(active)" : "(désactivée)"}</span>

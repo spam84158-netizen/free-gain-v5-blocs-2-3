@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Activity, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone, Headset } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Activity, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone, Headset, Tv, Camera } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
@@ -17,16 +17,19 @@ import { PayLogo } from "@/components/fg/PayLogo";
 import { OddsEngineAdmin } from "@/components/fg/OddsEngineAdmin";
 import { IntegrationsAdmin } from "@/components/fg/IntegrationsAdmin";
 import { AgentsAdmin } from "@/components/fg/AgentsAdmin";
+import { TvAdmin } from "@/components/fg/TvAdmin";
+import { BroadcastAdmin } from "@/components/fg/BroadcastAdmin";
+import { AccountCaptureHost, openAccountCapture } from "@/components/fg/AccountCapture";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Administration — Free Gain" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Administration — Christmas Free Gain" }, { name: "robots", content: "noindex" }] }),
   component: Admin,
 });
 
 const tabs = [
-  ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
+  ["dash", "Dashboard", LayoutDashboard], ["ann", "Annonces", Bell], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
   ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["odds", "Cotes", Tag], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
-  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["team", "Équipe", Headset], ["sec", "Sécurité", ShieldCheck], ["diag", "Diagnostic", Activity],
+  ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["team", "Équipe", Headset], ["tv", "TV", Tv], ["sec", "Sécurité", ShieldCheck], ["diag", "Diagnostic", Activity],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 type P = { id: string; display_name: string | null; email: string | null; status: string; created_at: string };
@@ -34,10 +37,20 @@ type P = { id: string; display_name: string | null; email: string | null; status
 function useProfiles() {
   return useQuery({ queryKey: ["admin", "profiles"], queryFn: async () => {
     const { data, error } = await db.from("profiles").select("id, display_name, email, status, created_at").order("created_at", { ascending: false });
-    if (error) throw error; return (data ?? []) as P[];
+    if (error) throw error;
+    const list = (data ?? []) as P[];
+    // Les comptes dont l'e-mail manque dans « profiles » sont complétés depuis le service d'authentification (script SQL 017).
+    if (list.some((x) => !x.email)) {
+      const r = await db.rpc("admin_user_emails");
+      if (!r.error && Array.isArray(r.data)) {
+        const m = new Map((r.data as { id: string; email: string | null }[]).map((x) => [x.id, x.email]));
+        for (const x of list) if (!x.email) x.email = m.get(x.id) ?? null;
+      }
+    }
+    return list;
   } });
 }
-// La clé contient les colonnes et la limite : sans cela, le Dashboard (colonnes partielles) et l'onglet détaillé
+// La clé contient les colonnes et la limite: sans cela, le Dashboard (colonnes partielles) et l'onglet détaillé
 // partageaient le même cache et l'onglet plantait sur des champs manquants.
 const useTable = <T,>(table: string, cols = "*", limit = 200) => useQuery({ queryKey: ["admin", table, cols, limit], queryFn: async () => {
   const { data, error } = await db.from(table).select(cols).order("created_at", { ascending: false }).limit(limit);
@@ -68,18 +81,21 @@ function Admin() {
         <span className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"><Crown className="size-5" /></span>
         <div className="min-w-0"><div className="eyebrow opacity-70">Administration privée</div><h1 className="mt-1 !text-3xl font-extrabold tracking-tight">Le poste de contrôle.</h1><div className="mt-2 truncate text-xs opacity-70">{session?.user.email}</div></div>
       </div>
+      <AccountCaptureHost adminId={session?.user.id} />
       <div className="fg-admin-layout">
       <nav aria-label="Sections administrateur" className="fg-admin-nav !gap-3 !border-0 !bg-transparent !p-0 !pb-2 !shadow-none">
         {tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("ink-card press flex shrink-0 flex-col items-center gap-2 !rounded-full px-4 py-3 text-xs font-bold", tab === k ? "!bg-fg-yellow text-ink" : "text-muted-foreground hover:text-foreground")}><I className="size-4" />{l}</button>)}
       </nav>
       <div className="fg-admin-content space-y-4"><div className="flex items-center justify-between gap-3 border-b-2 border-edge pb-4"><h2 className="font-display text-2xl font-extrabold tracking-tight">{tabs.find(([k]) => k === tab)?.[1]}</h2><span className="ink-chip bg-cream px-3 py-1 text-[10px] font-bold uppercase tracking-widest">Gestion</span></div><TabBoundary key={tab} name={tab}>
         {tab === "dash" && <Dashboard go={setTab} />}
+        {tab === "ann" && <BroadcastAdmin />}
         {tab === "users" && <UsersList />}
         {tab === "games" && <GamesSettings />}
         {tab === "rounds" && <Rounds />}
         {tab === "credit" && <CreditAdmin />}
         {tab === "bets" && <BetsAdmin />}
         {tab === "odds" && <OddsAdmin />}
+        {tab === "tv" && <TvAdmin />}
         {tab === "dep" && <Deposits />}
         {tab === "wd" && <Withdrawals />}
         {tab === "inv" && <Investments />}
@@ -98,17 +114,55 @@ function Admin() {
   );
 }
 
+/** Message lisible d'une erreur (Error, erreur Supabase ou texte). */
+const errMsg = (e: unknown): string => {
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object") { const o = e as { message?: unknown; details?: unknown; hint?: unknown }; return [o.message, o.details, o.hint].filter((x) => typeof x === "string" && x).join(" · "); }
+  return "";
+};
+// Une demande ne part qu'une fois : un second toucher pendant (ou juste après) le premier est ignoré. Jamais d'acceptation en double.
+const reviewInFlight = new Set<string>();
+const SKIPPED = "__skipped__";
 function useReview() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (v: { t: "deposit" | "withdrawal" | "kyc"; id: string; ok: boolean }) => {
-      const { error } = await supabase.rpc("admin_review", { _table: v.t, _id: v.id, _approve: v.ok }); if (error) throw error;
+      const k = `${v.t}:${v.id}`;
+      if (reviewInFlight.has(k)) return SKIPPED;
+      reviewInFlight.add(k);
+      const { data, error } = await supabase.rpc("admin_review", { _table: v.t, _id: v.id, _approve: v.ok });
+      if (error) { reviewInFlight.delete(k); throw error; }
+      setTimeout(() => reviewInFlight.delete(k), 5000);
+      return data;
     },
-    onSuccess: (_, v) => { toast.success(v.ok ? "Accepté" : "Refusé"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
-    onError: () => toast.error("Action impossible (déjà traitée ?)"),
+    onSuccess: (d, v) => {
+      if (d === SKIPPED) return;
+      toast.success(v.ok ? "Accepté" : "Refusé");
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      // Dépôt accepté : l'application crée la capture du compte du joueur et l'administrateur la reçoit à l'écran.
+      if (v.t === "deposit" && v.ok) openAccountCapture(v.id, "fresh");
+    },
+    onError: (e: unknown) => {
+      const msg = errMsg(e);
+      const lower = msg.toLowerCase();
+      // La liste affichée est peut-être périmée : on la recharge dans tous les cas.
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      if (lower.includes("already reviewed") || lower.includes("déjà traité") || lower.includes("deja traite")) {
+        toast.error("Action impossible : cette demande a déjà été traitée.");
+      } else if (lower.includes("forbidden") || lower.includes("not authorized") || lower.includes("permission")) {
+        toast.error("Action refusée : droits administrateur insuffisants.");
+      } else if (lower.includes("approved identity required")) {
+        toast.error("Action impossible : pièce d’identité validée requise pour ce retrait.");
+      } else {
+        toast.error(`Action impossible : ${msg || "erreur inconnue."}`);
+      }
+      console.error("[admin_review]", e);
+    },
   });
 }
-const nameOf = (ps: P[] | undefined, id: string) => { const p = ps?.find((x) => x.id === id); return p?.display_name ?? p?.email ?? id.slice(0, 8); };
+const profileOf = (ps: P[] | undefined, id: string) => ps?.find((x) => x.id === id);
+const nameOf = (ps: P[] | undefined, id: string) => { const p = profileOf(ps, id); return p?.display_name ?? p?.email ?? id.slice(0, 8); };
+const emailOf = (ps: P[] | undefined, id: string) => profileOf(ps, id)?.email ?? null;
 const LABELS: Record<string, string> = { pending: "En attente", reviewing: "En vérification", approved: "Accepté", paid: "Payé", rejected: "Refusé", visible: "Publié", hidden: "Masqué", active: "Actif", open: "En cours", won: "Payés", lost: "Perdus", cashout: "Cash-out", refunded: "Remboursés", refused: "Refusés" };
 const Badge = ({ s }: { s: string }) => <span className={cn("ink-chip shrink-0 px-2.5 py-1 text-[10px] font-bold", s === "pending" ? "bg-fg-yellow text-ink" : s === "reviewing" ? "bg-fg-blue/15 text-sky" : s === "rejected" || s === "hidden" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>{LABELS[s] ?? s}</span>;
 const Empty = ({ t = "Aucune donnée pour l'instant." }: { t?: string }) => <div className="fg-empty ink-card !m-0 p-8 text-center text-sm text-muted-foreground">{t}</div>;
@@ -146,7 +200,7 @@ function ProofImg({ path }: { path: string }) {
   return <a href={q.data ?? undefined} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border"><div className="aspect-[3/4] max-h-56 bg-elevated">{q.data && <img src={q.data} alt="Capture du paiement" className="size-full object-contain" />}</div></a>;
 }
 
-type Dep = { id: string; user_id: string; amount: number; fee: number; net: number; recipient_number: string | null; method: string; account: string | null; status: string; created_at: string; reviewed_at: string | null; proof_path: string | null; reference: string | null; review_level: string };
+type Dep = { id: string; user_id: string; amount: number; fee: number; net: number; recipient_number: string | null; method: string; account: string | null; status: string; created_at: string; reviewed_at: string | null; proof_path: string | null; reference: string | null; review_level: string; purpose?: string | null; duration_days?: number | null };
 function Deposits() {
   const ps = useProfiles(); const review = useReview();
   const q = useTable<Dep>("deposits");
@@ -158,10 +212,11 @@ function Deposits() {
     <Filter value={f} set={setF} opts={["pending", "approved", "rejected", "all"]} />
     {list.map((r) => (
       <Card key={r.id}>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Numéro du joueur : <b className="num select-all">{r.account ?? "—"}</b></div><div className="truncate text-[11px] text-muted-foreground">ID {r.user_id.slice(0, 8)} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="truncate text-[11px]">Réf. <span className="num">{r.reference ?? "—"}</span> · {r.review_level === "normal" ? "procédure normale" : r.review_level === "extra" ? "vérification supplémentaire" : "vérification renforcée"}</div><div className="num text-[11px]">Brut {fmtF(r.amount)} · frais {fmtF(r.fee)} · net crédité <b>{fmtF(r.net)}</b>{r.recipient_number ? ` · reçu sur ${r.recipient_number}` : ""}</div></div><Badge s={r.status} /></div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-xs font-semibold">Email : <span className="select-all font-bold">{emailOf(ps.data, r.user_id) ?? "non renseigné"}</span></div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Numéro du joueur: <b className="num select-all">{r.account ?? "—"}</b></div><div className="truncate text-[11px] text-muted-foreground">ID {r.user_id.slice(0, 8)} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="truncate text-[11px]">Réf. <span className="num">{r.reference ?? "—"}</span> · {r.review_level === "normal" ? "procédure normale" : r.review_level === "extra" ? "vérification supplémentaire" : "vérification renforcée"}</div><div className="num text-[11px]">Brut {fmtF(r.amount)} · frais {fmtF(r.fee)} · net crédité <b>{fmtF(r.net)}</b>{r.recipient_number ? ` · reçu sur ${r.recipient_number}` : ""}</div></div><Badge s={r.status} /></div>
         <div className="mt-2 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><span className="num truncate text-2xl font-extrabold">{fmtF(r.amount)}</span>
           <div className="flex flex-wrap gap-1.5">
             {r.proof_path && <Btn onClick={() => setOpen(open === r.id ? null : r.id)}><Eye className="size-3.5" />Capture</Btn>}
+            {r.status === "approved" && <Btn onClick={() => openAccountCapture(r.id, "saved")}><Camera className="size-3.5" />Capture du compte</Btn>}
             {r.status === "pending" && <><Btn onClick={() => review.mutate({ t: "deposit", id: r.id, ok: false })}><X className="size-3.5" />Refuser</Btn><Btn primary onClick={() => review.mutate({ t: "deposit", id: r.id, ok: true })}><Check className="size-3.5" />Accepter</Btn></>}
           </div>
         </div>
@@ -183,7 +238,13 @@ function Withdrawals() {
   const [f, setF] = useState("pending");
   const move = useMutation({
     mutationFn: async (v: { id: string; s: "reviewing" | "paid" }) => { const { error } = await db.rpc("admin_withdrawal_status", { _id: v.id, _status: v.s }); if (error) throw error; },
-    onSuccess: () => { toast.success("Statut mis à jour"); void qc.invalidateQueries({ queryKey: ["admin"] }); }, onError: () => toast.error("Action impossible"),
+    onSuccess: (_, v) => { toast.success(v.s === "paid" ? "Retrait marqué comme payé" : "Statut mis à jour"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onError: (e: unknown) => {
+      const msg = errMsg(e);
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      toast.error("Paiement impossible", { description: /forbidden/i.test(msg) ? "Droits administrateur insuffisants." : /transition|already|déjà/i.test(msg) ? "Cette demande a déjà changé de statut. La liste vient d'être actualisée." : msg || "Erreur inconnue. Exécutez le script SQL 017 dans Supabase." });
+      console.error("[admin_withdrawal_status]", e);
+    },
   });
   if (!q.data?.length) return <Empty />;
   const list = q.data.filter((r) => f === "all" || r.status === f);
@@ -193,13 +254,13 @@ function Withdrawals() {
       const prev = q.data!.filter((x) => x.user_id === r.user_id && x.id !== r.id);
       return (
         <Card key={r.id}>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-[11px] text-muted-foreground">{r.source === "investment" ? "Portefeuille investissement" : "Portefeuille de jeu"} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Envoyer à : <b className="num select-all">{r.account ?? "—"}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""} · {r.method}</div><div className="num text-[11px]">Demandé {fmtF(r.amount)} · frais {fmtF(r.fee)} · net à payer <b>{fmtF(r.net || r.amount)}</b></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-xs font-semibold">Email : <span className="select-all font-bold">{emailOf(ps.data, r.user_id) ?? "non renseigné"}</span></div><div className="truncate text-[11px] text-muted-foreground">{r.source === "investment" ? "Portefeuille investissement" : "Portefeuille de jeu"} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Envoyer à: <b className="num select-all">{r.account ?? "—"}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""} · {r.method}</div><div className="num text-[11px]">Demandé {fmtF(r.amount)} · frais {fmtF(r.fee)} · net à payer <b>{fmtF(r.net || r.amount)}</b></div>
             <div className="text-[11px]">{r.extra_verification ? <span className="text-amber">Pièce d’identité validée requise avant acceptation</span> : "Procédure normale, sans pièce d’identité"} · {prev.length} autre(s) demande(s)</div></div><Badge s={r.status} /></div>
           <div className="mt-2 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><span className="num truncate text-2xl font-extrabold">{fmtF(r.amount)}</span>
             <div className="flex flex-wrap justify-end gap-1.5">
               {r.status === "pending" && <Btn onClick={() => move.mutate({ id: r.id, s: "reviewing" })}><Search className="size-3.5" />Examiner</Btn>}
               {(r.status === "pending" || r.status === "reviewing") && <><Btn onClick={() => review.mutate({ t: "withdrawal", id: r.id, ok: false })}><X className="size-3.5" />Refuser</Btn><Btn primary onClick={() => review.mutate({ t: "withdrawal", id: r.id, ok: true })}><Check className="size-3.5" />Accepter</Btn></>}
-              {r.status === "approved" && <Btn primary onClick={() => move.mutate({ id: r.id, s: "paid" })}><Check className="size-3.5" />Marquer payé</Btn>}
+              {r.status === "approved" && <Btn primary disabled={move.isPending} onClick={() => move.mutate({ id: r.id, s: "paid" })}><Check className="size-3.5" />Marquer payé</Btn>}
             </div>
           </div>
         </Card>
@@ -262,7 +323,7 @@ function CommentsAdmin() {
     onSuccess: () => { toast.success("Commentaire mis à jour"); void qc.invalidateQueries({ queryKey: ["admin", "comments"] }); void qc.invalidateQueries({ queryKey: ["comments"] }); }, onError: () => toast.error("Action impossible"),
   });
   return <>
-    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"], ["show_fiction_labels", "Afficher les mots « fictif » / « démo » (seuls les mots changent : les commentaires et joueurs fictifs restent TOUJOURS affichés)"]]} />
     {!q.data?.length ? <Empty t="Aucun avis de joueur." /> : q.data.map((c) => (
       <Card key={c.id}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><div className="min-w-0 truncate text-sm font-semibold">{c.author} · {"★".repeat(c.rating)}</div><Badge s={c.status} /></div>
@@ -314,7 +375,7 @@ function Notifications() {
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{n.message}</div>
               <div className="truncate text-[11px] text-muted-foreground">
-                {n.user_id ? nameOf(ps.data, n.user_id) : ""} · {dt(n.created_at)}
+                {n.user_id ? `${nameOf(ps.data, n.user_id)}${emailOf(ps.data, n.user_id) ? ` · ${emailOf(ps.data, n.user_id)}` : ""}` : ""} · {dt(n.created_at)}
               </div>
             </div>
             <span className="num text-sm font-semibold text-gain">{n.amount ? fmtF(n.amount) : ""}</span>
@@ -338,16 +399,21 @@ function Notifications() {
 function DepositDetail({ id, ps }: { id: string; ps: P[] | undefined }) {
   const review = useReview();
   const q = useQuery({ queryKey: ["admin", "dep-detail", id], queryFn: async () => {
-    const { data } = await db.from("deposits").select("*").eq("id", id).maybeSingle();
+    const { data, error } = await db.from("deposits").select("*").eq("id", id).maybeSingle();
+    if (error) throw error;
     return data as Dep | null;
   }});
-  if (!q.data) return <div className="text-xs text-muted-foreground">Chargement…</div>;
+  if (q.isLoading) return <div className="text-xs text-muted-foreground">Chargement…</div>;
+  if (q.error || !q.data) return <div className="text-xs text-loss">Détail introuvable (la demande peut être indisponible ou inaccessible).</div>;
   const r = q.data;
+  const email = emailOf(ps, r.user_id);
   return (
     <div className="space-y-2">
-      <div className="text-xs"><span className="text-muted-foreground">Joueur : </span><b>{nameOf(ps, r.user_id)}</b></div>
-      <div className="text-xs"><span className="text-muted-foreground">Montant : </span><b className="num">{fmtF(r.amount)}</b> → crédité <b className="num">{fmtF(r.net)}</b></div>
-      <div className="text-xs"><span className="text-muted-foreground">Réseau : </span>{r.method}{r.account ? ` · ${r.account}` : ""}</div>
+      <div className="text-xs"><span className="text-muted-foreground">Joueur: </span><b>{nameOf(ps, r.user_id)}</b></div>
+      <div className="text-xs"><span className="text-muted-foreground">Email: </span><b className="select-all">{email ?? "non renseigné"}</b></div>
+      <div className="text-xs"><span className="text-muted-foreground">Montant: </span><b className="num">{fmtF(r.amount)}</b> → crédité <b className="num">{fmtF(r.net)}</b></div>
+      <div className="text-xs"><span className="text-muted-foreground">Réseau: </span>{r.method}{r.account ? ` · ${r.account}` : ""}</div>
+      <div className="text-xs"><span className="text-muted-foreground">Réf: </span><span className="num">{r.reference ?? "—"}</span></div>
       {r.proof_path && <ProofImg path={r.proof_path} />}
       {r.status === "pending" && (
         <div className="flex gap-2 pt-1">
@@ -355,7 +421,8 @@ function DepositDetail({ id, ps }: { id: string; ps: P[] | undefined }) {
           <Btn primary onClick={() => review.mutate({ t: "deposit", id: r.id, ok: true })}><Check className="size-3.5" />Accepter</Btn>
         </div>
       )}
-      {r.status !== "pending" && <Badge s={r.status} />}
+      {r.status !== "pending" && <div className="flex items-center gap-2"><Badge s={r.status} />{r.reviewed_at && <span className="text-[10px] text-muted-foreground">le {dt(r.reviewed_at)}</span>}</div>}
+      {r.status === "approved" && <Btn onClick={() => openAccountCapture(r.id, "saved")}><Camera className="size-3.5" />Capture du compte</Btn>}
     </div>
   );
 }
@@ -370,9 +437,10 @@ function WithdrawalDetail({ id, ps }: { id: string; ps: P[] | undefined }) {
   const r = q.data;
   return (
     <div className="space-y-2">
-      <div className="text-xs"><span className="text-muted-foreground">Joueur : </span><b>{nameOf(ps, r.user_id)}</b></div>
-      <div className="text-xs"><span className="text-muted-foreground">Envoyer : </span><b className="num">{fmtF(r.net || r.amount)}</b> → <b>{r.account}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""}</div>
-      <div className="text-xs"><span className="text-muted-foreground">Réseau : </span>{r.method}</div>
+      <div className="text-xs"><span className="text-muted-foreground">Joueur: </span><b>{nameOf(ps, r.user_id)}</b></div>
+      <div className="text-xs"><span className="text-muted-foreground">Email: </span><b className="select-all">{emailOf(ps, r.user_id) ?? "non renseigné"}</b></div>
+      <div className="text-xs"><span className="text-muted-foreground">Envoyer: </span><b className="num">{fmtF(r.net || r.amount)}</b> → <b>{r.account}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""}</div>
+      <div className="text-xs"><span className="text-muted-foreground">Réseau: </span>{r.method}</div>
       {(r.status === "pending" || r.status === "reviewing") && (
         <div className="flex gap-2 pt-1">
           <Btn onClick={() => review.mutate({ t: "withdrawal", id: r.id, ok: false })}><X className="size-3.5" />Refuser</Btn>
@@ -435,7 +503,7 @@ function SettingsAdmin() {
     <div className="eyebrow px-1">Limites (F CFA)</div>
     <Card className="space-y-1.5 text-xs">{Object.entries(s.limits).map(([k, v]) => (
       <div key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><span className="truncate">{({ min_deposit: "Dépôt minimum", min_withdraw: "Retrait minimum", wager_multiplier: "Condition de mise (× dépôt)", extra_verification_above: "Vérification supplémentaire au-delà de", invest_max: "Plafond par investissement", invest_withdraw_min: "Seuil de retrait investissement" } as Record<string, string>)[k] ?? k}</span><span className="num font-semibold">{k === "wager_multiplier" ? `×${v}` : fmtF(v)}</span></div>
-    ))}<p className="pt-1 text-[10px] text-muted-foreground">Ces règles sont appliquées par le serveur ; les modifier demande une mise à jour de la base.</p></Card>
+    ))}<p className="pt-1 text-[10px] text-muted-foreground">Ces règles sont appliquées par le serveur; les modifier demande une mise à jour de la base.</p></Card>
     <div className="eyebrow px-1">Frais de dépôt et de retrait</div>
     <FeesAdmin />
     <div className="eyebrow px-1">Comptes de réception (Wave · MTN · Orange Money)</div>
@@ -451,7 +519,7 @@ function SettingsAdmin() {
     <div className="eyebrow px-1">Animations</div>
     <SettingToggles k="animations" fields={[["win", "Animation de gain"], ["loss", "Animation de perte"]]} />
     <div className="eyebrow px-1">Commentaires</div>
-    <SettingToggles k="comments" fields={[["enabled", "Section activée"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section activée"], ["show_fiction_labels", "Afficher les mots « fictif » / « démo » (seuls les mots changent : les commentaires et joueurs fictifs restent TOUJOURS affichés)"]]} />
   </>;
 }
 
@@ -505,7 +573,7 @@ function CreditAdmin() {
           <span className="text-[10px] text-primary">Choisir</span>
         </button>
       ))}
-      {who && <div className="rounded-lg border border-gain/30 bg-gain/5 p-2 text-xs">Compte sélectionné : <b>{who.display_name ?? "—"}</b> · {who.email}{who.status === "blocked" && <span className="ml-1 font-semibold text-loss">(suspendu)</span>}</div>}
+      {who && <div className="rounded-lg border border-gain/30 bg-gain/5 p-2 text-xs">Compte sélectionné: <b>{who.display_name ?? "—"}</b> · {who.email}{who.status === "blocked" && <span className="ml-1 font-semibold text-loss">(banni)</span>}</div>}
     </Card>
     <Card className="space-y-2">
       <div className="eyebrow">2 · Montant à créditer (F CFA)</div>
@@ -516,7 +584,7 @@ function CreditAdmin() {
             <p>Créditer <b className="num">{fmtF(n)}</b> au portefeuille de <b>{who?.email}</b> ?</p>
             <div className="grid grid-cols-2 gap-2"><Btn onClick={() => setConfirm(false)}>Annuler</Btn><button disabled={credit.isPending || !valid} onClick={() => credit.mutate()} className="ink-btn min-h-12 h-10 bg-fg-yellow text-sm font-bold text-ink disabled:opacity-50">Confirmer le crédit</button></div>
           </div>}
-      <p className="text-[10px] text-muted-foreground">Le montant est ajouté une seule fois ; le joueur le reçoit à sa prochaine ouverture de l'application. L'opération est enregistrée ci-dessous.</p>
+      <p className="text-[10px] text-muted-foreground">Le montant est ajouté une seule fois; le joueur le reçoit à sa prochaine ouverture de l'application. L'opération est enregistrée ci-dessous.</p>
     </Card>
     <div className="eyebrow px-1">Historique des crédits administrateur</div>
     {!hist.length ? <Empty t="Aucun crédit enregistré." /> : hist.map((l) => {
@@ -549,7 +617,7 @@ function FeesAdmin() {
     {row("Frais de dépôt", "deposit")}
     {row("Frais de retrait", "withdraw")}
     <label className="flex items-center justify-between gap-2 text-xs">Frais de retrait à partir de (F CFA)
-      <input inputMode="numeric" value={f.withdraw.from} onChange={(e) => setDraft({ ...f, withdraw: { ...f.withdraw, from: num(e.target.value) } })} className="num h-9 w-28 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-right" /></label>
+ <input inputMode="numeric" value={f.withdraw.from} onChange={(e) => setDraft({ ...f, withdraw: { ...f.withdraw, from: num(e.target.value) } })} className="num h-9 w-28 ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-right" /></label>
     <Btn primary onClick={() => {
       const bad = (r: { mode: string; value: number }) => r.mode === "percent" && r.value > 50;
       if (bad(f.deposit) || bad(f.withdraw)) { toast.error("Un pourcentage ne peut pas dépasser 50 %"); return; }
@@ -625,7 +693,7 @@ function UsersList() {
         <div className="flex items-center gap-2 shrink-0">
           <span className={cn("ink-chip px-2.5 py-1 text-[10px] font-bold",
             p.status === "blocked" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>
-            {p.status === "blocked" ? "Suspendu" : "Actif"}
+            {p.status === "blocked" ? "Banni" : "Actif"}
           </span>
           <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", open === p.id && "rotate-180")} />
         </div>
@@ -727,7 +795,7 @@ function UserDetail({ p }: UserDetailProps) {
             onClick={() => credit.mutate({ n: Number(creditAmt), label: "Crédit administrateur" })}
             className="ink-btn min-h-12 bg-fg-yellow text-ink flex h-9 items-center gap-1 px-3 text-xs font-bold disabled:opacity-40">
             <Plus className="size-3.5" />Créditer
-          </button>
+ </button>
         </div>
         {/* Débiter */}
         <div className="flex flex-wrap gap-1.5">
@@ -738,7 +806,7 @@ function UserDetail({ p }: UserDetailProps) {
             onClick={() => credit.mutate({ n: -Number(debitAmt), label: "Débit administrateur" })}
             className="ink-btn min-h-12 flex h-9 items-center gap-1 border border-loss/40 px-3 text-xs font-bold text-loss disabled:opacity-40">
             <Minus className="size-3.5" />Débiter
-          </button>
+ </button>
         </div>
         {/* Bonus */}
         <div className="flex flex-wrap gap-1.5">
@@ -749,7 +817,7 @@ function UserDetail({ p }: UserDetailProps) {
             onClick={() => credit.mutate({ n: Number(bonusAmt), label: "Bonus administrateur" })}
             className="ink-btn min-h-12 flex h-9 items-center gap-1 border border-amber/40 px-3 text-xs font-bold text-amber disabled:opacity-40">
             <Gift className="size-3.5" />Bonus
-          </button>
+ </button>
         </div>
       </div>
 
@@ -767,15 +835,15 @@ function UserDetail({ p }: UserDetailProps) {
             onClick={() => createPromo.mutate()}
             className="ink-btn min-h-12 bg-primary/20 text-primary h-8 px-2 text-xs font-semibold disabled:opacity-40">
             Créer
-          </button>
+ </button>
         </div>
       </div>
 
       {/* Statut */}
       <div className="flex gap-2">
         {p.status === "blocked"
-          ? <button onClick={() => status.mutate("active")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs"><RotateCcw className="size-3.5" />Réactiver</button>
-          : <button onClick={() => status.mutate("blocked")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border border-loss/40 text-xs text-loss"><Ban className="size-3.5" />Suspendre</button>
+          ? <button onClick={() => status.mutate("active")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs"><RotateCcw className="size-3.5" />Débannir</button>
+          : <button onClick={() => status.mutate("blocked")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border border-loss/40 text-xs text-loss"><Ban className="size-3.5" />Bannir</button>
         }
         <button onClick={() => status.mutate("kyc_required")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs text-amber"><ShieldCheck className="size-3.5" />Exiger KYC</button>
       </div>
@@ -1004,7 +1072,7 @@ function PromoAdmin() {
               ))}
             </div>
             <label className="block text-[10px] text-muted-foreground">Expire le (vide = jamais)
-              <input type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} className="mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm text-foreground outline-hidden" />
+ <input type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} className="mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm text-foreground outline-hidden" />
             </label>
             <div className="flex justify-end gap-1.5"><Btn onClick={() => setEdit(null)}>Annuler</Btn><Btn primary onClick={() => void saveEdit()}><Check className="size-3.5" />Enregistrer</Btn></div>
           </div>
@@ -1091,7 +1159,7 @@ function OddsAdmin() {
     <OddsEngineAdmin />
     <Card className="space-y-2">
       <div className="text-sm font-semibold">Cotes par défaut (matchs sans cotes)</div>
-      <p className="text-[11px] text-muted-foreground">Appliquées seulement aux matchs que la source ne cote pas. Attention : des cotes fixes identiques pour tous les matchs peuvent être exploitées par les joueurs (ex. toujours parier sur le favori). Laissez désactivé si vous n'êtes pas sûr.</p>
+      <p className="text-[11px] text-muted-foreground">Appliquées seulement aux matchs que la source ne cote pas. Attention: des cotes fixes identiques pour tous les matchs peuvent être exploitées par les joueurs (ex. toujours parier sur le favori). Laissez désactivé si vous n'êtes pas sûr.</p>
       <div className="grid grid-cols-3 gap-1.5">{(["1", "X", "2"] as const).map((l, k) => (
         <label key={l} className="text-[11px] text-muted-foreground">{l}<input inputMode="decimal" value={dd[k]} onChange={(e) => setDd(dd.map((v, i) => (i === k ? e.target.value : v)) as [string, string, string])} className="num mt-0.5 h-9 w-full ink-card !bg-card min-h-12 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge px-2 text-sm text-foreground" /></label>
       ))}</div>

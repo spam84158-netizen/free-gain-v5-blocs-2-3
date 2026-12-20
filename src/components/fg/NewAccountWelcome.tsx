@@ -49,7 +49,7 @@ export function NewAccountWelcome() {
   const meta = session?.user.user_metadata as { full_name?: string; name?: string; user_name?: string } | undefined;
   const name = friendlyName(profile?.display_name, meta?.full_name, meta?.name, meta?.user_name);
   const text = useMemo(
-    () => `Bienvenue ${name} ! Nous sommes vraiment très heureux de vous accueillir sur Free Gain. Votre compte est prêt. Prenez votre temps pour découvrir les paris, le casino et les bonus du jour. Et surtout, amusez-vous, en jouant toujours avec mesure. ${name}, vous êtes ici chez vous !`,
+    () => `Bienvenue ${name} ! Nous sommes vraiment très heureux de vous accueillir sur Christmas Free Gain. Votre compte est prêt. Prenez votre temps pour découvrir les paris, le casino et les bonus du jour. Et surtout, amusez-vous, en jouant toujours avec mesure. ${name}, vous êtes ici chez vous !`,
     [name],
   );
   const typed = useTyped(open ? text : "");

@@ -22,7 +22,7 @@ export function NotifyPrompt() {
   const enable = async () => {
     const p = await askNotifications();
     setShow(false);
-    if (p === "granted") void notify("Free Gain", "Notifications activées : dépôts, retraits et mises à jour.", { tag: "fg-welcome" });
+    if (p === "granted") void notify("Christmas Free Gain", "Notifications activées : dépôts, retraits et mises à jour.", { tag: "fg-welcome" });
   };
   const later = () => { try { localStorage.setItem(LATER, String(Date.now())); } catch { /* ignore */ } setShow(false); };
   return (

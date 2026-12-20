@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { ArrowDownLeft, ArrowUpRight, History, Layers, TrendingUp, ChevronRight } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
-import { MIN_DEPOSIT, MIN_WITHDRAW, WAGER_MULTIPLIER, wagerRemaining, wagerRequired } from "@/lib/rules";
+import { KYC_FOR_WITHDRAWALS, MIN_DEPOSIT, MIN_WITHDRAW, WAGER_MULTIPLIER, wagerRemaining, wagerRequired } from "@/lib/rules";
+import { BonusWalletCard } from "@/components/fg/BonusPromo";
 import { PayFlow } from "@/components/fg/PayFlow";
 import { PromoInput } from "@/components/fg/PromoInput";
 import { BatteryCard } from "@/components/fg/BatteryCard";
@@ -18,9 +19,9 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [
-    { title: "Portefeuille — Free Gain" },
+    { title: "Portefeuille — Christmas Free Gain" },
     { name: "description", content: "Dépôts et retraits Orange Money, MTN, Moov et Wave." },
-    { property: "og:title", content: "Portefeuille — Free Gain" },
+    { property: "og:title", content: "Portefeuille — Christmas Free Gain" },
     { property: "og:description", content: "Wave, Orange Money, MTN, Moov et Celpaid." },
   ] }),
   validateSearch: (s: Record<string, unknown>): { tab?: "dep" | "wd" } => (s["tab"] === "wd" ? { tab: "wd" } : s["tab"] === "dep" ? { tab: "dep" } : {}),
@@ -174,7 +175,7 @@ function Wallet() {
   const [filter, setFilter] = useState<"all" | "wallet" | "battery" | "invest">("all");
   const [flow, setFlow] = useState<"dep" | "wd" | null>(null);
   const { session, profile, kyc } = useAuth();
-  const withdrawalLocked = !!profile?.withdraw_verification_required && kyc !== "approved";
+  const withdrawalLocked = KYC_FOR_WITHDRAWALS && !!profile?.withdraw_verification_required && kyc !== "approved";
   const navTo = useNavigate();
   const qc = useQueryClient();
   const wagerLeft = wagerRemaining(deposited, wagered);
@@ -208,7 +209,7 @@ function Wallet() {
     if (m === "wd") {
       if (withdrawalLocked) { toast.error("Confirmez votre identité pour débloquer tous les retraits"); return; }
       if (wagerLeft > 0) { toast.error(`Condition de mise : encore ${fmtF(wagerLeft)} à miser`); return; }
-      if (balance + bonus - locked < MIN_WITHDRAW) { toast.error(`Retrait minimum ${fmtF(MIN_WITHDRAW)}`); return; }
+      if (balance - locked < MIN_WITHDRAW) { toast.error(`Retrait minimum ${fmtF(MIN_WITHDRAW)}`); return; }
     }
     setFlow(m);
   };
@@ -285,7 +286,7 @@ function Wallet() {
                 value={balance + bonus}
                 className="num mt-4 block break-words text-[clamp(2rem,8vw,4rem)] font-bold leading-tight tracking-tight"
               />
-              <p className="mt-2 text-xs text-cream/65">Solde du compte et bonus inclus</p>
+              <p className="mt-2 text-xs text-cream/65">Retirable : solde disponible. Le bonus se joue au casino.</p>
             </div>
             <div className="grid grid-cols-3 border-t-2 border-cream/20">
               {([
@@ -325,6 +326,8 @@ function Wallet() {
               <span className="font-display text-base font-extrabold">Retirer</span>
             </button>
           </div>
+
+          <BonusWalletCard />
 
           <div className="px-4">
             <WagerProgress deposited={deposited} wagered={wagered} />
@@ -483,7 +486,7 @@ function Wallet() {
       {flow && (
         <PayFlow
           mode={flow}
-          available={flow === "wd" ? balance + bonus - locked : balance - locked}
+          available={balance - locked}
           onClose={() => {
             setFlow(null);
             void qc.invalidateQueries({ queryKey: ["my-requests"] });
