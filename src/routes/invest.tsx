@@ -1,5 +1,4 @@
 import { shouldInviteInstall } from "@/lib/install";
-import { NumberField } from "@/components/fg/NumberField";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,9 +15,9 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/invest")({
   head: () => ({ meta: [
-    { title: "Investissement — Christmas Free Gain" },
+    { title: "Investissement — Free Gain" },
     { name: "description", content: "Placez de 500 F à 500 000 F. Rendement indicatif, non garanti, retrait libre du montant disponible." },
-    { property: "og:title", content: "Investissement — Christmas Free Gain" },
+    { property: "og:title", content: "Investissement — Free Gain" },
     { property: "og:description", content: "Placez de 500 F à 500 000 F, rendement indicatif non garanti." },
   ] }),
   component: Invest,
@@ -131,7 +130,7 @@ function Invest() {
 
         <section className="ink-card space-y-5 p-5">
           <label className="block text-sm font-bold">Montant (max {fmtF(INVEST_MAX)})
-            <NumberField value={amt} max={INVEST_MAX} onValue={setAmt} className="num mt-2 min-h-12 w-full rounded-2xl border-2 border-edge bg-cream px-4 text-lg outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-2" />
+            <input inputMode="numeric" value={amt} onChange={(e) => setAmt(Math.min(INVEST_MAX, Number(e.target.value.replace(/\D/g, "")) || 0))} className="num mt-2 min-h-12 w-full rounded-2xl border-2 border-edge bg-cream px-4 text-lg outline-none focus-visible:ring-2 focus-visible:ring-edge focus-visible:ring-offset-2" />
           </label>
 
           <div className="grid grid-cols-5 gap-2">
@@ -216,7 +215,7 @@ function InvestWithdraw({ avail, kycOk, pending, onWithdraw }: { avail: number; 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-        <NumberField aria-label="Montant à retirer" blankZero value={Number(v) || 0} max={avail} placeholder={`Montant (max ${fmtF(avail)})`} onValue={(n) => setV(n ? String(n) : "")} className="num min-h-12 min-w-0 rounded-2xl border-2 border-edge bg-cream px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-edge" />
+        <input inputMode="numeric" aria-label="Montant à retirer" value={v} placeholder={`Montant (max ${fmtF(avail)})`} onChange={(e) => setV(String(Math.min(avail, Number(e.target.value.replace(/\D/g, "")) || 0) || ""))} className="num min-h-12 min-w-0 rounded-2xl border-2 border-edge bg-cream px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-edge" />
         <button onClick={() => setV(String(avail))} className="ink-btn bg-cream px-4 text-xs text-ink">Tout</button>
       </div>
       <button disabled={!ok} onClick={() => { onWithdraw(n); setV(""); }} className="ink-btn num w-full bg-ink text-sm text-cream disabled:opacity-40">

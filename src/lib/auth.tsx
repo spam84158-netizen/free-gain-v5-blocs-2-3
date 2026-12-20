@@ -1,17 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "@/lib/supabase/client";
-import { clearSessionBackup, readSessionBackup, readSessionBackups, saveSessionBackup } from "@/lib/session-backup";
-import { MAX_DEVICE_ACCOUNTS, registerDeviceAccount } from "@/lib/device-accounts";
-import { toast } from "sonner";
+import { readSessionBackup, readSessionBackups, saveSessionBackup } from "@/lib/session-backup";
 
 export type Profile = { id: string; display_name: string | null; avatar_url: string | null; email: string | null; status: string; welcome_bonus: boolean; withdraw_verification_required?: boolean };
 export type Kyc = "none" | "pending" | "approved" | "rejected";
 type Ctx = {
   session: Session | null; ready: boolean; profile: Profile | null; isAdmin: boolean; kyc: Kyc;
   welcome: number; dismissWelcome: () => void; refresh: () => Promise<void>;
-  /** Vrai dès que le profil a été lu au moins une fois (ou qu'il n'y a pas de session) : sert à ne jamais montrer le site à un compte banni. */
-  profileChecked: boolean;
 };
 const C = createContext<Ctx | null>(null);
 
@@ -34,23 +30,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [kyc, setKyc] = useState<Kyc>("none");
-  const [profileChecked, setProfileChecked] = useState(false);
   const [welcome, setWelcome] = useState(0);
   const sessionRef = useRef<Session | null>(null);
   sessionRef.current = session;
 
   const load = useCallback(async (s: Session | null) => {
-    if (!s) { setProfile(null); setIsAdmin(false); setKyc("none"); setProfileChecked(true); return; }
+    if (!s) { setProfile(null); setIsAdmin(false); setKyc("none"); return; }
     const uid = s.user.id;
-    // Au plus 3 comptes différents par appareil : le 4e est déconnecté aussitôt.
-    if (!registerDeviceAccount(uid)) {
-      toast.error(`Limite atteinte : ${MAX_DEVICE_ACCOUNTS} comptes maximum sur cet appareil.`);
-      await clearSessionBackup();
-      await supabase.auth.signOut();
-      setProfile(null); setIsAdmin(false); setKyc("none"); setProfileChecked(true);
-      return;
-    }
-    try {
     const [p, r, k] = await Promise.all([
       supabase.from("profiles").select("id, display_name, avatar_url, email, status, welcome_bonus, withdraw_verification_required").eq("id", uid).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", uid),
@@ -59,7 +45,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile((p.data as Profile | null) ?? null);
     setIsAdmin(!!r.data?.some((x) => x.role === "admin"));
     setKyc(((k.data?.[0]?.status as Kyc | undefined) ?? "none"));
-    } finally { setProfileChecked(true); }
   }, []);
 
   // --- Connexion qui ne lâche jamais le joueur ---
@@ -175,6 +160,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [session, load]);
 
-  return <C.Provider value={{ session, ready, profile, isAdmin, kyc, welcome, dismissWelcome: () => setWelcome(0), refresh: () => load(session), profileChecked }}>{children}</C.Provider>;
+  return <C.Provider value={{ session, ready, profile, isAdmin, kyc, welcome, dismissWelcome: () => setWelcome(0), refresh: () => load(session) }}>{children}</C.Provider>;
 }
 export const useAuth = () => { const c = useContext(C); if (!c) throw new Error("AuthProvider missing"); return c; };

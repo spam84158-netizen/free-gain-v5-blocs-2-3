@@ -11,10 +11,10 @@ import { db } from "@/lib/db";
 
 export const Route = createFileRoute("/bets")({
   head: () => ({ meta: [
-    { title: "Mes paris — Christmas Free Gain" },
+    { title: "Mes paris — Free Gain" },
     { name: "description", content: "Vos coupons en cours et réglés, avec cash-out." },
-    { property: "og:title", content: "Mes paris — Christmas Free Gain" },
-    { property: "og:description", content: "Suivez vos coupons Christmas Free Gain." },
+    { property: "og:title", content: "Mes paris — Free Gain" },
+    { property: "og:description", content: "Suivez vos coupons Free Gain." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

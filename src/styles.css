@@ -257,7 +257,7 @@
 }
 
 @utility font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
-@utility num { font-family: var(--font-sans); font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; letter-spacing: -0.01em; }
+@utility num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 @utility eyebrow { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted-foreground); font-weight: 650; }
 @utility hairline { border-color: var(--border); border-width: 1px; }
 @utility scrim { background: var(--gradient-scrim); }
@@ -457,9 +457,6 @@ h1, h2, h3, .font-display { font-family: var(--font-display); }
 .fg-header-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 56px; }
 .fg-wordmark { font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -0.04em; white-space: nowrap; line-height: 1; }
 .fg-wordmark span { color: var(--fg-red); }
-.fg-wordmark { display: inline-block; }
-.fg-wm-top { display: block; font-size: 0.46em; letter-spacing: 0.34em; font-weight: 800; color: var(--fg-yellow); margin-bottom: 0.18em; }
-.fg-intro-brand .fg-wm-top { font-size: 0.34em; letter-spacing: 0.4em; margin-bottom: 0.3em; }
 .fg-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 999px; border: 2px solid var(--edge); background: var(--card); color: var(--base-foreground); box-shadow: 0 3px 0 var(--edge-shadow); transition: transform 140ms var(--ease-out), box-shadow 140ms; }
 .fg-iconbtn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge-shadow); }
 
@@ -820,10 +817,3 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--sa
 .fg-lg-card { background-image: radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, var(--fg-yellow) 14%, transparent), transparent 60%); }
 .fg-lg-bubble { background-image: linear-gradient(180deg, color-mix(in oklab, var(--fg-yellow) 10%, transparent), transparent); }
 .fg-lg-guide .fg-lg-bubble::before { content: ""; position: absolute; left: -9px; bottom: 10px; width: 14px; height: 14px; background: var(--card); border-left: 2px solid var(--edge); border-bottom: 2px solid var(--edge); transform: rotate(45deg) skew(8deg, 8deg); border-radius: 0 0 0 4px; }
-
-
-/* Téléphone : boutons ronds de l'en-tête plus compacts pour laisser sa place au solde (cloche, TV, retour). */
-@media (max-width: 479px) {
-  .fg-header-inner .fg-iconbtn { width: 34px; height: 34px; }
-  .fg-header-inner .fg-iconbtn svg { width: 18px; height: 18px; }
-}

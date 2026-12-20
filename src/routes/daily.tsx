@@ -9,9 +9,9 @@ import { Quiz } from "@/components/fg/Quiz";
 
 export const Route = createFileRoute("/daily")({
   head: () => ({ meta: [
-    { title: "Quiz foot — Christmas Free Gain" },
+    { title: "Quiz foot — Free Gain" },
     { name: "description", content: "Roue gratuite quotidienne et quiz foot avec côtes." },
-    { property: "og:title", content: "Quiz foot — Christmas Free Gain" },
+    { property: "og:title", content: "Quiz foot — Free Gain" },
     { property: "og:description", content: "Une roue gratuite chaque jour et un quiz foot avec côtes." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

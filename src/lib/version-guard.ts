@@ -5,7 +5,7 @@ import { APP_BUILD } from "./update";
  * Empêche l'ancienne version du site de rester affichée.
  * Le serveur publie /version.json (jamais mis en cache). Si la version du serveur est différente de celle
  * du code chargé, on vide les caches, on met à jour le service worker et on recharge une fois.
- * Dès que la version diffère, on affiche la page de mise à jour obligatoire (UpdateNotifier), jamais de rechargement silencieux.
+ * Si l'ancienne version revient quand même, on affiche le bandeau « Mettre à jour » (UpdateNotifier).
  */
 if (typeof window !== "undefined") {
   // Chaque appel vers notre serveur indique le numéro de build ; un 426 déclenche l'écran de mise à jour obligatoire.
@@ -50,9 +50,16 @@ if (typeof window !== "undefined") {
       const { version } = (await r.json()) as { version?: string };
       if (!version || version === APP_VERSION) { sessionStorage.removeItem(KEY); return; }
       if (isDone(`v:${version}`)) return;
-      // Nouvelle version sur le serveur : on affiche TOUJOURS la page de mise à jour (obligatoire, avec décompte),
-      // plus de rechargement silencieux. C'est elle qui sauvegarde la connexion, vide les anciens fichiers et recharge.
-      window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } }));
+      if (sessionStorage.getItem(KEY) === version) {
+        window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } }));
+        return;
+      }
+      // Pas de rechargement automatique pendant une partie (la mise en jeu serait perdue) : on affiche seulement le bandeau.
+      if (window.location.pathname.startsWith("/casino/")) { window.dispatchEvent(new CustomEvent("fg:update-available", { detail: { version, target: `v:${version}` } })); return; }
+      sessionStorage.setItem(KEY, version);
+      await settleAuth();
+      await wipe();
+      window.location.reload();
     } catch { /* hors ligne : on réessaiera */ } finally { running = false; }
   };
   // À l'ouverture : si le build est sous le minimum du serveur, on propose la mise à jour (le joueur peut passer).
@@ -64,9 +71,8 @@ if (typeof window !== "undefined") {
       if (Number(min) > APP_BUILD && !isDone(`m:${min}`)) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: false, target: `m:${min}` } }));
     } catch { /* hors ligne */ }
   };
-  const first = () => { void check(); void checkMin(); };
-  if (document.readyState === "complete") window.setTimeout(first, 1500); else window.addEventListener("load", first, { once: true });
-  setInterval(() => void check(), 20_000);
+  window.addEventListener("load", () => { void check(); void checkMin(); }, { once: true });
+  setInterval(() => void check(), 60_000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void check(); });
 }
 export {};

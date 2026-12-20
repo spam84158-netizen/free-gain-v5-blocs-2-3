@@ -4,10 +4,10 @@ import { ChevronDown } from "lucide-react";
 
 export const Route = createFileRoute("/faq")({
   head: () => ({ meta: [
-    { title: "FAQ — Christmas Free Gain" },
-    { name: "description", content: "Réponses sur les dépôts, retraits, bonus et paris Christmas Free Gain." },
-    { property: "og:title", content: "FAQ — Christmas Free Gain" },
-    { property: "og:description", content: "Toutes les réponses sur Christmas Free Gain." },
+    { title: "FAQ — Free Gain" },
+    { name: "description", content: "Réponses sur les dépôts, retraits, bonus et paris Free Gain." },
+    { property: "og:title", content: "FAQ — Free Gain" },
+    { property: "og:description", content: "Toutes les réponses sur Free Gain." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

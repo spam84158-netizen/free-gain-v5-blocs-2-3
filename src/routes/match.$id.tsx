@@ -20,8 +20,8 @@ export const Route = createFileRoute("/match/$id")({
     meta: [
       {
         title: loaderData
-          ? `${loaderData.title} — cotes | Christmas Free Gain`
-          : "Match | Christmas Free Gain",
+          ? `${loaderData.title} — cotes | Free Gain`
+          : "Match | Free Gain",
       },
       {
         name: "description",
@@ -291,7 +291,7 @@ function MatchView({ m }: { m: Match }) {
           {(m.oddsFrom === "maison" || m.gen) && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span className="ink-chip bg-cream px-3 py-1 font-bold text-ink">
-                Cotes Christmas Free Gain
+                Cotes Free Gain
               </span>
               <span className="num">
                 {m.gen

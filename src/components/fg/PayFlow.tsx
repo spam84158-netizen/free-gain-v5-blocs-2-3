@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { NumberField } from "@/components/fg/NumberField";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, ChevronRight, Copy, ImageUp, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { NETWORKS, useSettings, type NetworkId } from "@/lib/settings";
-import { INVEST_DEFAULT_DURATION, INVEST_DURATIONS, investDurationLabel, type InvestDuration, MIN_DEPOSIT, MIN_WITHDRAW, CONFIRM_WITHDRAW_ABOVE, WELCOME_RATE, WELCOME_PERCENT, WELCOME_MIN_DEPOSIT, depositFee, depositNet, depositReviewLevel, needsExtraVerification, withdrawFee, withdrawNet } from "@/lib/rules";
+import { INVEST_DEFAULT_DURATION, INVEST_DURATIONS, investDurationLabel, type InvestDuration, MIN_DEPOSIT, MIN_WITHDRAW, CONFIRM_WITHDRAW_ABOVE, WELCOME_RATE, WELCOME_MIN_DEPOSIT, depositFee, depositNet, depositReviewLevel, needsExtraVerification, withdrawFee, withdrawNet } from "@/lib/rules";
 import { PayLogo } from "./PayLogo";
 import { Amount } from "./Amount";
 import { KycForm } from "./KycForm";
@@ -17,13 +16,13 @@ import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/image";
 import { useServerFn } from "@tanstack/react-start";
 import { startWaveCheckout } from "@/lib/wave.functions";
-import { COUNTRIES, DEFAULT_COUNTRY, cleanLocalPhone, countryByCode, showStoredPhone, storedPhone } from "@/lib/countries";
 
 type Contact = { name: string; phone: string };
 const BOOK = "fg-numbers";
 const ME = "fg-my-number";
 const readBook = (): Contact[] => { try { return JSON.parse(localStorage.getItem(BOOK) ?? "[]") as Contact[]; } catch { return []; } };
-const showPhone = showStoredPhone;
+const cleanPhone = (v: string) => v.replace(/\D/g, "").slice(0, 10);
+const showPhone = (p: string) => (p.length === 10 ? `+225 ${p.replace(/(\d{2})(?=\d)/g, "$1 ")}` : p);
 
 type Step = "network" | "number" | "amount" | "identity" | "confirm" | "pay" | "done";
 
@@ -44,7 +43,6 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const [book, setBook] = useState<Contact[]>([]);
   const [who, setWho] = useState<Contact | null>(null);
   const [typed, setTyped] = useState("");
-  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [typedName, setTypedName] = useState("");
   const [q, setQ] = useState("");
   const [amt, setAmt] = useState(dep ? 5000 : 5000);
@@ -53,10 +51,6 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const [busy, setBusy] = useState(false);
-  // Verrou immédiat (le « busy » de React arrive trop tard si on touche deux fois) : une demande ne part qu'une seule fois.
-  const lock = useRef(false);
-  const proofUrl = useMemo(() => (proof ? URL.createObjectURL(proof) : null), [proof]);
-  useEffect(() => () => { if (proofUrl) URL.revokeObjectURL(proofUrl); }, [proofUrl]);
   const waveCheckout = useServerFn(startWaveCheckout);
   // Numéros non mémorisés : on saisit le numéro à chaque opération.
   useEffect(() => { setBook([]); setMe(""); }, []);
@@ -84,9 +78,8 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const amtErr = amt < min ? `Minimum ${fmtF(min)}` : !dep && amt > available ? "Solde disponible insuffisant" : "";
   const pick = (c: Contact) => { setWho(c); setStep("amount"); };
   const submitTyped = () => {
-    const local = cleanLocalPhone(typed, country);
-    if (local.length !== country.digits) { toast.error(`Numéro à ${country.digits} chiffres requis (${country.name})`); return; }
-    const p = storedPhone(local, country);
+    const p = cleanPhone(typed);
+    if (p.length !== 10) { toast.error("Numéro à 10 chiffres requis"); return; }
     const c = { name: typedName.trim() || (!me || p === me ? "Moi" : "Autre numéro"), phone: p };
     if (!me) { localStorage.setItem(ME, p); setMe(p); }
     else if (p !== me && !book.some((b) => b.phone === p)) { const nb = [c, ...book].slice(0, 8); localStorage.setItem(BOOK, JSON.stringify(nb)); setBook(nb); }
@@ -116,8 +109,6 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   // Wave Business: open the Wave app to confirm; the deposit is credited automatically once Wave confirms.
   const payWave = async () => {
     if (!session || !who) { toast.error("Connectez-vous pour déposer"); return; }
-    if (lock.current) return;
-    lock.current = true;
     setBusy(true);
     try {
       const r = await waveCheckout({ data: { amount: amt, phone: who.phone, origin: window.location.origin } });
@@ -125,7 +116,6 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
       if (r.error === "not_configured") { if (acc?.number) setStep("pay"); else toast.error("Paiement Wave pas encore activé."); }
       else if (acc?.number) setStep("pay"); else toast.error("Wave est indisponible pour le moment, réessayez.");
     } catch { if (acc?.number) setStep("pay"); else toast.error("Wave est indisponible pour le moment, réessayez."); }
-    lock.current = false;
     setBusy(false);
   };
 
@@ -142,8 +132,6 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
     if (!session || !net || !who) return;
     if (!proof) { toast.error("Ajoutez la capture d'écran du paiement"); return; }
     if (ref.trim().length < 4) { toast.error("Indiquez la référence de transaction"); return; }
-    if (lock.current) return;
-    lock.current = true;
     setBusy(true);
     const path = `${session.user.id}/${Date.now()}-preuve.jpg`;
     const img = await compressImage(proof);
@@ -156,24 +144,22 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
       if (!upErr) break;
       await new Promise((r) => setTimeout(r, 700 * (i + 1)));
     }
-    if (upErr) { lock.current = false; setBusy(false); toast.error("Envoi de la capture impossible.", { description: /fetch|network/i.test(upErr.message) ? "Connexion instable : vérifiez votre réseau puis réessayez." : upErr.message }); return; }
+    if (upErr) { setBusy(false); toast.error("Envoi de la capture impossible.", { description: /fetch|network/i.test(upErr.message) ? "Connexion instable : vérifiez votre réseau puis réessayez." : upErr.message }); return; }
     // « purpose » et « duration_days » ne sont envoyés que pour batterie / investissement : un dépôt normal marche même avant SQL-V12.
     const extra = purpose === "wallet" ? {} : { purpose, duration_days: purpose === "invest" ? dur : 90 };
     const { error } = await db.from("deposits").insert({ user_id: session.user.id, amount: amt, method: netName, account: who.phone, recipient_number: acc?.number ?? null, proof_path: path, reference: ref.trim().slice(0, 80), status: "pending", ...extra });
     setBusy(false);
-    if (error) { lock.current = false; toast.error("Envoi impossible.", { description: /duplicate|already/i.test(error.message) ? "Cette référence de transaction a déjà été envoyée : votre dépôt est déjà en cours de validation." : error.message }); return; }
+    if (error) { toast.error("Envoi impossible.", { description: error.message }); return; }
     setStep("done");
   };
   const sendWithdrawal = async () => {
     if (!session || !net || !who) return;
-    if (lock.current) return;
-    lock.current = true;
     setBusy(true);
     // Le montant est retiré du solde d'abord (réservé), puis la demande est enregistrée ; en cas d'échec il est rendu.
-    if (!debit(amt, `Retrait ${netName}`, "withdraw")) { lock.current = false; setBusy(false); toast.error("Solde insuffisant ou compte pas encore chargé."); return; }
+    if (!debit(amt, `Retrait ${netName}`, "withdraw")) { setBusy(false); toast.error("Solde insuffisant ou compte pas encore chargé."); return; }
     const { error } = await db.from("withdrawals").insert({ user_id: session.user.id, amount: amt, method: netName, account: who.phone, recipient_name: who.name.slice(0, 60), status: verification ? "reviewing" : "pending" });
     setBusy(false);
-    if (error) { lock.current = false; credit(amt, "Retrait annulé (remboursé)", "refund"); toast.error("Retrait impossible pour le moment.", { description: error.message }); return; }
+    if (error) { credit(amt, "Retrait annulé (remboursé)", "refund"); toast.error("Retrait impossible pour le moment.", { description: error.message }); return; }
     void refresh();
     setStep("done");
   };
@@ -226,12 +212,9 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           {filtered.map((c) => <ContactRow key={c.phone} c={c} onClick={() => pick(c)} onRemove={() => remove(c.phone)} />)}
           <div className="ink-card space-y-4 p-4">
             <div className="flex items-center gap-2 font-display text-base font-bold"><Plus className="size-4" />{me ? "Utiliser un autre numéro" : "Votre numéro mobile money"}</div>
-            <div className="text-xs text-muted-foreground">{country.name} · {country.digits} chiffres</div>
             <div className="flex items-center gap-2 rounded-2xl border-2 border-edge bg-cream p-2">
-              <select aria-label="Pays" value={country.code} onChange={(e) => { setCountry(countryByCode(e.target.value)); setTyped(""); }} className="num min-h-11 shrink-0 rounded-full border-2 border-edge bg-fg-yellow px-2 text-sm font-bold text-ink">
-                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial}</option>)}
-              </select>
-              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanLocalPhone(e.target.value, country))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder={country.code === "CI" ? "07 00 00 00 00" : "Numéro local"} className="num h-12 w-full min-w-0 !border-0 !bg-transparent px-1 !shadow-none text-base font-bold outline-hidden" />
+              <span className="num flex min-h-11 shrink-0 items-center rounded-full border-2 border-edge bg-fg-yellow px-3 text-sm font-bold">+225</span>
+              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanPhone(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder="07 00 00 00 00" className="num h-12 w-full min-w-0 !border-0 !bg-transparent px-1 !shadow-none text-base font-bold outline-hidden" />
             </div>
             {!dep && me && <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Nom du bénéficiaire" aria-label="Nom du bénéficiaire" className="ink-card h-12 w-full bg-cream px-3 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-edge" />}
           </div>
@@ -241,7 +224,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
         {step === "amount" && <>
           <div className="ink-card p-4">
             <div className="eyebrow">Montant (min {fmtF(min)})</div>
-            <div className="mt-3 flex items-baseline gap-2"><NumberField aria-label="Montant" blankZero value={amt} onValue={setAmt} className="num w-full min-w-0 !rounded-none !border-0 !bg-transparent !p-0 text-[clamp(36px,10vw,52px)] font-bold leading-tight !shadow-none outline-hidden" /><span className="num text-2xl font-bold text-foreground">F</span></div>
+            <div className="mt-3 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 !rounded-none !border-0 !bg-transparent !p-0 text-[clamp(36px,10vw,52px)] font-bold leading-tight !shadow-none outline-hidden" /><span className="num text-2xl font-bold text-foreground">F</span></div>
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">{(dep ? [3000, 5000, 10000, 20000] : [2000, 5000, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} aria-pressed={amt === v} className={cn("press ink-chip num min-h-11 px-2 text-xs font-bold", amt === v ? "bg-ink text-cream" : "bg-cream text-ink")}>{fmtF(v)}</button>)}</div>
             {dep && purpose === "invest" && <div className="mt-4 grid grid-cols-2 gap-2">{INVEST_DURATIONS.map((d) => <button key={d} onClick={() => setDur(d)} aria-pressed={dur === d} className={cn("press ink-chip num min-h-11 text-xs font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>{investDurationLabel(d)}</button>)}</div>}
             {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible : <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
@@ -255,7 +238,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <Row k={dep ? `Commission${feeTag(settings.fees.deposit)}` : `Frais${amt >= settings.fees.withdraw.from ? feeTag(settings.fees.withdraw) : ""}`} v={<span className="num text-amber">− {fmtF(fee)}</span>} />
             <Row k={dep ? "Montant crédité" : "Montant net reçu"} v={<span className="num font-bold text-gain">{fmtF(nett)}</span>} />
           </div>
-          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${investDurationLabel(dur)}), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT ? (kyc === "approved" ? ` Bonus de bienvenue de ${fmtF(Math.floor(amt * WELCOME_RATE))} (${WELCOME_PERCENT} %) après validation, à jouer au casino.` : ` Pour recevoir ${WELCOME_PERCENT} % de bonus sur ce dépôt, confirmez d'abord votre pièce d'identité (Portefeuille).`) : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
+          <p className="px-1 text-xs leading-relaxed text-muted-foreground">{dep && purpose === "battery" ? "Cette recharge sert uniquement à la batterie : jauge à 100 %, tours casino offerts et tours de roue. Elle n'ajoute pas d'argent au solde de jeu. " : dep && purpose === "invest" ? `Le montant net est placé directement en investissement (${investDurationLabel(dur)}), séparé du solde de jeu. ` : ""}{dep ? `${depositReviewLevel(amt) === "normal" ? "Procédure normale" : "Vérification supplémentaire"}. Le crédit est appliqué une seule fois, après validation.${purpose === "wallet" && !profile?.welcome_bonus && amt >= WELCOME_MIN_DEPOSIT && kyc === "approved" ? ` Bonus de bienvenue de ${fmtF(Math.floor(amt * WELCOME_RATE))} (15 %) après validation.` : ""}` : `${verification ? kyc === "approved" ? "Votre identité est déjà confirmée ; cette demande suivra une vérification supplémentaire. " : "Après confirmation, vous ajouterez votre pièce d’identité pour ce retrait. " : "Aucune pièce d’identité n’est demandée pour ce montant. "}Le montant est réservé dès l'envoi et remboursé si la demande est refusée.`}</p>
           {amtErr && <p role="alert" className="rounded-2xl border-2 border-fg-red bg-fg-red/10 p-3 text-sm font-bold text-loss">{amtErr}</p>}
           <div className={footerClass}>
           <button disabled={busy || !!amtErr} onClick={() => void toRecap()} className={actionClass}>{busy ? "Envoi…" : dep ? "Continuer vers le paiement" : `Confirmer le retrait de ${fmtF(amt)}`}</button>
@@ -321,13 +304,11 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           </ol>
           <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de transaction" aria-label="Référence de transaction" className="ink-card num h-14 w-full px-4 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-edge" />
           <label className={cn("press ink-card flex min-h-20 cursor-pointer items-center justify-center gap-2 border-dashed p-4 text-center text-sm font-bold focus-within:ring-2 focus-within:ring-edge", proof ? "bg-fg-green/15 text-gain" : "bg-cream text-ink")}>
-            {proofUrl ? <img src={proofUrl} alt="Aperçu de la capture" className="size-16 shrink-0 rounded-lg border-2 border-edge object-cover" /> : <ImageUp className="size-4" />}
-            <span className="flex min-w-0 flex-col items-start text-left">{proof ? <><span className="flex items-center gap-1"><Check className="size-4" />Capture ajoutée</span><span className="text-[11px] font-semibold text-muted-foreground">Touchez pour la changer</span></> : "Ajouter la capture d'écran"}</span>
+            {proof ? <Check className="size-4" /> : <ImageUp className="size-4" />}{proof ? proof.name.slice(0, 28) : "Ajouter la capture d'écran"}
             <input type="file" accept="image/*" aria-label="Capture du paiement" className="sr-only" onChange={(e) => { const input = e.target; const f = input.files?.[0]; if (!f) return; void pickProof(f).finally(() => { input.value = ""; }); }} />
           </label>
-          <p className="px-1 text-xs leading-relaxed text-muted-foreground">La capture d'écran du paiement et la référence sont obligatoires : sans elles, le dépôt ne peut pas être validé. Touchez une seule fois le bouton ; le dépôt n'est crédité qu'une seule fois.</p>
           <div className={footerClass}>
-            <button disabled={busy || !proof || ref.trim().length < 4} onClick={sendDeposit} className={actionClass}>{busy ? "Envoi…" : "J'ai payé, envoyer la preuve"}</button>
+            <button disabled={busy} onClick={sendDeposit} className={actionClass}>{busy ? "Envoi…" : "J'ai payé, envoyer la preuve"}</button>
           </div>
         </>}
 

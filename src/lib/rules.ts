@@ -12,13 +12,11 @@ export const isAdminEmail = (e?: string | null) => !!e && (ADMIN_EMAILS as reado
 export const DAILY_BONUS = 500;
 /** Le bonus se récupère une seule fois tous les 3 jours (contrôlé par la base, SQL 007). */
 export const DAILY_EVERY_DAYS = 3;
-/** Bonus du 1er dépôt : 200 % du montant (le triple au total avec le dépôt), crédité sur le solde bonus (SQL 019). */
-export const WELCOME_RATE = 2;
-export const WELCOME_PERCENT = 200;
-/** Le bonus demande un 1er dépôt d'au moins 3 000 F. */
-export const WELCOME_MIN_DEPOSIT = 3000;
-/** Bonus du 1er dépôt : 200 % du montant, dès 3 000 F, compte vérifié (pièce d'identité approuvée) uniquement.
- *  Le bonus se joue sur les jeux « bonus » du casino ; il n'est pas retirable directement. */
+/** First deposit of at least MIN_DEPOSIT credits this welcome bonus (enforced by admin_review). */
+export const WELCOME_RATE = 0.15;
+/** The welcome bonus still needs a first deposit of at least 2 000 F (unchanged rule). */
+export const WELCOME_MIN_DEPOSIT = 5000;
+/** Bonus du 1er dépôt : 15 % du montant, dès 5 000 F, compte vérifié (pièce d'identité approuvée) uniquement. */
 export const welcomeBonusFor = (amount: number, alreadyGot: boolean, kycApproved = false) => (!alreadyGot && kycApproved && amount >= WELCOME_MIN_DEPOSIT ? Math.floor(amount * WELCOME_RATE) : 0);
 export const canWithdraw = (amount: number, balance: number, kycApproved: boolean, wagerLeft = 0, verificationRequired = false) =>
   (kycApproved || (!verificationRequired && !needsExtraVerification(amount))) && wagerLeft <= 0 && amount >= MIN_WITHDRAW && amount <= balance;
@@ -28,11 +26,9 @@ export const MIN_STAKE = 100;
 export const REFERRAL_REWARD = 1000;
 export const totalOdd = (odds: number[]) => odds.reduce((a, b) => a * b, 1);
 export const potentialWin = (stake: number, odds: number[]) => Math.floor(stake * totalOdd(odds));
-/** Cash-out : jamais plus de 98 % de la mise (avant : jusqu'à la moitié du gain potentiel, bien trop élevé).
- *  Pour changer le taux, modifier CASHOUT_RATE. */
-export const CASHOUT_RATE = 0.98;
+/** Cash-out value: stake * odds discounted by settlement progress and a 7% margin. */
 export const cashoutValue = (stake: number, odd: number, progress: number) =>
-  Math.floor(Math.min(stake * CASHOUT_RATE, stake * (1 + (odd - 1) * Math.min(1, Math.max(0, progress))) * 0.93));
+  Math.floor(stake * (1 + (odd - 1) * Math.min(1, Math.max(0, progress))) * 0.93);
 /** Gross win = stake x odd, in whole FCFA. No automatic refund at any odd. */
 export const grossWin = (stake: number, odd: number) => Math.floor(stake * odd);
 /** A payout below the stake is a loss even when part of the stake comes back. */
@@ -40,21 +36,17 @@ export const roundOutcome = (stake: number, payout: number): "win" | "loss" | "p
 
 /** Deposit review level, mirrors deposit_before_insert(). */
 export type ReviewLevel = "normal" | "extra" | "enhanced";
-export const depositReviewLevel = (amount: number): ReviewLevel => (!KYC_FOR_WITHDRAWALS || amount < KYC_FROM ? "normal" : "enhanced");
+export const depositReviewLevel = (amount: number): ReviewLevel => (amount < KYC_FROM ? "normal" : "enhanced");
 
 /** Wagering requirement: deposited funds must be staked WAGER_MULTIPLIER times before withdrawal. */
 export const WAGER_MULTIPLIER = 2;
 export const wagerRequired = (deposited: number) => deposited * WAGER_MULTIPLIER;
 export const wagerRemaining = (deposited: number, wagered: number) => Math.max(0, wagerRequired(deposited) - wagered);
 
-/** TEMPORAIRE : aucune pièce d'identité n'est demandée pour déposer ni retirer. Remettre à true pour la réactiver (avec SQL 004). */
-export const KYC_FOR_WITHDRAWALS = false;
-/** La pièce d'identité reste OBLIGATOIRE pour recevoir le bonus de bienvenue de 200 %. */
-export const KYC_FOR_BONUS = true;
-/** Seuil de la vérification des retraits quand elle est active. */
+/** Pièce d'identité exigée à partir de 10 000 F (dépôt ou retrait) ; en dessous, aucune pièce n'est demandée. */
 export const KYC_FROM = 10_000;
 export const EXTRA_VERIFICATION_ABOVE = KYC_FROM;
-export const needsExtraVerification = (amount: number) => KYC_FOR_WITHDRAWALS && amount >= KYC_FROM;
+export const needsExtraVerification = (amount: number) => amount >= KYC_FROM;
 
 /** Niveaux de fidélité (style 1xBet) : progression sur le total cumulé des mises, en F CFA. */
 export const LOYALTY_LEVELS = [

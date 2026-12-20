@@ -34,22 +34,3 @@
   50%      { opacity: 0.9;  transform: scale(1.06); }
 }
 
-
-/* Page « Mise à jour » : des nuages qui défilent doucement de gauche à droite. */
-.fg-drift {
-  position: absolute;
-  left: -45vw;
-  animation: fg-drift-x var(--dur, 24s) linear infinite;
-  animation-delay: var(--delay, 0s);
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-@keyframes fg-drift-x {
-  from { transform: translateX(0); }
-  to   { transform: translateX(190vw); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fg-drift { animation-duration: 90s; }
-}

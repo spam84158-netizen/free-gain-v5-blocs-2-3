@@ -74,41 +74,6 @@ export async function sendTelegram(text: string, button?: { text: string; url: s
   return { ok: false, reason };
 }
 
-/** Envoie une image (PNG) avec légende dans le MÊME groupe que les notifications. Même ordre d'essai que sendTelegram. */
-export async function sendTelegramPhoto(image: Blob, fileName: string, caption: string): Promise<{ ok: boolean; reason: string; chat?: string }> {
-  const token = secret("TELEGRAM_BOT_TOKEN");
-  if (!token) return { ok: false, reason: "TELEGRAM_BOT_TOKEN absent des secrets du Worker." };
-  const configured = normalizeChatId(secret("TELEGRAM_SUPPORT_CHAT_ID"));
-  const targets = [...new Set([configured, `@${TELEGRAM_GROUP_HANDLE}`].filter((x): x is string => !!x))];
-  const thread = Number(secret("TELEGRAM_SUPPORT_THREAD_ID"));
-  const hide = (t: string) => t.split(token).join("«jeton»");
-  const send = async (chat: string): Promise<TgResult> => {
-    try {
-      const form = new FormData();
-      form.set("chat_id", chat);
-      form.set("caption", caption.slice(0, 1000));
-      if (Number.isInteger(thread) && thread > 0) form.set("message_thread_id", String(thread));
-      form.set("photo", image, fileName);
-      const r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: form, signal: AbortSignal.timeout(20_000) });
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; description?: string; parameters?: { migrate_to_chat_id?: number } };
-      const out: TgResult = { ok: j.ok === true, status: r.status, description: hide(j.description ?? (r.ok ? "" : `HTTP ${r.status}`)) };
-      if (j.parameters?.migrate_to_chat_id) out.migrateTo = j.parameters.migrate_to_chat_id;
-      return out;
-    } catch (e) {
-      return { ok: false, status: 0, description: hide(`réseau : ${String((e as { message?: string })?.message ?? e).slice(0, 120)}`) };
-    }
-  };
-  let reason = "Aucune destination.";
-  for (const chat of targets) {
-    let res = await send(chat);
-    if (!res.ok && res.migrateTo) res = await send(String(res.migrateTo));
-    if (res.ok) return { ok: true, reason: "", chat };
-    reason = explainTelegram(res);
-    if (res.status === 401) break;
-  }
-  return { ok: false, reason };
-}
-
 export type DiagLine = { level: "ok" | "warn" | "bad"; label: string; detail: string };
 
 /** Contrôle pas à pas : jeton, groupe, présence et droits du bot, puis (option) message d'essai. */

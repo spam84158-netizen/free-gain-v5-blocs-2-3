@@ -85,7 +85,7 @@ export function InstallGate() {
         <div className="flex flex-wrap items-center gap-3">
           <img src={fox} alt="" className="size-12 shrink-0 rounded-full border-2 border-edge object-cover" />
           <div className="min-w-0 flex-1 basis-36">
-            <div className="font-display text-base font-extrabold">Installer Christmas Free Gain</div>
+            <div className="font-display text-base font-extrabold">Installer Free Gain</div>
             <p className="text-xs leading-relaxed text-muted-foreground">{kind === "ios" ? "Sur iPhone : Partager puis « Sur l'écran d'accueil »." : "Plein écran, accès rapide, notifications."}</p>
           </div>
           <button onClick={onTap} className="ink-btn shrink-0 bg-fg-yellow px-4 text-xs text-ink">{kind === "ios" ? "Comment ?" : "Installer"}</button>
@@ -109,7 +109,7 @@ export function InstallGate() {
   const bigBtn = "ink-btn mt-6 min-h-14 w-full gap-2 whitespace-normal bg-fg-yellow px-4 py-3 text-center text-base text-ink";
   let body: React.ReactNode;
   if (done) {
-    body = <div className="ink-card mt-6 bg-fg-green p-5 text-center text-sm leading-relaxed text-ink"><CheckCircle2 className="mx-auto mb-3 size-10 text-foreground" />Application installée. Ouvre <b>Christmas Free Gain</b> depuis ton écran d'accueil.</div>;
+    body = <div className="ink-card mt-6 bg-fg-green p-5 text-center text-sm leading-relaxed text-ink"><CheckCircle2 className="mx-auto mb-3 size-10 text-foreground" />Application installée. Ouvre <b>Free Gain</b> depuis ton écran d'accueil.</div>;
   } else if (inApp) {
     body = <>
       <div className="ink-card mt-6 bg-fg-yellow p-4 text-center text-sm font-semibold leading-relaxed text-ink">Tu es dans le navigateur de WhatsApp, Facebook ou d'une autre appli. L'installation y est bloquée.</div>
@@ -139,7 +139,7 @@ export function InstallGate() {
       {iosOther && <li className="ink-card bg-fg-yellow p-4 text-center text-sm font-semibold leading-relaxed text-ink">Sur iPhone, utilise <b>Safari</b> : copie le lien et colle-le dans Safari.</li>}
       <Step n={1}>Touche le bouton <b>Partager</b> <Share className="inline size-4 text-foreground" /> tout en bas de l'écran (la flèche en dessous le montre).</Step>
       <Step n={2}>Descends dans la liste et choisis <b>« Sur l'écran d'accueil »</b> <PlusSquare className="inline size-4" />.</Step>
-      <Step n={3}>Touche <b>Ajouter</b> en haut à droite. L'icône Christmas Free Gain apparaît sur ton écran.</Step>
+      <Step n={3}>Touche <b>Ajouter</b> en haut à droite. L'icône Free Gain apparaît sur ton écran.</Step>
     </ol>;
   } else {
     body = <ol className="mt-6 space-y-3">
@@ -154,7 +154,7 @@ export function InstallGate() {
         <div className="crossmarks flex flex-col items-center rounded-[28px] border-2 border-edge bg-ink px-5 py-6 text-center text-cream" style={{ boxShadow: "0 6px 0 var(--fg-red)" }}>
           <img src={fox} alt="" className="size-20 rounded-full border-2 border-cream object-cover" />
           <div className="mt-4 rounded-full border-2 border-edge bg-fg-yellow px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-ink">Facultatif</div>
-          <h1 className="mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">Installer Christmas Free Gain</h1>
+          <h1 className="mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">Installer Free Gain</h1>
           <p className="mt-3 text-sm leading-relaxed text-cream/75">Gratuite, légère, sans Play Store. Ça prend 10 secondes et l'appli s'ouvre ensuite en plein écran.</p>
         </div>
 

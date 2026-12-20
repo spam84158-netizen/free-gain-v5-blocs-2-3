@@ -3,17 +3,17 @@ import { ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => ({ meta: [
-    { title: "Politique de confidentialité — Christmas Free Gain" },
-    { name: "description", content: "Comment Christmas Free Gain collecte, utilise et protège vos données personnelles." },
-    { property: "og:title", content: "Politique de confidentialité — Christmas Free Gain" },
-    { property: "og:description", content: "Données collectées, finalités, sécurité et vos droits sur Christmas Free Gain." },
+    { title: "Politique de confidentialité — Free Gain" },
+    { name: "description", content: "Comment Free Gain collecte, utilise et protège vos données personnelles." },
+    { property: "og:title", content: "Politique de confidentialité — Free Gain" },
+    { property: "og:description", content: "Données collectées, finalités, sécurité et vos droits sur Free Gain." },
     { property: "og:type", content: "article" },
   ] }),
   component: Privacy,
 });
 
 const sections: [string, string][] = [
-  ["1. Qui sommes-nous", "Christmas Free Gain est une plateforme de paris sportifs et de jeux de casino en ligne, réservée aux personnes de 18 ans et plus. Cette politique explique quelles données nous collectons et pourquoi."],
+  ["1. Qui sommes-nous", "Free Gain est une plateforme de paris sportifs et de jeux de casino en ligne, réservée aux personnes de 18 ans et plus. Cette politique explique quelles données nous collectons et pourquoi."],
   ["2. Données de compte", "Lors de l'inscription : adresse e-mail, mot de passe (stocké chiffré), nom affiché, et le cas échéant les informations transmises par Google ou Apple si vous vous connectez avec eux."],
   ["3. Paiements Mobile Money", "Pour les dépôts et retraits (Wave, MTN, Orange, Moov) : numéro de téléphone, réseau, montant, référence de transaction et capture de preuve de paiement. Nous ne conservons jamais votre code secret Mobile Money."],
   ["4. Vérification d'identité (KYC)", "Pour un retrait supérieur à 3 000 F, une pièce d'identité peut être demandée. Elle sert uniquement à vérifier que le compte vous appartient et à prévenir la fraude ; seul l'administrateur y a accès."],
@@ -47,7 +47,7 @@ function Privacy() {
       <div className="space-y-5">
         {sections.map(([t, b], index) => (
           <section key={t} id={`section-${index + 1}`} className="ink-card scroll-mt-24 p-5 sm:p-7">
-            <div className="eyebrow mb-3">Christmas Free Gain · <span className="num">{String(index + 1).padStart(2, "0")}</span></div>
+            <div className="eyebrow mb-3">Free Gain · <span className="num">{String(index + 1).padStart(2, "0")}</span></div>
             <h2 className="font-display text-xl font-extrabold tracking-tight">{t}</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">{b}</p>
           </section>

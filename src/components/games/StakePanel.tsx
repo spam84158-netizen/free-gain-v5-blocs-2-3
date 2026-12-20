@@ -1,5 +1,4 @@
 import { useStore } from "@/lib/store";
-import { NumberField } from "@/components/fg/NumberField";
 import { sfx } from "@/lib/sfx";
 import { FREE_ROUND_MAX_STAKE, acceptsBonus, roundOutcome } from "@/lib/rules";
 import { useSettings } from "@/lib/settings";
@@ -23,7 +22,7 @@ export function StakeInput({ stake, setStake, disabled, compact }: { stake: numb
     return (
       <div className="space-y-1.5">
         <div className="flex items-center gap-1">
-          <NumberField disabled={disabled} value={stake} onValue={setStake}
+          <input disabled={disabled} inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
             aria-label="Mise en F CFA" className="num h-10 min-w-0 flex-1 rounded-md border bg-background px-2 text-base outline-none focus:border-primary disabled:opacity-50" />
           <span className="num text-xs text-muted-foreground">F</span>
         </div>
@@ -38,7 +37,7 @@ export function StakeInput({ stake, setStake, disabled, compact }: { stake: numb
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <span className="eyebrow w-12">Mise</span>
-        <NumberField disabled={disabled} value={stake} onValue={setStake}
+        <input disabled={disabled} inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
           aria-label="Mise en F CFA" className="num h-12 min-w-0 flex-1 rounded-md border bg-background px-3 text-base outline-none focus:border-primary disabled:opacity-50" />
         <span className="num text-sm text-muted-foreground">F</span>
       </div>

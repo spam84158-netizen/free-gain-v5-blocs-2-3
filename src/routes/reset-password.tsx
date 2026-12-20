@@ -6,10 +6,10 @@ import { supabase } from "@/lib/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [
-    { title: "Nouveau mot de passe — Christmas Free Gain" },
-    { name: "description", content: "Choisissez un nouveau mot de passe pour votre compte Christmas Free Gain." },
-    { property: "og:title", content: "Nouveau mot de passe — Christmas Free Gain" },
-    { property: "og:description", content: "Réinitialisation du mot de passe Christmas Free Gain." },
+    { title: "Nouveau mot de passe — Free Gain" },
+    { name: "description", content: "Choisissez un nouveau mot de passe pour votre compte Free Gain." },
+    { property: "og:title", content: "Nouveau mot de passe — Free Gain" },
+    { property: "og:description", content: "Réinitialisation du mot de passe Free Gain." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },

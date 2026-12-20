@@ -43,10 +43,10 @@ const SCENES: Record<string, string> = {
 export const Route = createFileRoute("/casino/$slug")({
   loader: ({ params }) => { const g = gameBySlug(params.slug); if (!g) throw notFound(); return { name: g.name, tagline: g.tagline }; },
   head: ({ loaderData }) => ({ meta: [
-    { title: loaderData ? `${loaderData.name} — Casino Christmas Free Gain` : "Jeu — Christmas Free Gain" },
-    { name: "description", content: loaderData?.tagline ?? "Jeu du casino Christmas Free Gain" },
-    { property: "og:title", content: loaderData ? `${loaderData.name} — Christmas Free Gain` : "Jeu — Christmas Free Gain" },
-    { property: "og:description", content: loaderData?.tagline ?? "Casino Christmas Free Gain" },
+    { title: loaderData ? `${loaderData.name} — Casino Free Gain` : "Jeu — Free Gain" },
+    { name: "description", content: loaderData?.tagline ?? "Jeu du casino Free Gain" },
+    { property: "og:title", content: loaderData ? `${loaderData.name} — Free Gain` : "Jeu — Free Gain" },
+    { property: "og:description", content: loaderData?.tagline ?? "Casino Free Gain" },
   ] }),
   component: GamePage,
 });
@@ -99,7 +99,7 @@ function GamePage() {
         <div className="flex items-center gap-3">
           <img src={g.img} alt="" className="size-14 shrink-0 rounded-2xl border-2 border-cream object-cover sm:size-20" />
           <div className="min-w-0">
-            <div className="text-[10px] font-bold uppercase tracking-widest opacity-70">Christmas Free Gain · Casino Originals</div>
+            <div className="text-[10px] font-bold uppercase tracking-widest opacity-70">Free Gain · Casino Originals</div>
             <h1 className="mt-1 break-words font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{g.name}</h1>
           </div>
         </div>

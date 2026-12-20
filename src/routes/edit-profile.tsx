@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/edit-profile")({
-  head: () => ({ meta: [{ title: "Modifier mon profil — Christmas Free Gain" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Modifier mon profil — Free Gain" }, { name: "robots", content: "noindex" }] }),
   component: EditProfile,
 });
 

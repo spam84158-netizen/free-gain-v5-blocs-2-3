@@ -16,7 +16,7 @@ import AnimatedCloud from "@/components/AnimatedCloud";
 import "@/components/AnimatedCloud.css";
 
 export const Route = createFileRoute("/assistant")({
-  head: () => ({ meta: [{ title: "Assistance — Christmas Free Gain" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Assistance — Free Gain" }, { name: "robots", content: "noindex" }] }),
   component: AssistantPage,
 });
 

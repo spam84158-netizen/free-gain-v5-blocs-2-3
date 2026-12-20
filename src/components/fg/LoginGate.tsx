@@ -27,7 +27,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
     if (ready && !session && !open) void nav({ to: "/login", replace: true });
   }, [ready, session, open, nav]);
   const connecting = !(open || (ready && session));
-  // Pendant la connexion : plus de « Connexion en cours… », c'est l'écran d'intro (10 s, avec la musique) qui s'affiche par-dessus.
+  // Pendant la connexion : plus de « Connexion en cours… », c'est l'écran d'intro (7 s, avec la musique) qui s'affiche par-dessus.
   useEffect(() => {
     if (!connecting) return;
     const t = window.setTimeout(() => window.dispatchEvent(new Event(SHOW_INTRO_EVENT)), 60);
