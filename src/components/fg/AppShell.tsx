@@ -40,6 +40,12 @@ const rail = [
   { to: "/faq", label: "Aide", icon: HelpCircle },
 ] as const;
 
+// Le solde de l'en-tête n'apparaît que là où l'on mise, dépose, retire ou suit son argent.
+// Absent ailleurs (TV, communauté, promotions, parrainage, quiz, modification du profil, assistance, administration).
+// Pour ajouter / retirer une page : modifier cette liste (un début de chemin suffit).
+const BALANCE_PAGES = ["/sports", "/match", "/casino", "/bets", "/wallet", "/invest", "/profile", "/verification"] as const;
+const showsBalance = (path: string) => path === "/" || BALANCE_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
+
 const isActive = (path: string, to: string) => (to === "/" ? path === "/" : path.startsWith(to));
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -99,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <Link to="/" aria-label="Christmas Free Gain — Accueil" className="fg-header-logo-m flex shrink-0 items-center gap-1.5"><Logo size={34} /><span className="fg-wordmark hidden min-[440px]:inline"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></span></Link>
           )}
-          <BalanceMenu onGate={handleWalletGate} />
+          {showsBalance(path) ? <BalanceMenu onGate={handleWalletGate} /> : <span className="flex-1" aria-hidden />}
           <Link to="/tv" aria-label="Free Gain TV" aria-current={path.startsWith("/tv") ? "page" : undefined} className="fg-iconbtn shrink-0"><Tv className="size-5" /></Link>
           {session && <button type="button" onClick={openMessages} aria-label={unreadMsgs > 0 ? `Notifications, ${unreadMsgs} non lue${unreadMsgs > 1 ? "s" : ""}` : "Notifications"} className="fg-iconbtn relative shrink-0"><Bell className="size-5" />{unreadMsgs > 0 && <span className="num absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full border border-edge bg-fg-red px-1 text-[10px] font-bold leading-4 text-white">{unreadMsgs > 9 ? "9+" : unreadMsgs}</span>}</button>}
           <div className="hidden sm:block"><SoundToggle /></div>

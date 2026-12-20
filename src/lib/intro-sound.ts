@@ -3,8 +3,8 @@
 // Aucun fichier présent = aucun son, l'écran fonctionne quand même.
 import { getVolume, soundOn } from "./sfx";
 
-/** Noms acceptés : intro-1.mp3 … intro-12.mp3 (on peut en mettre autant ou aussi peu qu'on veut). */
-export const INTRO_SOUND_COUNT = 12;
+/** Les 3 morceaux : intro-1.mp3, intro-2.mp3, intro-3.mp3. Un ancien fichier intro-4 … intro-12 resté dans le dépôt n'est JAMAIS joué. */
+export const INTRO_SOUND_COUNT = 3;
 export const introSoundUrl = (n: number) => `/sounds/intro/intro-${n}.mp3`;
 const LAST_KEY = "fg-intro-last";
 

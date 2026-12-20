@@ -58,6 +58,11 @@ export default {
     if (new URL(request.url).pathname === "/api/min-build") {
       return new Response(JSON.stringify({ min: await getMinBuild() }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
     }
+    // Notifications push (appli fermée) : clé publique, abonnement, envoi de la mise à jour (administrateur).
+    if (new URL(request.url).pathname.startsWith("/api/push/")) {
+      const { handlePush } = await import("./lib/push-api.server");
+      return handlePush(request);
+    }
     // Diagnostic technique (IA, Telegram, clés) : réservé à qui connaît DIAG_KEY.
     if (new URL(request.url).pathname === "/api/diag") {
       const { handleDiag } = await import("./lib/diag.server");

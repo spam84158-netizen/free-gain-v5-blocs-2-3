@@ -23,7 +23,25 @@ const UPDATE_BC_KEY = "fg-update-broadcast-id";
 const UPDATE_DEFAULT_TITLE = "Mise à jour disponible";
 const UPDATE_DEFAULT_BODY = "Une nouvelle version de Christmas Free Gain est prête. Mettez à jour pour garder toutes les fonctions. Votre compte reste connecté et votre solde ne change pas.";
 
+/** Envoie « Mise à jour disponible » en notification push à tous les appareils abonnés (même appli fermée), par paquets. */
+async function pushUpdateToAll(title: string, body: string): Promise<{ sent: number; failed: number }> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token ?? "";
+  let cursor: string | null = null, sent = 0, failed = 0, pages = 0;
+  do {
+    const r: Response = await fetch("/api/push/send-update", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ title, body, cursor }) });
+    const j = (await r.json().catch(() => ({}))) as { ok?: boolean; reason?: string; sent?: number; failed?: number; cursor?: string | null };
+    if (!r.ok || !j.ok) {
+      const why = j.reason === "vapid-absent" ? "clés VAPID absentes du Worker (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY)" : j.reason === "base" ? "table des abonnements absente : exécutez le SQL 022" : j.reason === "reserve-administrateur" ? "réservé à l'administrateur" : `erreur ${r.status}`;
+      throw new Error(why);
+    }
+    sent += j.sent ?? 0; failed += j.failed ?? 0; cursor = j.cursor ?? null; pages++;
+  } while (cursor && pages < 250);
+  return { sent, failed };
+}
+
 function UpdateNoticeAdmin({ onPublished }: { onPublished?: () => void }) {
+  const [pushing, setPushing] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [image, setImage] = useState<string | null>(null);
@@ -91,6 +109,17 @@ function UpdateNoticeAdmin({ onPublished }: { onPublished?: () => void }) {
       </label>
       {image && !file && <button type="button" onClick={() => setImage(null)} className="text-xs text-loss">Retirer la photo</button>}
       <button disabled={busy} type="button" onClick={() => void save()} className="ink-btn min-h-12 w-full bg-fg-yellow font-bold text-ink">{busy ? "Enregistrement..." : "Enregistrer"}</button>
+      <div className="space-y-2 border-t pt-3">
+        <p className="text-xs text-muted-foreground">Notification sur l'écran de tous les appareils abonnés, même application fermée. À envoyer quand le site est déjà en ligne avec la nouvelle version. Toucher la notification ouvre l'application sur la page de mise à jour.</p>
+        <button disabled={pushing} type="button" onClick={() => {
+          if (!window.confirm("Envoyer la notification de mise à jour à tous les appareils abonnés ?")) return;
+          setPushing(true);
+          void pushUpdateToAll(title.trim() || UPDATE_DEFAULT_TITLE, message.trim() || UPDATE_DEFAULT_BODY)
+            .then((r) => toast.success(`Notification envoyée à ${r.sent} appareil${r.sent > 1 ? "s" : ""}`, { description: r.failed ? `${r.failed} échec(s) temporaire(s).` : undefined }))
+            .catch((e) => toast.error("Envoi impossible", { description: e instanceof Error ? e.message : String(e) }))
+            .finally(() => setPushing(false));
+        }} className="ink-btn min-h-12 w-full bg-fg-red font-bold text-white">{pushing ? "Envoi en cours..." : "Envoyer la notification à tous"}</button>
+      </div>
     </div>
   );
 }

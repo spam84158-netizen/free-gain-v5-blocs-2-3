@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, RefreshCw } from "lucide-react";
 import { notify } from "@/lib/notify";
+import { ensurePushSubscription } from "@/lib/push";
 import { sfx } from "@/lib/sfx";
 import { UpdateProgress } from "./UpdateProgress";
 import { BroadcastMedia } from "./BroadcastMedia";
@@ -26,6 +27,10 @@ export function UpdateNotifier() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // Appareil qui a déjà accepté les notifications : abonnement aux notifications push (réception appli fermée).
+    const pushTimer = window.setTimeout(() => void ensurePushSubscription(), 3000);
+    const onSwMsg = (ev: MessageEvent) => { if (ev.data === "fg-push-resubscribe") void ensurePushSubscription(); };
+    navigator.serviceWorker?.addEventListener?.("message", onSwMsg);
     const done = () => setIntro(true);
     window.addEventListener("fg:intro-finished", done);
     if ((window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone) done();
@@ -56,7 +61,7 @@ export function UpdateNotifier() {
         cleanup = () => reg.removeEventListener("updatefound", onFound);
       });
     }
-    return () => { window.removeEventListener("fg:intro-finished", done); window.clearTimeout(fallback); window.removeEventListener("fg:update-available", show); window.removeEventListener("fg:update-required", force); cleanup(); };
+    return () => { window.clearTimeout(pushTimer); navigator.serviceWorker?.removeEventListener?.("message", onSwMsg); window.removeEventListener("fg:intro-finished", done); window.clearTimeout(fallback); window.removeEventListener("fg:update-available", show); window.removeEventListener("fg:update-required", force); cleanup(); };
   }, []);
 
   // Photo et message réglés par l'administrateur (lus seulement quand une mise à jour existe).

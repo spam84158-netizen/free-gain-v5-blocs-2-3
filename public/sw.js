@@ -1,5 +1,5 @@
 /* Free Gain — Service Worker v44 : aucune mise en cache de pages (jamais d'ancienne version), notifications. */
-const VERSION = "fg-v81-2026-12-20";
+const VERSION = "fg-v82-2026-12-20";
 
 self.addEventListener("install", () => { self.skipWaiting(); });
 
@@ -36,9 +36,17 @@ self.addEventListener("notificationclick", (e) => {
   );
 });
 
-// Prêt pour de vraies notifications push (appli fermée) quand un serveur push sera branché.
+// Notifications push reçues même appli fermée : bannière en haut de l'écran, son et vibration, elle reste jusqu'au toucher.
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Christmas Free Gain", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Christmas Free Gain", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: d.tag }));
+  e.waitUntil(self.registration.showNotification(d.title || "Christmas Free Gain", {
+    body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" },
+    tag: d.tag, renotify: !!d.tag, requireInteraction: true, vibrate: [200, 100, 200, 100, 200], silent: false, timestamp: Date.now(),
+  }));
+});
+
+// Si le navigateur renouvelle l'abonnement, on le réenregistre côté serveur à la prochaine ouverture.
+self.addEventListener("pushsubscriptionchange", () => {
+  self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => list.forEach((c) => c.postMessage("fg-push-resubscribe")));
 });
