@@ -47,7 +47,7 @@ export function GroupMembers({ onBack }: { onBack: () => void }) {
       <ul className="flex-1 divide-y divide-edge/30 overflow-y-auto overscroll-contain px-3">
         <li className="flex items-center gap-3 py-2.5">
           <MemberAvatar name="Communauté" admin size={40} />
-          <span className="flex min-w-0 items-center gap-1 text-sm font-bold"><span className="truncate">Communauté Free Gain</span><BlueBadge size={14} /></span>
+          <span className="flex min-w-0 items-center gap-1 text-sm font-bold"><span className="truncate">Communauté Christmas Free Gain</span><BlueBadge size={14} /></span>
         </li>
         {all.slice(0, shown).map((m) => (
           <li key={m.id} className="flex items-center gap-3 py-2.5">

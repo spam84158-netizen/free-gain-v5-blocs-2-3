@@ -101,14 +101,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Free Gain — Paris sportifs & casino" },
+      { title: "Christmas Free Gain — Paris sportifs & casino" },
       { name: "description", content: "Paris sportifs, casino original et bonus en F CFA." },
-      { property: "og:title", content: "Free Gain — Paris sportifs & casino" },
+      { property: "og:title", content: "Christmas Free Gain — Paris sportifs & casino" },
       { property: "og:description", content: "Paris sportifs, casino original et bonus en F CFA." },
       { name: "theme-color", content: "#0b0b0c" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Free Gain" },
+      { name: "apple-mobile-web-app-title", content: "Christmas Free Gain" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "format-detection", content: "telephone=no" },
       { property: "og:type", content: "website" },
@@ -119,9 +119,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico?v=58", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.ico?v=77", type: "image/x-icon" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=58" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=77" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" },
@@ -160,7 +160,8 @@ function BanGate() {
     return <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true"><span className="animate-pulse opacity-60"><Logo size={56} /></span></div>;
   }
   if (session && isBanned(profile?.status)) {
-    return path === "/assistant" || path.startsWith("/assistant/") ? <Outlet /> : <BannedScreen />;
+    // La page de mise à jour s'affiche aussi chez les comptes bannis (tous les appareils doivent passer en dernière version).
+    return <>{path === "/assistant" || path.startsWith("/assistant/") ? <Outlet /> : <BannedScreen />}<UpdateNotifier /></>;
   }
   return (
     <>

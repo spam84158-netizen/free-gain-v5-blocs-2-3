@@ -17,7 +17,7 @@ export type Settings = {
   match_odds: Record<string, [number, number, number]>;
   /** Cotes 1X2 appliquées aux matchs sans aucune cote (désactivé tant que non renseigné). */
   default_odds: { enabled: boolean; odds: [number, number, number] };
-  /** Générateur de cotes Free Gain (football) : réglages centralisés, appliqués par le serveur à tous les matchs. */
+  /** Générateur de cotes Christmas Free Gain (football) : réglages centralisés, appliqués par le serveur à tous les matchs. */
   odds_engine: OddsConfig;
 };
 export type NetworkId = "wave" | "orange" | "mtn" | "moov" | "celpaid";
@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   games: { penalty: { enabled: true, difficulty: "normal" } },
   limits: { min_deposit: MIN_DEPOSIT, min_withdraw: MIN_WITHDRAW, wager_multiplier: 2, extra_verification_above: 10000, invest_max: 500000, invest_withdraw_min: 5000 },
   comments: { enabled: true, show_fiction_labels: false },
-  telegram: { enabled: true, name: "Free Gain 2", url: "https://t.me/FreeGain1", description: "Retrouvez nos actualités et prédictions." },
+  telegram: { enabled: true, name: "Christmas Free Gain 2", url: "https://t.me/FreeGain1", description: "Retrouvez nos actualités et prédictions." },
   notifications: { deposits: true, withdrawals: true, investments: true },
   animations: { win: true, loss: true },
   accounts: { wave: { enabled: true, number: "0565313998", name: "" }, orange: { enabled: false, number: "", name: "" }, mtn: { enabled: true, number: "0565313998", name: "" }, moov: { enabled: false, number: "", name: "" }, celpaid: { enabled: false, number: "", name: "" } },

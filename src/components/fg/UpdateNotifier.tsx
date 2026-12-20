@@ -8,7 +8,7 @@ import { BroadcastMedia } from "./BroadcastMedia";
 type Notice = { title?: string; message?: string; image_url?: string };
 const DEFAULT_NOTICE: Required<Pick<Notice, "title" | "message">> = {
   title: "Mise à jour disponible",
-  message: "Une nouvelle version de Free Gain est prête. Mettez à jour pour garder toutes les fonctions. Votre compte reste connecté et votre solde ne change pas.",
+  message: "Une nouvelle version de Christmas Free Gain est prête. Mettez à jour pour garder toutes les fonctions. Votre compte reste connecté et votre solde ne change pas.",
 };
 
 /**
@@ -28,11 +28,12 @@ export function UpdateNotifier() {
     if (typeof window === "undefined") return;
     const done = () => setIntro(true);
     window.addEventListener("fg:intro-finished", done);
-    const fallback = window.setTimeout(done, 6000); // si l'écran d'accueil ne signale rien
+    if ((window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone) done();
+    const fallback = window.setTimeout(done, 12000); // si l'écran d'accueil ne signale rien (l'intro dure 10 s)
     const show = (e?: Event) => {
       const t = (e as CustomEvent<{ target?: string }> | undefined)?.detail?.target;
       if (t) targets.current.add(t);
-      setPending((v) => { if (!v) { sfx("notify"); void notify("Free Gain — mise à jour", "Une nouvelle version est prête. Ouvrez l'application pour l'installer.", { tag: "fg-update", url: "/" }); } return true; });
+      setPending((v) => { if (!v) { sfx("notify"); void notify("Christmas Free Gain — mise à jour", "Une nouvelle version est prête. Ouvrez l'application pour l'installer.", { tag: "fg-update", url: "/" }); } return true; });
     };
     // Mise à jour demandée par le serveur : OBLIGATOIRE, pas de « Plus tard ».
     const force = (e: Event) => {

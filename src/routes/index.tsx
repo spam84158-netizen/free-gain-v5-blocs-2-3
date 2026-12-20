@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gift, Users, Percent, ArrowDownLeft, ArrowUpRight, Trophy, Dices, TrendingUp, ArrowRight, MessagesSquare } from "lucide-react";
+import { Gift, Users, Percent, ArrowDownLeft, ArrowUpRight, Trophy, Dices, TrendingUp, ArrowRight, MessagesSquare, Eye, EyeOff } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { useMatches } from "@/lib/use-matches";
@@ -12,9 +12,9 @@ import { DailyBonus } from "@/components/fg/DailyBonus";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "Free Gain — Pariez, jouez et gagnez" },
-    { name: "description", content: "Matchs en direct, casino original Free Gain, bonus et parrainage en F CFA." },
-    { property: "og:title", content: "Free Gain — Pariez, jouez et gagnez" },
+    { title: "Christmas Free Gain — Pariez, jouez et gagnez" },
+    { name: "description", content: "Matchs en direct, casino original Christmas Free Gain, bonus et parrainage en F CFA." },
+    { property: "og:title", content: "Christmas Free Gain — Pariez, jouez et gagnez" },
     { property: "og:description", content: "Matchs en direct, casino original, bonus et parrainage." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { list: matches, real } = useMatches();
-  const { balance, bonus, hidden } = useStore();
+  const { balance, bonus, hidden, set } = useStore();
   const live = matches.filter((m) => m.live).slice(0, 4);
   const upcoming = matches.filter((m) => !m.live).slice(0, 6);
   const actions = [
@@ -33,17 +33,11 @@ function Home() {
   ];
   return (
     <div className="fg-home fg-stagger">
-      <h1 className="sr-only">Free Gain — paris sportifs et casino</h1>
+      <h1 className="sr-only">Christmas Free Gain — paris sportifs et casino</h1>
 
-      <section className="mx-4 rounded-[22px] border-2 border-edge bg-ink p-4 text-cream" style={{ boxShadow: "0 4px 0 var(--fg-red)" }} aria-label="Votre portefeuille">
-        <div className="flex items-end justify-between gap-4">
-          <div className="min-w-0"><div className="text-xs font-bold uppercase tracking-widest opacity-70">Mon solde</div><div className="num mt-1 truncate text-[28px] font-bold leading-none">{hidden ? "••••• F" : fmtF(balance)}</div></div>
-          <div className="shrink-0 rounded-full bg-fg-yellow px-3 py-1 text-right text-ink"><span className="text-[10px] font-bold uppercase">Bonus </span><span className="num text-sm font-bold">{hidden ? "•••" : fmtF(bonus)}</span></div>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <Link to="/wallet" search={{ tab: "dep" }} className="ink-btn !min-h-13 bg-fg-green text-base text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowDownLeft className="size-5" />Déposer</Link>
-          <Link to="/wallet" search={{ tab: "wd" }} className="ink-btn !min-h-13 bg-cream text-base text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowUpRight className="size-5" />Retirer</Link>
-        </div>
+      <section className="mx-4 grid grid-cols-2 gap-3" aria-label="Déposer et retirer">
+        <Link to="/wallet" search={{ tab: "dep" }} className="ink-btn !min-h-13 bg-fg-green text-base text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowDownLeft className="size-5" />Déposer</Link>
+        <Link to="/wallet" search={{ tab: "wd" }} className="ink-btn !min-h-13 bg-cream text-base text-ink" style={{ boxShadow: "0 4px 0 oklch(0 0 0)" }}><ArrowUpRight className="size-5" />Retirer</Link>
       </section>
 
       <DailyBonus />

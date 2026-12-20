@@ -14,10 +14,10 @@ import { hasFrenchVoice, setVoiceWanted, speak, stopSpeaking, voiceAvailable, vo
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [
-    { title: "Connexion — Free Gain" },
-    { name: "description", content: "Connectez-vous à Free Gain avec votre numéro de téléphone." },
-    { property: "og:title", content: "Connexion — Free Gain" },
-    { property: "og:description", content: "Pariez, jouez et gagnez avec Free Gain." },
+    { title: "Connexion — Christmas Free Gain" },
+    { name: "description", content: "Connectez-vous à Christmas Free Gain avec votre numéro de téléphone." },
+    { property: "og:title", content: "Connexion — Christmas Free Gain" },
+    { property: "og:description", content: "Pariez, jouez et gagnez avec Christmas Free Gain." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -38,10 +38,10 @@ const LABELS = ["Numéro", "Code", "Compte"];
 
 // Ce que le guide dit (à voix haute et dans la bulle) à chaque étape.
 const SAY: Record<Step, string> = {
-  phone: "Bienvenue sur Free Gain. Entrez votre numéro de téléphone à dix chiffres, puis touchez Continuer.",
+  phone: "Bienvenue sur Christmas Free Gain. Entrez votre numéro de téléphone à dix chiffres, puis touchez Continuer.",
   code: "Je vérifie votre numéro. Ne faites rien : le code de confirmation se remplit tout seul.",
   auth: "Dernière étape. Touchez Google ou GitHub pour choisir le compte qui gardera votre solde.",
-  done: "Parfait, vous êtes connecté. Bienvenue sur Free Gain !",
+  done: "Parfait, vous êtes connecté. Bienvenue sur Christmas Free Gain !",
 };
 
 // Pièces qui tombent en arrière-plan (valeurs fixes : même rendu serveur et navigateur).
@@ -219,7 +219,7 @@ function Login() {
         );
         if (r.error) throw r.error;
         if (r.redirected) return;
-        toast.success("Bienvenue sur Free Gain");
+        toast.success("Bienvenue sur Christmas Free Gain");
         return;
       } catch { /* on tente la connexion native */ }
     }
@@ -250,7 +250,7 @@ function Login() {
 
       <div className="fg-lg-brand">
         <span className="logo"><Logo size={30} /></span>
-        <span className="fg-wordmark">FREE<span>GAIN</span></span>
+        <span className="fg-wordmark"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></span>
       </div>
       <p className="fg-lg-tagline" aria-hidden="true"><TypeLoop phrases={TAGLINES} /></p>
 

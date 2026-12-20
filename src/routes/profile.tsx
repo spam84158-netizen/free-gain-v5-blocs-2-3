@@ -21,10 +21,10 @@ import { openMessages, useUnreadMessages } from "@/lib/messages-bus";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
-    { title: "Mon compte — Free Gain" },
+    { title: "Mon compte — Christmas Free Gain" },
     { name: "description", content: "Mes paris, portefeuille, parrainage, jeu responsable et réglages." },
-    { property: "og:title", content: "Mon compte — Free Gain" },
-    { property: "og:description", content: "Mes paris et réglages Free Gain." },
+    { property: "og:title", content: "Mon compte — Christmas Free Gain" },
+    { property: "og:description", content: "Mes paris et réglages Christmas Free Gain." },
   ] }),
   component: Profile,
 });

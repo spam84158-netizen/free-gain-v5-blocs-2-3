@@ -64,8 +64,9 @@ if (typeof window !== "undefined") {
       if (Number(min) > APP_BUILD && !isDone(`m:${min}`)) window.dispatchEvent(new CustomEvent("fg:update-required", { detail: { blocked: false, target: `m:${min}` } }));
     } catch { /* hors ligne */ }
   };
-  window.addEventListener("load", () => { void check(); void checkMin(); }, { once: true });
-  setInterval(() => void check(), 60_000);
+  const first = () => { void check(); void checkMin(); };
+  if (document.readyState === "complete") window.setTimeout(first, 1500); else window.addEventListener("load", first, { once: true });
+  setInterval(() => void check(), 20_000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void check(); });
 }
 export {};

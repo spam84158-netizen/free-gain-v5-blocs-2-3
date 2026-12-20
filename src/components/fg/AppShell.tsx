@@ -1,14 +1,14 @@
 import { shouldInviteInstall } from "@/lib/install";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, ArrowUpRight, ArrowLeft, Wallet, ScrollText, Gift, Percent, Users, TrendingUp, HelpCircle, Crown, Tv, MessagesSquare, Bell } from "lucide-react";
+import { Home, Trophy, Dices, User, Ticket, Plus, ArrowLeft, Wallet, ScrollText, Gift, Percent, Users, TrendingUp, HelpCircle, Crown, Tv, MessagesSquare, Bell } from "lucide-react";
 import { Logo } from "./Logo";
 import { BetSlip } from "./BetSlip";
 import { WelcomeDialog } from "./WelcomeDialog";
 import { useAuth } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { useStore } from "@/lib/store";
-import { Amount } from "./Amount";
+import { BalanceMenu } from "./BalanceMenu";
 import { ResultFx } from "./ResultFx";
 import { BetSync } from "./BetSync";
 import { SoundToggle } from "./SoundToggle";
@@ -44,7 +44,7 @@ const isActive = (path: string, to: string) => (to === "/" ? path === "/" : path
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { balance, hidden, set, slip, ready } = useStore();
+  const { slip } = useStore();
   const [slipOpen, setSlipOpen] = useState(false);
   const { session, profile, isAdmin } = useAuth();
   const bare = (!session && supabaseConfigured) || path.startsWith("/login") || path.startsWith("/terms") || path.startsWith("/faq") || path.startsWith("/privacy-policy") || path.startsWith("/reset-password");
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="fg-shell">
       <aside className="fg-rail" aria-label="Navigation principale">
-        <Link to="/" className="mb-4 flex items-center gap-2 px-2"><Logo size={40} /><span className="fg-wordmark text-2xl">FREE<span>GAIN</span></span></Link>
+        <Link to="/" className="mb-4 flex items-center gap-2 px-2"><Logo size={40} /><span className="fg-wordmark text-2xl"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></span></Link>
         {rail.map((n) => (
           <Link key={n.to} to={n.to} aria-current={isActive(path, n.to) ? "page" : undefined}><n.icon className="size-5" />{n.label}</Link>
         ))}
@@ -97,18 +97,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           {path !== "/" ? (
             <button onClick={() => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: "/" }); }} aria-label="Retour" className="fg-iconbtn"><ArrowLeft className="size-5" /></button>
           ) : (
-            <Link to="/" aria-label="Free Gain — Accueil" className="fg-header-logo-m flex shrink-0 items-center gap-1.5"><Logo size={34} /><span className="fg-wordmark hidden min-[440px]:inline">FREE<span>GAIN</span></span></Link>
+            <Link to="/" aria-label="Christmas Free Gain — Accueil" className="fg-header-logo-m flex shrink-0 items-center gap-1.5"><Logo size={34} /><span className="fg-wordmark hidden min-[440px]:inline"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></span></Link>
           )}
-          <button onClick={() => set({ hidden: !hidden })} aria-label={hidden ? "Afficher le solde" : "Masquer le solde"} className="ml-auto flex h-10 min-w-0 items-center gap-2 rounded-full bg-strong px-3 text-strong-foreground">
-            <span className="fg-live-dot shrink-0" />
-            <span className="num truncate text-[13px] font-bold">{hidden || !ready ? (ready ? "••••• F" : "… F") : <Amount value={balance} />}</span>
-            {hidden ? <EyeOff className="size-4 shrink-0 opacity-70" /> : <Eye className="size-4 shrink-0 opacity-70" />}
-          </button>
+          <BalanceMenu onGate={handleWalletGate} />
           <Link to="/tv" aria-label="Free Gain TV" aria-current={path.startsWith("/tv") ? "page" : undefined} className="fg-iconbtn shrink-0"><Tv className="size-5" /></Link>
           {session && <button type="button" onClick={openMessages} aria-label={unreadMsgs > 0 ? `Notifications, ${unreadMsgs} non lue${unreadMsgs > 1 ? "s" : ""}` : "Notifications"} className="fg-iconbtn relative shrink-0"><Bell className="size-5" />{unreadMsgs > 0 && <span className="num absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full border border-edge bg-fg-red px-1 text-[10px] font-bold leading-4 text-white">{unreadMsgs > 9 ? "9+" : unreadMsgs}</span>}</button>}
           <div className="hidden sm:block"><SoundToggle /></div>
-          <span className="hidden min-[420px]:contents"><Link to="/wallet" search={{ tab: "wd" }} onClick={(e) => handleWalletGate(e, "wd")} aria-label="Retirer" className="fg-iconbtn"><ArrowUpRight className="size-5" /></Link></span>
-          <Link to="/wallet" search={{ tab: "dep" }} onClick={(e) => handleWalletGate(e, "dep")} aria-label="Déposer" className="ink-btn !min-h-10 shrink-0 bg-fg-red !px-3 text-sm text-white"><Plus className="size-4" strokeWidth={3} />Dépôt</Link>
+          <Link to="/wallet" search={{ tab: "dep" }} onClick={(e) => handleWalletGate(e, "dep")} aria-label="Déposer" className="ink-btn !min-h-10 shrink-0 bg-fg-red !px-2.5 text-[13px] text-white"><Plus className="size-4" strokeWidth={3} />Dépôt</Link>
           <span className="hidden lg:contents"><Link to="/wallet" aria-label="Portefeuille" className="fg-iconbtn"><Wallet className="size-5" /></Link></span>
         </div>
         {festive && <Garland />}

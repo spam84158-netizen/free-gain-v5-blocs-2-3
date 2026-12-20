@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/tv")({
   head: () => ({ meta: [
     { title: "FREE GAIN TV — Football en direct gratuit" },
-    { name: "description", content: "Regardez gratuitement des matchs de football diffusés officiellement, directement dans Free Gain." },
+    { name: "description", content: "Regardez gratuitement des matchs de football diffusés officiellement, directement dans Christmas Free Gain." },
     { property: "og:title", content: "FREE GAIN TV" },
-    { property: "og:description", content: "Football en direct, gratuit, sans quitter Free Gain." },
+    { property: "og:description", content: "Football en direct, gratuit, sans quitter Christmas Free Gain." },
   ] }),
   component: TvPage,
 });

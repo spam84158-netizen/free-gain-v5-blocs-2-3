@@ -22,7 +22,7 @@ import { BroadcastAdmin } from "@/components/fg/BroadcastAdmin";
 import { AccountCaptureHost, openAccountCapture } from "@/components/fg/AccountCapture";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Administration — Free Gain" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Administration — Christmas Free Gain" }, { name: "robots", content: "noindex" }] }),
   component: Admin,
 });
 

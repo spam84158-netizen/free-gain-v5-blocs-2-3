@@ -16,13 +16,13 @@ import { SectionHead } from "@/components/fg/SectionHead";
 export const Route = createFileRoute("/casino/")({
   head: () => ({
     meta: [
-      { title: "Casino Free Gain — Crash, Mines, Plinko, Roulette" },
+      { title: "Casino Christmas Free Gain — Crash, Mines, Plinko, Roulette" },
       {
         name: "description",
         content:
-          "Jeux originaux Free Gain : Free Plane, Mines, Plinko, Penalty, Tour, Roulette, machines à sous.",
+          "Jeux originaux Christmas Free Gain : Free Plane, Mines, Plinko, Penalty, Tour, Roulette, machines à sous.",
       },
-      { property: "og:title", content: "Casino Free Gain" },
+      { property: "og:title", content: "Casino Christmas Free Gain" },
       {
         property: "og:description",
         content: "Jeux originaux, tables et machines à sous.",

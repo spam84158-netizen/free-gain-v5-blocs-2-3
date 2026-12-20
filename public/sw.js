@@ -1,5 +1,5 @@
 /* Free Gain — Service Worker v44 : aucune mise en cache de pages (jamais d'ancienne version), notifications. */
-const VERSION = "fg-v73-2026-12-20";
+const VERSION = "fg-v79-2026-12-20";
 
 self.addEventListener("install", () => { self.skipWaiting(); });
 
@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   if (r.mode === "navigate") {
     e.respondWith(
       fetch(r).catch(() => new Response(
-        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Gain</title><body style="margin:0;background:#141416;color:#fff;display:grid;place-items:center;min-height:100vh;font-family:sans-serif;text-align:center;padding:20px"><div><h2>Connexion requise</h2><p style="color:#888">Vérifiez votre connexion internet puis réactualisez l\'application.</p></div></body>',
+        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas Free Gain</title><body style="margin:0;background:#141416;color:#fff;display:grid;place-items:center;min-height:100vh;font-family:sans-serif;text-align:center;padding:20px"><div><h2>Connexion requise</h2><p style="color:#888">Vérifiez votre connexion internet puis réactualisez l\'application.</p></div></body>',
         { headers: { "Content-Type": "text/html; charset=utf-8" } }
       ))
     );
@@ -39,6 +39,6 @@ self.addEventListener("notificationclick", (e) => {
 // Prêt pour de vraies notifications push (appli fermée) quand un serveur push sera branché.
 self.addEventListener("push", (e) => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Free Gain", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Free Gain", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: d.tag }));
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Christmas Free Gain", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Christmas Free Gain", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: d.tag }));
 });

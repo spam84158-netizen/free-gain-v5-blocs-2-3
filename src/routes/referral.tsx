@@ -11,9 +11,9 @@ import { SectionHead } from "@/components/fg/SectionHead";
 
 export const Route = createFileRoute("/referral")({
   head: () => ({ meta: [
-    { title: "Parrainage — Free Gain" },
+    { title: "Parrainage — Christmas Free Gain" },
     { name: "description", content: "Invitez vos amis et gagnez 1 000 F par filleul Invités." },
-    { property: "og:title", content: "Parrainage Free Gain" },
+    { property: "og:title", content: "Parrainage Christmas Free Gain" },
     { property: "og:description", content: "1 000 F par ami Invité." },
   ] }),
   component: Referral,
@@ -64,7 +64,7 @@ function Referral() {
   const code = q.data?.code ?? "";
   const friends = q.data?.friends ?? [];
   const link = code ? referralLink(code) : "";
-  const text = encodeURIComponent(`Rejoins-moi sur Free Gain avec mon code ${code} : ${link}`);
+  const text = encodeURIComponent(`Rejoins-moi sur Christmas Free Gain avec mon code ${code} : ${link}`);
   const shares = [
     { name: "WhatsApp", href: `https://wa.me/?text=${text}`, img: icon("whatsapp", "25D366") },
     { name: "Telegram", href: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`, img: icon("telegram", "26A5E4") },

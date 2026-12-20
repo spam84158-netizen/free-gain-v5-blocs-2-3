@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/sports")({
   head: () => ({ meta: [
-    { title: "Paris sportifs — Free Gain" },
+    { title: "Paris sportifs — Christmas Free Gain" },
     { name: "description", content: "Rencontres de football réelles, scores et recherche par équipe." },
-    { property: "og:title", content: "Paris sportifs — Free Gain" },
+    { property: "og:title", content: "Paris sportifs — Christmas Free Gain" },
     { property: "og:description", content: "Rencontres de football réelles et recherche de matchs." },
   ] }),
   component: Sports,

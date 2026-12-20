@@ -19,9 +19,9 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [
-    { title: "Portefeuille — Free Gain" },
+    { title: "Portefeuille — Christmas Free Gain" },
     { name: "description", content: "Dépôts et retraits Orange Money, MTN, Moov et Wave." },
-    { property: "og:title", content: "Portefeuille — Free Gain" },
+    { property: "og:title", content: "Portefeuille — Christmas Free Gain" },
     { property: "og:description", content: "Wave, Orange Money, MTN, Moov et Celpaid." },
   ] }),
   validateSearch: (s: Record<string, unknown>): { tab?: "dep" | "wd" } => (s["tab"] === "wd" ? { tab: "wd" } : s["tab"] === "dep" ? { tab: "dep" } : {}),

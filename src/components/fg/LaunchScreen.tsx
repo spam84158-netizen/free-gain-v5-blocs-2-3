@@ -8,8 +8,8 @@ import { SHOW_INTRO_EVENT } from "@/lib/welcome";
 const LAST_ACTIVE_KEY = "fg-last-active-time";
 /** Absent plus de 3 minutes: l'écran « Bon retour » s'affiche au retour (et à la toute première ouverture). */
 const INACTIVE_THRESHOLD_MS = 3 * 60 * 1000;
-/** Durée fixe de l'écran: 7 secondes, compte à rebours 7 → 1. */
-const SHOW_SECS = 7;
+/** Durée fixe de l'écran: 10 secondes, compte à rebours 10 → 1. */
+const SHOW_SECS = 10;
 const SHOW_MS = SHOW_SECS * 1000;
 const R = 47;
 const CIRC = 2 * Math.PI * R;
@@ -55,6 +55,7 @@ export function LaunchScreen() {
       player?.stop(500); player = null;
       setLeaving(true);
       endTimer = setTimeout(() => { setVisible(false); setLeaving(false); shownRef.current = false;
+        (window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone = true;
         window.dispatchEvent(new Event("fg:intro-finished")); }, 480);
     };
 
@@ -93,7 +94,7 @@ export function LaunchScreen() {
       else if (shouldShow()) run();
     };
 
-    if (shouldShow()) run(); else { markActive(); window.dispatchEvent(new Event("fg:intro-finished")); }
+    if (shouldShow()) run(); else { markActive(); (window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone = true; window.dispatchEvent(new Event("fg:intro-finished")); }
     const beat = setInterval(() => { if (document.visibilityState === "visible") markActive(); }, 15000);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", markActive);
@@ -112,7 +113,7 @@ export function LaunchScreen() {
   if (!visible) return null;
 
   return (
-    <div className="fg-intro" data-leaving={leaving} role="status" aria-label="Bon retour sur Free Gain" onPointerDown={() => tapRef.current()}>
+    <div className="fg-intro" data-leaving={leaving} role="status" aria-label="Bon retour sur Christmas Free Gain" onPointerDown={() => tapRef.current()}>
       <div className="fg-intro-rays" aria-hidden="true" />
       <div className="fg-intro-sweep" aria-hidden="true" />
       <div className="fg-intro-orbs" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
@@ -129,10 +130,10 @@ export function LaunchScreen() {
             <circle className="track" cx="50" cy="50" r={R} />
             <circle className="bar" cx="50" cy="50" r={R} strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - progress)} />
           </svg>
-          <img src={eagle} alt="Aigle Free Gain" width={176} height={176} fetchPriority="high" />
+          <img src={eagle} alt="Aigle Christmas Free Gain" width={176} height={176} fetchPriority="high" />
           <span className="fg-intro-count" aria-hidden="true"><span key={secs}>{secs}</span></span>
         </div>
-        <div className="fg-intro-brand">FREE<span>GAIN</span></div>
+        <div className="fg-intro-brand"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></div>
         <p className="fg-intro-tag">Jouez malin · Gagnez plus</p>
         {festive && <p className="fg-intro-xmas">Joyeux Noël et belles fêtes</p>}
         <div className="fg-intro-eq" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>

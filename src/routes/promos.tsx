@@ -10,9 +10,9 @@ import { SectionHead } from "@/components/fg/SectionHead";
 
 export const Route = createFileRoute("/promos")({
   head: () => ({ meta: [
-    { title: "Promotions & missions — Free Gain" },
+    { title: "Promotions & missions — Christmas Free Gain" },
     { name: "description", content: "Bonus de 1er dépôt, cashback, missions et parrainage." },
-    { property: "og:title", content: "Promotions Free Gain" },
+    { property: "og:title", content: "Promotions Christmas Free Gain" },
     { property: "og:description", content: "Bonus, missions et fidélité." },
   ] }),
   component: Promos,
@@ -81,7 +81,7 @@ function Promos() {
   return (
     <div className="fg-content-page fg-stagger space-y-7 px-4 pb-10 pt-4">
       <header>
-        <div className="eyebrow mb-1">Les petits plus Free Gain</div>
+        <div className="eyebrow mb-1">Les petits plus Christmas Free Gain</div>
         <h1 className="font-display font-extrabold">Promos & missions</h1>
       </header>
 

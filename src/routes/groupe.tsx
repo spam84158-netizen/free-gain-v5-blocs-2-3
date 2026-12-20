@@ -12,16 +12,16 @@ import { FICTION_MEMBER_COUNT } from "@/lib/fiction-people";
 
 export const Route = createFileRoute("/groupe")({
   head: () => ({ meta: [
-    { title: "Communauté — Free Gain" },
-    { name: "description", content: "Le groupe de discussion de tous les joueurs Free Gain." },
-    { property: "og:title", content: "Communauté — Free Gain" },
+    { title: "Communauté — Christmas Free Gain" },
+    { name: "description", content: "Le groupe de discussion de tous les joueurs Christmas Free Gain." },
+    { property: "og:title", content: "Communauté — Christmas Free Gain" },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
   component: Groupe,
 });
 
-const GROUP_NAME = "Communauté Free Gain";
+const GROUP_NAME = "Communauté Christmas Free Gain";
 type Msg = { id: string; user_id: string | null; author_name: string; author_avatar: string | null; is_admin: boolean; body: string; created_at: string };
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 

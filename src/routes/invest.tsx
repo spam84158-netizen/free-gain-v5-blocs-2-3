@@ -16,9 +16,9 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/invest")({
   head: () => ({ meta: [
-    { title: "Investissement — Free Gain" },
+    { title: "Investissement — Christmas Free Gain" },
     { name: "description", content: "Placez de 500 F à 500 000 F. Rendement indicatif, non garanti, retrait libre du montant disponible." },
-    { property: "og:title", content: "Investissement — Free Gain" },
+    { property: "og:title", content: "Investissement — Christmas Free Gain" },
     { property: "og:description", content: "Placez de 500 F à 500 000 F, rendement indicatif non garanti." },
   ] }),
   component: Invest,
