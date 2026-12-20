@@ -1,5 +1,5 @@
 // Base de données de questions de quiz football — 200+ questions
-// Couvre: joueurs, clubs, compétitions africaines et mondiales, règles, histoire
+// Couvre : joueurs, clubs, compétitions africaines et mondiales, règles, histoire
 export type Question = { q: string; a: string[]; ok: number; cat: string };
 
 export const ALL_QUESTIONS: Question[] = [
@@ -147,7 +147,7 @@ export const ALL_QUESTIONS: Question[] = [
  */
 export function getPersonalizedQuestions(userId: string, questionsPerSession = 5, salt = ""): Question[] {
   const today = new Date().toDateString();
-  // Clé unique par joueur, par jour et par partie (salt): chaque partie propose d'autres questions
+  // Clé unique par joueur, par jour et par partie (salt) : chaque partie propose d'autres questions
   const seed = `${userId}-${today}-${salt}`;
   // Hachage déterministe simple (djb2)
   let hash = 5381;

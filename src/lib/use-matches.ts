@@ -5,7 +5,7 @@ import { getLiveMatches } from "./live.functions";
 import { capOdd, validOdds, type Match } from "./sports";
 import { useSettings } from "./settings";
 
-/** Matchs réels + cotes: source si disponible, sinon cotes fixées par l'admin. Jamais de match. */
+/** Matchs réels + cotes : source si disponible, sinon cotes fixées par l'admin. Jamais de match fictif. */
 export function useMatches() {
   const fetchLive = useServerFn(getLiveMatches);
   const cfg = useSettings();
@@ -27,7 +27,7 @@ export function useMatches() {
   return useMemo(() => ({
     real: base.real,
     list: base.list.map((m): Match => {
-      // Cotes du générateur Free Gain: déjà calculées par le serveur, rien ne les remplace ici.
+      // Cotes du générateur Free Gain : déjà calculées par le serveur, rien ne les remplace ici.
       if (m.gen) return m;
       const mo = manual[m.id];
       if (validOdds(mo)) return { ...m, odds: mo.map(capOdd) as [number, number, number], oddsFrom: "maison", markets: 16 };

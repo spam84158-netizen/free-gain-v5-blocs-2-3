@@ -12,7 +12,7 @@ export function RefClaim() {
     const code = pendingRef();
     if (!uid || !code) return;
     void db.rpc("claim_referral", { _code: code }).then(({ data, error }) => {
-      // Fonction absente ou réseau coupé: on garde le code pour réessayer à la prochaine ouverture.
+      // Fonction absente ou réseau coupé : on garde le code pour réessayer à la prochaine ouverture.
       if (error) return;
       clearPendingRef();
       if (data === "ok") toast.success("Parrainage enregistré", { description: "Votre compte est rattaché à votre parrain." });

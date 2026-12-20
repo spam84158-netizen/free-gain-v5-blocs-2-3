@@ -4,7 +4,7 @@ import { sfx, type SfxKind } from "@/lib/sfx";
 
 
 /**
- * Minuteries et sons liés à un jeu: quand on quitte la page, les relances automatiques s'arrêtent
+ * Minuteries et sons liés à un jeu : quand on quitte la page, les relances automatiques s'arrêtent
  * (plus aucune mise prélevée en arrière-plan) et plus aucun son ne part.
  */
 export function useTimers() {

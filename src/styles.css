@@ -79,9 +79,9 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Free Gain — « Maquis »: contours épais, ombres pleines décalées, couleurs franches.
- Cinq couleurs d'application: noir (par défaut), blanc, bleu, vert, jaune.
- --ink et --cream ne changent jamais (texte sur surfaces vives); --edge est le contour visible du thème. */
+/* Free Gain — « Maquis » : contours épais, ombres pleines décalées, couleurs franches.
+   Cinq couleurs d'application : noir (par défaut), blanc, bleu, vert, jaune.
+   --ink et --cream ne changent jamais (texte sur surfaces vives) ; --edge est le contour visible du thème. */
 :root {
   --radius: 1.25rem;
   --ink: oklch(0.2 0.012 40);
@@ -147,7 +147,7 @@
   --shadow-card: 0 4px 0 var(--edge-shadow);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* zones sûres: encoche, barre de gestes, boutons du bas, bords arrondis */
+  /* zones sûres : encoche, barre de gestes, boutons du bas, bords arrondis */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -229,15 +229,15 @@
 
 @layer base {
   * { border-color: var(--border); }
-  /* Surfaces du thème: on revient aux couleurs du thème, même à l'intérieur d'un bloc vif. */
+  /* Surfaces du thème : on revient aux couleurs du thème, même à l'intérieur d'un bloc vif. */
   .bg-card, .bg-background, .bg-popover, .bg-muted, .bg-secondary, .bg-elevated, .bg-accent, .ink-card, .fg-match, .fg-game-tile, .fg-empty, [data-slot=dialog-content], [data-slot=drawer-content], [data-slot=sheet-content] {
     color: var(--base-foreground); --foreground: var(--base-foreground); --muted-foreground: var(--base-muted-foreground); --edge: var(--base-edge);
   }
-  /* Surfaces vives et claires: le texte y reste toujours foncé. */
+  /* Surfaces vives et claires : le texte y reste toujours foncé. */
   .bg-fg-yellow, .bg-fg-green, .bg-fg-pink, .bg-fg-amber, .bg-cream, .bg-white, .bg-amber, .bg-grad-gold, .bg-op-mtn {
     color: var(--ink); --foreground: var(--ink); --muted-foreground: oklch(0.36 0.03 50); --edge: var(--ink); --line: oklch(0.2 0.012 40 / 0.28);
   }
-  /* Surfaces foncées ou saturées: le texte y reste toujours clair. */
+  /* Surfaces foncées ou saturées : le texte y reste toujours clair. */
   .bg-ink, .bg-fg-red, .bg-fg-blue, .bg-primary, .bg-grad-primary, .bg-destructive {
     color: var(--cream); --foreground: var(--cream); --muted-foreground: oklch(0.86 0.02 80);
   }
@@ -391,7 +391,7 @@ input, button, select, textarea { touch-action: manipulation; }
 /* Safe area pour les modals fullscreen (PayFlow) */
 .fixed.inset-0 { padding-bottom: var(--safe-bottom); }
 
-/* fg-compact: site plus petit, jamais plus large que l'écran */
+/* fg-compact : site plus petit, jamais plus large que l'écran */
 html { font-size: 16px; }
 html, body { max-width: 100%; overflow-x: hidden; }
 img, video, svg, canvas { max-width: 100%; }
@@ -416,7 +416,7 @@ body { overflow-x: clip; overscroll-behavior-y: contain; }
 }
 
 
-/* fg-v12-mobile: navigation plus fluide sur iPhone et Android */
+/* fg-v12-mobile : navigation plus fluide sur iPhone et Android */
 html { -webkit-text-size-adjust: 100%; }
 body { -webkit-tap-highlight-color: transparent; }
 a, button, [role="button"], label, input, select, textarea, summary { touch-action: manipulation; }
@@ -425,7 +425,7 @@ a, button, [role="button"], label, input, select, textarea, summary { touch-acti
 input, select, textarea { font-size: 16px !important; }
 /* end-fg-v12-mobile */
 
-/* fg-v13-perf: plus fluide sur téléphone (le flou d'arrière-plan et les animations infinies ralentissaient tout) */
+/* fg-v13-perf : plus fluide sur téléphone (le flou d'arrière-plan et les animations infinies ralentissaient tout) */
 .bg-card { backdrop-filter: none !important; }
 .glass { backdrop-filter: none !important; background: var(--background) !important; }
 .shine::after { animation: none !important; display: none; }
@@ -438,7 +438,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); }
 .press { transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms; }
 .press:active { transform: translateY(3px); }
 
-/* Surfaces signature: contour encre + ombre pleine vers le bas */
+/* Surfaces signature : contour encre + ombre pleine vers le bas */
 @utility ink-card { background: var(--card); border: 2px solid var(--edge); border-radius: 1.25rem; box-shadow: 0 4px 0 var(--edge-shadow); }
 @utility ink-chip { border: 2px solid var(--edge); border-radius: 999px; box-shadow: 0 3px 0 var(--edge-shadow); }
 @utility ink-btn {
@@ -532,7 +532,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); }
 .fg-home > * { min-width: 0; }
 @media (min-width: 1024px) { .fg-home { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); padding: 24px 12px; } .fg-home > .fg-wide { grid-column: 1 / -1; } }
 
-/* Pages de contenu: tous les écrans reçoivent la même grammaire */
+/* Pages de contenu : tous les écrans reçoivent la même grammaire */
 .fg-content-page { padding-top: 12px; }
 .fg-content-page > h1 { font-size: 24px; letter-spacing: -0.04em; font-weight: 800; }
 .fg-shell main .rounded-2xl.border.bg-card, .fg-shell main .rounded-xl.border.bg-card, .fg-shell main section.border.bg-card { border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge-shadow); border-radius: 20px; }
@@ -598,20 +598,20 @@ h1, h2, h3, .font-display { font-family: var(--font-display); }
 [data-sonner-toast] { border: 2px solid var(--edge) !important; border-radius: 18px !important; box-shadow: 0 4px 0 var(--edge-shadow) !important; font-family: var(--font-sans) !important; }
 
 
-/* Blocs vifs définis en CSS: texte et contours toujours foncés, quel que soit le thème */
+/* Blocs vifs définis en CSS : texte et contours toujours foncés, quel que soit le thème */
 .fg-game-badge, .fg-featured-game, .fg-login-banner, .fg-dock-badge, .fg-assistant-fab, .fg-odd[data-active=true] { --edge: var(--ink); --foreground: var(--ink); --muted-foreground: oklch(0.36 0.03 50); }
 .fg-featured-game, .fg-login-banner, .fg-game-badge, .fg-dock-badge { border-color: var(--ink); }
 :root:not([data-theme="blanc"]):not([data-theme="jaune"]):not([data-theme="creme"]) { --dock-edge: var(--edge); }
 .fg-shell main input, .fg-shell main select, .fg-shell main textarea, .fg-payflow input, .fg-login form input { color: var(--foreground); }
-/* Ces champs prennent le fond de la carte: leur texte suit la carte, même s'ils portent une classe de surface claire (bg-cream). */
+/* Ces champs prennent le fond de la carte : leur texte suit la carte, même s'ils portent une classe de surface claire (bg-cream). */
 .fg-shell main input:not([type=checkbox]):not([type=range]):not([type=radio]):not(.bg-transparent), .fg-shell main select, .fg-shell main textarea, .fg-login form input:not(.bg-transparent) { color: var(--base-foreground); --foreground: var(--base-foreground); --muted-foreground: var(--base-muted-foreground); --edge: var(--base-edge); }
 ::placeholder { color: var(--muted-foreground); opacity: .8; }
 select option { background: var(--card); color: var(--base-foreground); }
 
-/* ══ Tous les téléphones: encoche, barre de gestes, boutons du bas, claviers ══ */
+/* ══ Tous les téléphones : encoche, barre de gestes, boutons du bas, claviers ══ */
 html { height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--background); }
 body { min-height: 100vh; min-height: 100dvh; padding-top: var(--safe-top); }
-/* Bande pleine sous l'encoche / la barre d'état: le contenu ne passe jamais dessous. */
+/* Bande pleine sous l'encoche / la barre d'état : le contenu ne passe jamais dessous. */
 body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--safe-top); background: var(--background); z-index: 60; pointer-events: none; }
 .fixed.inset-0 { padding-top: var(--safe-top); }
 .fg-intro.fg-intro { padding-top: calc(20px + var(--safe-top)); }
@@ -681,7 +681,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--sa
 .fg-intro-bar > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--fg-red), oklch(0.75 0.17 60), oklch(0.88 0.16 92)); box-shadow: 0 0 12px oklch(0.82 0.14 85 / 0.8); transition: width 260ms linear; }
 .fg-intro-skip { position: absolute; top: calc(14px + var(--safe-top)); right: calc(14px + var(--safe-right)); min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid oklch(1 0 0 / 0.3); background: oklch(0 0 0 / 0.35); color: oklch(0.97 0.015 80); font-size: 13px; font-weight: 700; z-index: 2; }
 .fg-intro .xm-flake { --xm-flake: oklch(1 0 0 / 0.8); }
-/* — Écran « Bon retour »: compte à rebours 5 s, logos de clubs, égaliseur — */
+/* — Écran « Bon retour » : compte à rebours 5 s, logos de clubs, égaliseur — */
 .fg-intro { justify-content: flex-start; padding-bottom: 0; }
 .fg-intro-stage { flex: 1 1 auto; justify-content: center; min-height: 0; }
 .fg-intro-welcome { margin-bottom: 18px; font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .38em; text-transform: uppercase; color: oklch(0.9 0.02 80 / 0.85); animation: fg-rise 620ms 60ms var(--ease-out) both; }
@@ -712,7 +712,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--sa
 @media (max-height: 560px) { .fg-intro-emblem { width: 104px; } .fg-intro-brand { margin-top: 12px; font-size: 34px; } .fg-intro-status { margin-top: 14px; } }
 
 
-/* ===== Page de connexion v49: fond animé, guide vocal, étapes ===== */
+/* ===== Page de connexion v49 : fond animé, guide vocal, étapes ===== */
 .fg-lg { position: relative; isolation: isolate; width: 100%; max-width: 100vw; min-height: 100vh; min-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(var(--safe-top) + 14px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px); background: var(--background); color: var(--foreground); }
 .fg-lg > * { min-width: 0; max-width: 100%; }
 .fg-lg-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -809,7 +809,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--sa
 
 @media (max-height: 640px) { .fg-lg { justify-content: flex-start; } .fg-lg-brand .logo { width: 38px; height: 38px; } .fg-lg-avatar { width: 48px; height: 48px; } }
 
-/* ===== Connexion v50: phrases qui s'écrivent, titres qui brillent ===== */
+/* ===== Connexion v50 : phrases qui s'écrivent, titres qui brillent ===== */
 .fg-lg-tagline { min-height: 1.6em; margin-top: -4px; text-align: center; font-family: var(--font-mono); font-size: clamp(13px, 3.8vw, 15px); font-weight: 600; letter-spacing: .01em; color: var(--muted-foreground); animation: fg-rise .7s .05s var(--ease-out) both; max-width: 100%; overflow-wrap: anywhere; }
 .fg-lg-tagline .caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 3px; vertical-align: -2px; background: var(--fg-yellow); animation: fg-lg-blink .8s steps(2) infinite; }
 .fg-lg-shine { background: linear-gradient(100deg, var(--foreground) 0%, var(--foreground) 38%, var(--fg-yellow) 50%, var(--foreground) 62%, var(--foreground) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: fg-lg-shine 4.5s ease-in-out infinite; }

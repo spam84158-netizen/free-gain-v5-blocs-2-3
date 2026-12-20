@@ -36,7 +36,17 @@ type P = { id: string; display_name: string | null; email: string | null; status
 function useProfiles() {
   return useQuery({ queryKey: ["admin", "profiles"], queryFn: async () => {
     const { data, error } = await db.from("profiles").select("id, display_name, email, status, created_at").order("created_at", { ascending: false });
-    if (error) throw error; return (data ?? []) as P[];
+    if (error) throw error;
+    const list = (data ?? []) as P[];
+    // Les comptes dont l'e-mail manque dans « profiles » sont complétés depuis le service d'authentification (script SQL 017).
+    if (list.some((x) => !x.email)) {
+      const r = await db.rpc("admin_user_emails");
+      if (!r.error && Array.isArray(r.data)) {
+        const m = new Map((r.data as { id: string; email: string | null }[]).map((x) => [x.id, x.email]));
+        for (const x of list) if (!x.email) x.email = m.get(x.id) ?? null;
+      }
+    }
+    return list;
   } });
 }
 // La clé contient les colonnes et la limite: sans cela, le Dashboard (colonnes partielles) et l'onglet détaillé
@@ -101,6 +111,12 @@ function Admin() {
   );
 }
 
+/** Message lisible d'une erreur (Error, erreur Supabase ou texte). */
+const errMsg = (e: unknown): string => {
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object") { const o = e as { message?: unknown; details?: unknown; hint?: unknown }; return [o.message, o.details, o.hint].filter((x) => typeof x === "string" && x).join(" · "); }
+  return "";
+};
 function useReview() {
   const qc = useQueryClient();
   return useMutation({
@@ -111,8 +127,10 @@ function useReview() {
     },
     onSuccess: (_, v) => { toast.success(v.ok ? "Accepté" : "Refusé"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
     onError: (e: unknown) => {
-      const msg = e instanceof Error ? e.message : String(e ?? "");
+      const msg = errMsg(e);
       const lower = msg.toLowerCase();
+      // La liste affichée est peut-être périmée : on la recharge dans tous les cas.
+      void qc.invalidateQueries({ queryKey: ["admin"] });
       if (lower.includes("already reviewed") || lower.includes("déjà traité") || lower.includes("deja traite")) {
         toast.error("Action impossible : cette demande a déjà été traitée.");
       } else if (lower.includes("forbidden") || lower.includes("not authorized") || lower.includes("permission")) {
@@ -178,7 +196,7 @@ function Deposits() {
     <Filter value={f} set={setF} opts={["pending", "approved", "rejected", "all"]} />
     {list.map((r) => (
       <Card key={r.id}>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div>{emailOf(ps.data, r.user_id) && <div className="truncate text-[11px] text-muted-foreground">Email: <span className="select-all">{emailOf(ps.data, r.user_id)}</span></div>}<div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Numéro du joueur: <b className="num select-all">{r.account ?? "—"}</b></div><div className="truncate text-[11px] text-muted-foreground">ID {r.user_id.slice(0, 8)} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="truncate text-[11px]">Réf. <span className="num">{r.reference ?? "—"}</span> · {r.review_level === "normal" ? "procédure normale" : r.review_level === "extra" ? "vérification supplémentaire" : "vérification renforcée"}</div><div className="num text-[11px]">Brut {fmtF(r.amount)} · frais {fmtF(r.fee)} · net crédité <b>{fmtF(r.net)}</b>{r.recipient_number ? ` · reçu sur ${r.recipient_number}` : ""}</div></div><Badge s={r.status} /></div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-xs font-semibold">Email : <span className="select-all font-bold">{emailOf(ps.data, r.user_id) ?? "non renseigné"}</span></div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Numéro du joueur: <b className="num select-all">{r.account ?? "—"}</b></div><div className="truncate text-[11px] text-muted-foreground">ID {r.user_id.slice(0, 8)} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="truncate text-[11px]">Réf. <span className="num">{r.reference ?? "—"}</span> · {r.review_level === "normal" ? "procédure normale" : r.review_level === "extra" ? "vérification supplémentaire" : "vérification renforcée"}</div><div className="num text-[11px]">Brut {fmtF(r.amount)} · frais {fmtF(r.fee)} · net crédité <b>{fmtF(r.net)}</b>{r.recipient_number ? ` · reçu sur ${r.recipient_number}` : ""}</div></div><Badge s={r.status} /></div>
         <div className="mt-2 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><span className="num truncate text-2xl font-extrabold">{fmtF(r.amount)}</span>
           <div className="flex flex-wrap gap-1.5">
             {r.proof_path && <Btn onClick={() => setOpen(open === r.id ? null : r.id)}><Eye className="size-3.5" />Capture</Btn>}
@@ -203,7 +221,13 @@ function Withdrawals() {
   const [f, setF] = useState("pending");
   const move = useMutation({
     mutationFn: async (v: { id: string; s: "reviewing" | "paid" }) => { const { error } = await db.rpc("admin_withdrawal_status", { _id: v.id, _status: v.s }); if (error) throw error; },
-    onSuccess: () => { toast.success("Statut mis à jour"); void qc.invalidateQueries({ queryKey: ["admin"] }); }, onError: () => toast.error("Action impossible"),
+    onSuccess: (_, v) => { toast.success(v.s === "paid" ? "Retrait marqué comme payé" : "Statut mis à jour"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onError: (e: unknown) => {
+      const msg = errMsg(e);
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      toast.error("Paiement impossible", { description: /forbidden/i.test(msg) ? "Droits administrateur insuffisants." : /transition|already|déjà/i.test(msg) ? "Cette demande a déjà changé de statut. La liste vient d'être actualisée." : msg || "Erreur inconnue. Exécutez le script SQL 017 dans Supabase." });
+      console.error("[admin_withdrawal_status]", e);
+    },
   });
   if (!q.data?.length) return <Empty />;
   const list = q.data.filter((r) => f === "all" || r.status === f);
@@ -213,13 +237,13 @@ function Withdrawals() {
       const prev = q.data!.filter((x) => x.user_id === r.user_id && x.id !== r.id);
       return (
         <Card key={r.id}>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-[11px] text-muted-foreground">{r.source === "investment" ? "Portefeuille investissement" : "Portefeuille de jeu"} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Envoyer à: <b className="num select-all">{r.account ?? "—"}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""} · {r.method}</div><div className="num text-[11px]">Demandé {fmtF(r.amount)} · frais {fmtF(r.fee)} · net à payer <b>{fmtF(r.net || r.amount)}</b></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><div className="min-w-0"><div className="truncate text-sm font-semibold">{nameOf(ps.data, r.user_id)}</div><div className="truncate text-xs font-semibold">Email : <span className="select-all font-bold">{emailOf(ps.data, r.user_id) ?? "non renseigné"}</span></div><div className="truncate text-[11px] text-muted-foreground">{r.source === "investment" ? "Portefeuille investissement" : "Portefeuille de jeu"} · {r.method}{r.account ? ` · ${r.account}` : ""} · {dt(r.created_at)}</div><div className="mt-0.5 flex items-center gap-1 text-xs"><Phone className="size-3 text-primary" />Envoyer à: <b className="num select-all">{r.account ?? "—"}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""} · {r.method}</div><div className="num text-[11px]">Demandé {fmtF(r.amount)} · frais {fmtF(r.fee)} · net à payer <b>{fmtF(r.net || r.amount)}</b></div>
             <div className="text-[11px]">{r.extra_verification ? <span className="text-amber">Pièce d’identité validée requise avant acceptation</span> : "Procédure normale, sans pièce d’identité"} · {prev.length} autre(s) demande(s)</div></div><Badge s={r.status} /></div>
           <div className="mt-2 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><span className="num truncate text-2xl font-extrabold">{fmtF(r.amount)}</span>
             <div className="flex flex-wrap justify-end gap-1.5">
               {r.status === "pending" && <Btn onClick={() => move.mutate({ id: r.id, s: "reviewing" })}><Search className="size-3.5" />Examiner</Btn>}
               {(r.status === "pending" || r.status === "reviewing") && <><Btn onClick={() => review.mutate({ t: "withdrawal", id: r.id, ok: false })}><X className="size-3.5" />Refuser</Btn><Btn primary onClick={() => review.mutate({ t: "withdrawal", id: r.id, ok: true })}><Check className="size-3.5" />Accepter</Btn></>}
-              {r.status === "approved" && <Btn primary onClick={() => move.mutate({ id: r.id, s: "paid" })}><Check className="size-3.5" />Marquer payé</Btn>}
+              {r.status === "approved" && <Btn primary disabled={move.isPending} onClick={() => move.mutate({ id: r.id, s: "paid" })}><Check className="size-3.5" />Marquer payé</Btn>}
             </div>
           </div>
         </Card>
@@ -334,7 +358,7 @@ function Notifications() {
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{n.message}</div>
               <div className="truncate text-[11px] text-muted-foreground">
-                {n.user_id ? nameOf(ps.data, n.user_id) : ""} · {dt(n.created_at)}
+                {n.user_id ? `${nameOf(ps.data, n.user_id)}${emailOf(ps.data, n.user_id) ? ` · ${emailOf(ps.data, n.user_id)}` : ""}` : ""} · {dt(n.created_at)}
               </div>
             </div>
             <span className="num text-sm font-semibold text-gain">{n.amount ? fmtF(n.amount) : ""}</span>
@@ -369,7 +393,7 @@ function DepositDetail({ id, ps }: { id: string; ps: P[] | undefined }) {
   return (
     <div className="space-y-2">
       <div className="text-xs"><span className="text-muted-foreground">Joueur: </span><b>{nameOf(ps, r.user_id)}</b></div>
-      {email && <div className="text-xs"><span className="text-muted-foreground">Email: </span><span className="select-all">{email}</span></div>}
+      <div className="text-xs"><span className="text-muted-foreground">Email: </span><b className="select-all">{email ?? "non renseigné"}</b></div>
       <div className="text-xs"><span className="text-muted-foreground">Montant: </span><b className="num">{fmtF(r.amount)}</b> → crédité <b className="num">{fmtF(r.net)}</b></div>
       <div className="text-xs"><span className="text-muted-foreground">Réseau: </span>{r.method}{r.account ? ` · ${r.account}` : ""}</div>
       <div className="text-xs"><span className="text-muted-foreground">Réf: </span><span className="num">{r.reference ?? "—"}</span></div>
@@ -396,6 +420,7 @@ function WithdrawalDetail({ id, ps }: { id: string; ps: P[] | undefined }) {
   return (
     <div className="space-y-2">
       <div className="text-xs"><span className="text-muted-foreground">Joueur: </span><b>{nameOf(ps, r.user_id)}</b></div>
+      <div className="text-xs"><span className="text-muted-foreground">Email: </span><b className="select-all">{emailOf(ps, r.user_id) ?? "non renseigné"}</b></div>
       <div className="text-xs"><span className="text-muted-foreground">Envoyer: </span><b className="num">{fmtF(r.net || r.amount)}</b> → <b>{r.account}</b>{r.recipient_name ? ` (${r.recipient_name})` : ""}</div>
       <div className="text-xs"><span className="text-muted-foreground">Réseau: </span>{r.method}</div>
       {(r.status === "pending" || r.status === "reviewing") && (
@@ -531,7 +556,7 @@ function CreditAdmin() {
           <span className="text-[10px] text-primary">Choisir</span>
         </button>
       ))}
-      {who && <div className="rounded-lg border border-gain/30 bg-gain/5 p-2 text-xs">Compte sélectionné: <b>{who.display_name ?? "—"}</b> · {who.email}{who.status === "blocked" && <span className="ml-1 font-semibold text-loss">(suspendu)</span>}</div>}
+      {who && <div className="rounded-lg border border-gain/30 bg-gain/5 p-2 text-xs">Compte sélectionné: <b>{who.display_name ?? "—"}</b> · {who.email}{who.status === "blocked" && <span className="ml-1 font-semibold text-loss">(banni)</span>}</div>}
     </Card>
     <Card className="space-y-2">
       <div className="eyebrow">2 · Montant à créditer (F CFA)</div>
@@ -651,7 +676,7 @@ function UsersList() {
         <div className="flex items-center gap-2 shrink-0">
           <span className={cn("ink-chip px-2.5 py-1 text-[10px] font-bold",
             p.status === "blocked" ? "bg-loss/15 text-loss" : "bg-gain/15 text-gain")}>
-            {p.status === "blocked" ? "Suspendu" : "Actif"}
+            {p.status === "blocked" ? "Banni" : "Actif"}
           </span>
           <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", open === p.id && "rotate-180")} />
         </div>
@@ -800,8 +825,8 @@ function UserDetail({ p }: UserDetailProps) {
       {/* Statut */}
       <div className="flex gap-2">
         {p.status === "blocked"
-          ? <button onClick={() => status.mutate("active")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs"><RotateCcw className="size-3.5" />Réactiver</button>
-          : <button onClick={() => status.mutate("blocked")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border border-loss/40 text-xs text-loss"><Ban className="size-3.5" />Suspendre</button>
+          ? <button onClick={() => status.mutate("active")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs"><RotateCcw className="size-3.5" />Débannir</button>
+          : <button onClick={() => status.mutate("blocked")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border border-loss/40 text-xs text-loss"><Ban className="size-3.5" />Bannir</button>
         }
         <button onClick={() => status.mutate("kyc_required")} className="ink-btn min-h-12 flex h-9 flex-1 items-center justify-center gap-1 border text-xs text-amber"><ShieldCheck className="size-3.5" />Exiger KYC</button>
       </div>

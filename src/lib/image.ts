@@ -1,4 +1,4 @@
-/** Réduit une photo (max 1600 px, JPEG) avant l'envoi: les photos de téléphone font souvent 5 à 10 Mo et échouaient. */
+/** Réduit une photo (max 1600 px, JPEG) avant l'envoi : les photos de téléphone font souvent 5 à 10 Mo et échouaient. */
 export async function compressImage(file: File, max = 1600, quality = 0.82): Promise<File> {
   try {
     if (!file.type.startsWith("image/") || file.size < 300_000) return file;

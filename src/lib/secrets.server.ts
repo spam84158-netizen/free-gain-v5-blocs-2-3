@@ -1,5 +1,5 @@
 // Lecture des secrets du Worker (clés IA, jeton Telegram…), côté serveur uniquement.
-// Les valeurs collées à la main arrivent souvent avec un espace, un retour à la ligne, des guillemets ou « Bearer » devant:
+// Les valeurs collées à la main arrivent souvent avec un espace, un retour à la ligne, des guillemets ou « Bearer » devant :
 // on les nettoie ici, sinon un service refuse une clé pourtant bonne (erreur 401).
 export function secret(name: string): string | undefined {
   const raw = typeof process !== "undefined" && process.env ? process.env[name] : undefined;

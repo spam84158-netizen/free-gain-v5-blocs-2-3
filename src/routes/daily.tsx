@@ -111,13 +111,13 @@ function Daily() {
           </span>
         </div>
         <p className="mt-4 max-w-xl text-sm leading-relaxed opacity-80">
-          Tentez le quiz foot:
- chaque bonne réponse multiplie votre mise par la côte.
- </p>
+          Tentez le quiz foot :
+          chaque bonne réponse multiplie votre mise par la côte.
+        </p>
         <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-cream/30 px-3 py-1.5 text-xs font-semibold">
           <span className="size-2 rounded-full bg-fg-yellow" />
           Quiz foot
- </div>
+        </div>
       </header>
 
 

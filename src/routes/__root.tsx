@@ -5,21 +5,24 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { StoreProvider } from "../lib/store";
-import { AuthProvider } from "../lib/auth";
+import { AuthProvider, useAuth } from "../lib/auth";
 import { AppShell } from "../components/fg/AppShell";
 import { LoginGate } from "../components/fg/LoginGate";
 import { NoticeBar } from "../components/fg/NoticeBar";
 import { AccountScope } from "../components/fg/AccountScope";
 import { LaunchScreen } from "../components/fg/LaunchScreen";
 import { BroadcastCenter } from "@/components/fg/BroadcastCenter";
+import { BannedScreen, isBanned } from "@/components/fg/BannedScreen";
+import { Logo } from "@/components/fg/Logo";
 import { NewAccountWelcome } from "../components/fg/NewAccountWelcome";
 import { InstallGate } from "../components/fg/InstallGate";
 import { UpdateNotifier } from "../components/fg/UpdateNotifier";
@@ -145,6 +148,35 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Un compte banni ne voit rien du site : seulement la page de bannissement (et l'assistance pour demander le retour du compte). */
+function BanGate() {
+  const { session, profile, profileChecked } = useAuth();
+  const path = useRouterState({ select: (st) => st.location.pathname });
+  // Sécurité : si le réseau est trop lent pour lire le profil, on n'attend pas plus de 8 s.
+  const [giveUp, setGiveUp] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setGiveUp(true), 8000); return () => window.clearTimeout(t); }, []);
+  if (session && !profileChecked && !giveUp) {
+    return <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true"><span className="animate-pulse opacity-60"><Logo size={56} /></span></div>;
+  }
+  if (session && isBanned(profile?.status)) {
+    return path === "/assistant" || path.startsWith("/assistant/") ? <Outlet /> : <BannedScreen />;
+  }
+  return (
+    <>
+      <NoticeBar /><AccountScope /><LoginGate><AppShell>
+        <Outlet />
+      </AppShell></LoginGate>
+      <Festive />
+      <NewAccountWelcome />
+      <LaunchScreen />
+      <BroadcastCenter />
+      <InstallGate />
+      <UpdateNotifier />
+      <RefClaim />
+    </>
+  );
+}
+
 function RootComponent() {
   
   const { queryClient } = Route.useRouteContext();
@@ -154,16 +186,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <StoreProvider>
         <AuthProvider>
-          <NoticeBar /><AccountScope /><LoginGate><AppShell>
-            <Outlet />
-          </AppShell></LoginGate>
-          <Festive />
-          <NewAccountWelcome />
-          <LaunchScreen />
-          <BroadcastCenter />
-          <InstallGate />
-          <UpdateNotifier />
-          <RefClaim />
+          <BanGate />
         </AuthProvider>
         <Toaster position="top-center" />
       </StoreProvider>

@@ -1,4 +1,4 @@
-// Appels aux fournisseurs d'IA, côté serveur. Ordre: Groq, Gemini, compatible OpenAI (AI_API_KEY), Lovable, Anthropic.
+// Appels aux fournisseurs d'IA, côté serveur. Ordre : Groq, Gemini, compatible OpenAI (AI_API_KEY), Lovable, Anthropic.
 // Un fournisseur qui échoue (clé refusée, quota, réseau) ne bloque jamais les suivants, et chaque échec est noté
 // (code HTTP + message) pour le diagnostic de l'administrateur.
 import { secret } from "./secrets.server";
@@ -13,7 +13,7 @@ const uniq = (a: (string | undefined)[]) => [...new Set(a.filter((x): x is strin
 const short = (s: string) => s.replace(/\s+/g, " ").slice(0, 240);
 const errText = (e: unknown) => short(String((e as { message?: string })?.message ?? e));
 
-// Modèle Groq par défaut (API compatible OpenAI). gpt-oss-120b est un modèle « raisonnement »: une partie du budget de
+// Modèle Groq par défaut (API compatible OpenAI). gpt-oss-120b est un modèle « raisonnement » : une partie du budget de
 // tokens sert à réfléchir, donc on lui laisse de la marge (REASONING_HEADROOM) et on demande un raisonnement court.
 export const GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b";
 const REASONING_HEADROOM = 1024;

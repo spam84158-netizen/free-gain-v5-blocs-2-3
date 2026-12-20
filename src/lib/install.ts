@@ -1,4 +1,4 @@
-/** Installation facultative: l'invitation à installer n'est montrée qu'une fois, puis le site fonctionne normalement. */
+/** Installation facultative : l'invitation à installer n'est montrée qu'une fois, puis le site fonctionne normalement. */
 export const INSTALL_SKIP = "freegain:install-skip";
 export const isInstalledApp = () =>
   typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);

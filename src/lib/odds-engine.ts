@@ -1,13 +1,13 @@
 // Générateur de cotes Free Gain (football).
-// Module pur, sans accès réseau: le serveur l'utilise pour produire les cotes affichées et pour
+// Module pur, sans accès réseau : le serveur l'utilise pour produire les cotes affichées et pour
 // revérifier chaque sélection au moment du pari. Les données sportives (équipes, score, minute,
-// cotes du fournisseur) ne servent que de SIGNAL: elles ne sont jamais affichées telles quelles.
+// cotes du fournisseur) ne servent que de SIGNAL : elles ne sont jamais affichées telles quelles.
 import type { Match } from "./sports";
 
 export type OddsConfig = {
-  /** Génération personnalisée activée: les cotes du fournisseur ne sont plus jamais affichées. */
+  /** Génération personnalisée activée : les cotes du fournisseur ne sont plus jamais affichées. */
   enabled: boolean;
-  /** "reference": les cotes gravitent autour de la cote de référence; "range": elles se répartissent dans [min, max]. */
+  /** "reference" : les cotes gravitent autour de la cote de référence ; "range" : elles se répartissent dans [min, max]. */
   mode: "reference" | "range";
   reference: number;
   min: number;
@@ -15,9 +15,9 @@ export type OddsConfig = {
   /** Valeurs de référence (échelle). Avec `snap`, chaque cote générée prend l'une de ces valeurs. */
   values: number[];
   snap: boolean;
-  /** 0 = presque la même cote partout; 100 = écarts maximaux entre favori et outsider. */
+  /** 0 = presque la même cote partout ; 100 = écarts maximaux entre favori et outsider. */
   sensitivity: number;
-  /** Ne propose jamais une cote plus généreuse que la chance réelle; ferme l'option si même la cote minimale le serait. */
+  /** Ne propose jamais une cote plus généreuse que la chance réelle ; ferme l'option si même la cote minimale le serait. */
   protect: boolean;
   /** Numéro de version, incrémenté par la base à chaque enregistrement (traçabilité). */
   version: number;
@@ -57,10 +57,10 @@ export function normalizeConfig(raw: unknown): OddsConfig {
 
 /**
  * Cote Free Gain d'une option de probabilité p dans un marché à n options.
- * Le résultat est TOUJOURS dans [min, max]; null = option suspendue (règle de protection).
+ * Le résultat est TOUJOURS dans [min, max] ; null = option suspendue (règle de protection).
  */
 export function priceOption(p: number, n: number, cfg: OddsConfig): number | null {
-  // Résultat impossible ou déjà acquis (ex. « plus de 0,5 but » alors qu'un but est marqué): option fermée.
+  // Résultat impossible ou déjà acquis (ex. « plus de 0,5 but » alors qu'un but est marqué) : option fermée.
   if (!(p > 0.0005) || !Number.isFinite(p) || p > 0.995) return null;
   const q = p;
   const k = cfg.sensitivity / 100;
@@ -69,11 +69,11 @@ export function priceOption(p: number, n: number, cfg: OddsConfig): number | nul
     // p = 1/n (option « moyenne » du marché) donne exactement la cote de référence.
     odd = cfg.reference * Math.pow(1 / n / q, k);
   } else {
-    // Répartition géométrique dans l'intervalle: très probable → min, très improbable → max.
+    // Répartition géométrique dans l'intervalle : très probable → min, très improbable → max.
     const e = clamp(0.5 + (0.5 - q) * 2 * k, 0, 1);
     odd = cfg.min * Math.pow(cfg.max / cfg.min, e);
   }
-  // Protection: jamais plus généreux que la chance réelle moins la marge de la maison (7 %).
+  // Protection : jamais plus généreux que la chance réelle moins la marge de la maison (7 %).
   const cap = cfg.protect ? clamp(0.93 / q, cfg.min, cfg.max) : cfg.max;
   odd = clamp(odd, cfg.min, cap);
   if (cfg.snap) {
@@ -92,7 +92,7 @@ export type MatchInput = {
   score?: readonly [number, number] | undefined; provider?: readonly number[] | undefined;
 };
 export type MatchModel = {
-  /** D'où vient l'estimation des forces: cotes du fournisseur (signal) ou estimation interne. */
+  /** D'où vient l'estimation des forces : cotes du fournisseur (signal) ou estimation interne. */
   source: "fournisseur" | "estimation";
   /** Buts encore attendus pour chaque équipe. */
   lambda: [number, number];
@@ -113,7 +113,7 @@ function scorer(lh: number, la: number, base: readonly [number, number]) {
   };
 }
 
-/** Modèle d'une rencontre: forces des équipes, score et temps restant → probabilité de chaque option. */
+/** Modèle d'une rencontre : forces des équipes, score et temps restant → probabilité de chaque option. */
 export function buildModel(m: MatchInput): MatchModel {
   const live = !!m.live && !!m.score;
   const base: readonly [number, number] = live ? m.score! : [0, 0];
@@ -124,7 +124,7 @@ export function buildModel(m: MatchInput): MatchModel {
     const inv = m.provider.map((o) => 1 / o); const sum = inv[0]! + inv[1]! + inv[2]!;
     const p1 = inv[0]! / sum, px = inv[1]! / sum, p2 = inv[2]! / sum;
     goals = live ? 2.6 : clamp(2.6 * Math.pow(0.27 / Math.max(px, 0.05), 0.8), 1.8, 3.6);
-    // Part de buts du club à domicile: celle qui reproduit l'écart favori/outsider, compte tenu du score et du temps restant.
+    // Part de buts du club à domicile : celle qui reproduit l'écart favori/outsider, compte tenu du score et du temps restant.
     let lo = 0.08, hi = 0.92;
     for (let i = 0; i < 14; i++) {
       const s = (lo + hi) / 2;
@@ -133,7 +133,7 @@ export function buildModel(m: MatchInput): MatchModel {
     }
     share = (lo + hi) / 2;
   } else {
-    // Aucun signal extérieur: avantage du terrain + profil propre à la rencontre (stable d'un chargement à l'autre).
+    // Aucun signal extérieur : avantage du terrain + profil propre à la rencontre (stable d'un chargement à l'autre).
     source = "estimation";
     goals = 2.3 + 0.7 * hash01(`${m.id}|${m.home}`);
     share = 0.42 + 0.26 * hash01(`${m.away}|${m.id}`);

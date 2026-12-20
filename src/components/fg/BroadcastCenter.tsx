@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import {
   Bell,
@@ -58,13 +59,13 @@ export function BroadcastCenter() {
       const now = new Date().toISOString();
 
       const [a, r] = await Promise.all([
-        supabase
+        db
           .from("broadcasts")
           .select("*")
           .gt("expires_at", now)
           .order("created_at", { ascending: true }),
 
-        supabase
+        db
           .from("broadcast_reads")
           .select("broadcast_id")
           .eq("user_id", session!.user.id)
@@ -124,7 +125,7 @@ export function BroadcastCenter() {
   async function markRead() {
     if (!current || seconds > 0 || !session) return;
 
-    const { error } = await supabase
+    const { error } = await db
       .from("broadcast_reads")
       .insert({
         broadcast_id: current.id,

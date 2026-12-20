@@ -7,7 +7,7 @@ import { sfx } from "@/lib/sfx";
 export function UpdateNotifier() {
   const [hasUpdate, setHasUpdate] = useState(false);
   const [forced, setForced] = useState(false);
-  // Mises à jour proposées pendant cette session; marquées « faites » sur l'appareil quand le joueur met à jour.
+  // Mises à jour proposées pendant cette session ; marquées « faites » sur l'appareil quand le joueur met à jour.
   const targets = useRef(new Set<string>());
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -16,7 +16,7 @@ export function UpdateNotifier() {
       if (t) targets.current.add(t);
       setHasUpdate((v) => { if (!v) sfx("notify"); if (!v) void notify("Free Gain — mise à jour", "Une nouvelle version est prête. Ouvrez l'application pour l'installer.", { tag: "fg-update", url: "/" }); return true; });
     };
-    // Écran « Mise à jour »: le joueur peut passer. Une action refusée par le serveur (blocked) le réaffiche.
+    // Écran « Mise à jour » : le joueur peut passer. Une action refusée par le serveur (blocked) le réaffiche.
     const force = (e: Event) => {
       const blocked = Boolean((e as CustomEvent<{ blocked?: boolean }>).detail?.blocked);
       const t = (e as CustomEvent<{ target?: string }>).detail?.target;
@@ -48,7 +48,7 @@ export function UpdateNotifier() {
       localStorage.setItem("fg-update-done", JSON.stringify([...new Set([...prev, ...targets.current])].slice(-20)));
     } catch { /* stockage indisponible */ }
     try {
-      // La connexion est mise à l'abri avant le rechargement: la mise à jour ne déconnecte plus personne.
+      // La connexion est mise à l'abri avant le rechargement : la mise à jour ne déconnecte plus personne.
       const { supabase, supabaseConfigured } = await import("@/lib/supabase/client");
       if (supabaseConfigured) {
         const { saveSessionBackup } = await import("@/lib/session-backup");
@@ -73,7 +73,7 @@ export function UpdateNotifier() {
         <p className="mt-2 text-sm text-muted-foreground">Mettez à jour pour garder toutes les fonctions (paris, dépôts, retraits, casino, assistance). Sans mise à jour, certaines ne marcheront plus. Votre solde ne change pas.</p>
         <button onClick={() => void update()} className="press mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">
           <RefreshCw className="size-4" /> Mettre à jour
- </button>
+        </button>
         <button onClick={later} className="press mt-2 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-muted-foreground">Plus tard</button>
       </div>
     </div>
@@ -89,7 +89,7 @@ export function UpdateNotifier() {
         </div>
         <button onClick={() => void update()} className="press flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">
           <RefreshCw className="size-3.5" /> Mettre à jour
- </button>
+        </button>
       </div>
     </div>
   );

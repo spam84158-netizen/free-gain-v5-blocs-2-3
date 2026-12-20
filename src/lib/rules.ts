@@ -16,7 +16,7 @@ export const DAILY_EVERY_DAYS = 3;
 export const WELCOME_RATE = 0.15;
 /** The welcome bonus still needs a first deposit of at least 2 000 F (unchanged rule). */
 export const WELCOME_MIN_DEPOSIT = 5000;
-/** Bonus du 1er dépôt: 15 % du montant, dès 5 000 F, compte vérifié (pièce d'identité approuvée) uniquement. */
+/** Bonus du 1er dépôt : 15 % du montant, dès 5 000 F, compte vérifié (pièce d'identité approuvée) uniquement. */
 export const welcomeBonusFor = (amount: number, alreadyGot: boolean, kycApproved = false) => (!alreadyGot && kycApproved && amount >= WELCOME_MIN_DEPOSIT ? Math.floor(amount * WELCOME_RATE) : 0);
 export const canWithdraw = (amount: number, balance: number, kycApproved: boolean, wagerLeft = 0, verificationRequired = false) =>
   (kycApproved || (!verificationRequired && !needsExtraVerification(amount))) && wagerLeft <= 0 && amount >= MIN_WITHDRAW && amount <= balance;
@@ -43,12 +43,12 @@ export const WAGER_MULTIPLIER = 2;
 export const wagerRequired = (deposited: number) => deposited * WAGER_MULTIPLIER;
 export const wagerRemaining = (deposited: number, wagered: number) => Math.max(0, wagerRequired(deposited) - wagered);
 
-/** Pièce d'identité exigée à partir de 10 000 F (dépôt ou retrait); en dessous, aucune pièce n'est demandée. */
+/** Pièce d'identité exigée à partir de 10 000 F (dépôt ou retrait) ; en dessous, aucune pièce n'est demandée. */
 export const KYC_FROM = 10_000;
 export const EXTRA_VERIFICATION_ABOVE = KYC_FROM;
 export const needsExtraVerification = (amount: number) => amount >= KYC_FROM;
 
-/** Niveaux de fidélité (style 1xBet): progression sur le total cumulé des mises, en F CFA. */
+/** Niveaux de fidélité (style 1xBet) : progression sur le total cumulé des mises, en F CFA. */
 export const LOYALTY_LEVELS = [
   { name: "Cuivre", from: 0 }, { name: "Bronze", from: 25_000 }, { name: "Argent", from: 100_000 }, { name: "Or", from: 500_000 },
   { name: "Rubis", from: 2_000_000 }, { name: "Saphir", from: 5_000_000 }, { name: "Diamant", from: 15_000_000 }, { name: "VIP", from: 50_000_000 },
@@ -66,7 +66,7 @@ export const loyaltyLevel = (totalStaked: number) => {
 export const INVEST_MIN = 500;
 export const INVEST_MAX = 500_000;
 export const INVEST_WITHDRAW_MIN = 100;
-/** Durées proposées: 1, 2 ou 3 semaines, ou 1 mois (en jours). Les anciens placements de 90 / 180 jours restent valables. */
+/** Durées proposées : 1, 2 ou 3 semaines, ou 1 mois (en jours). Les anciens placements de 90 / 180 jours restent valables. */
 export const INVEST_DURATIONS = [7, 14, 21, 30] as const;
 export type InvestDuration = (typeof INVEST_DURATIONS)[number];
 export const INVEST_DEFAULT_DURATION: InvestDuration = 30;

@@ -1,4 +1,4 @@
-// Assistance client: types et petits outils partagés par /assistant et /agent.
+// Assistance client : types et petits outils partagés par /assistant et /agent.
 import { supabase } from "@/lib/supabase/client";
 
 export type TicketStatus = "ai" | "waiting" | "active" | "closed";

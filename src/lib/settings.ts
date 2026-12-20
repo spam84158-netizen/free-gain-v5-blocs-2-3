@@ -12,11 +12,11 @@ export type Settings = {
   animations: { win: boolean; loss: boolean };
   accounts: Record<NetworkId, { enabled: boolean; number: string; name: string }>;
   fees: FeesConfig;
-  /** Cotes 1X2 fixées à la main par l'admin, par identifiant de match: [1, X, 2]. Elles priment sur la source. */
+  /** Cotes 1X2 fixées à la main par l'admin, par identifiant de match : [1, X, 2]. Elles priment sur la source. */
   match_odds: Record<string, [number, number, number]>;
   /** Cotes 1X2 appliquées aux matchs sans aucune cote (désactivé tant que non renseigné). */
   default_odds: { enabled: boolean; odds: [number, number, number] };
-  /** Générateur de cotes Free Gain (football): réglages centralisés, appliqués par le serveur à tous les matchs. */
+  /** Générateur de cotes Free Gain (football) : réglages centralisés, appliqués par le serveur à tous les matchs. */
   odds_engine: OddsConfig;
 };
 export type NetworkId = "wave" | "orange" | "mtn" | "moov" | "celpaid";

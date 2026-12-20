@@ -14,8 +14,8 @@ type Phase = "idle" | "play" | "reveal" | "end";
 const REVEAL_MS = 600;
 
 /**
- * Quiz foot payant: mise d'au moins 300 F, 5 questions de 10 s.
- * Chaque bonne réponse multiplie le gain par la côte de la question; une mauvaise réponse
+ * Quiz foot payant : mise d'au moins 300 F, 5 questions de 10 s.
+ * Chaque bonne réponse multiplie le gain par la côte de la question ; une mauvaise réponse
  * ou un temps écoulé fait perdre la mise. On peut encaisser après chaque bonne réponse.
  */
 export function Quiz() {
@@ -30,7 +30,7 @@ export function Quiz() {
   const [ms, setMs] = useState(QUIZ_SECONDS * 1000);
   const [end, setEnd] = useState<{ win: boolean; amount: number; good: number; stake: number } | null>(null);
 
-  // Refs: le chronomètre et les temporisations lisent toujours la valeur à jour.
+  // Refs : le chronomètre et les temporisations lisent toujours la valeur à jour.
   const phaseRef = useRef<Phase>("idle");
   const stepRef = useRef(0);
   const potRef = useRef(0);

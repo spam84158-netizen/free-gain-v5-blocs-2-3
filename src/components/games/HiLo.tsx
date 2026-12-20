@@ -200,7 +200,7 @@ export function HiLo() {
         {!live && (
           <div className="text-center text-xs text-muted-foreground">
             Choisissez Plus haut ou Plus bas pour commencer · enchaînez pour multiplier
- </div>
+          </div>
         )}
       </div>
     </div>

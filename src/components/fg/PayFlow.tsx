@@ -16,13 +16,13 @@ import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/image";
 import { useServerFn } from "@tanstack/react-start";
 import { startWaveCheckout } from "@/lib/wave.functions";
+import { COUNTRIES, DEFAULT_COUNTRY, cleanLocalPhone, countryByCode, showStoredPhone, storedPhone } from "@/lib/countries";
 
 type Contact = { name: string; phone: string };
 const BOOK = "fg-numbers";
 const ME = "fg-my-number";
 const readBook = (): Contact[] => { try { return JSON.parse(localStorage.getItem(BOOK) ?? "[]") as Contact[]; } catch { return []; } };
-const cleanPhone = (v: string) => v.replace(/\D/g, "").slice(0, 10);
-const showPhone = (p: string) => (p.length === 10 ? `+225 ${p.replace(/(\d{2})(?=\d)/g, "$1 ")}` : p);
+const showPhone = showStoredPhone;
 
 type Step = "network" | "number" | "amount" | "identity" | "confirm" | "pay" | "done";
 
@@ -43,6 +43,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const [book, setBook] = useState<Contact[]>([]);
   const [who, setWho] = useState<Contact | null>(null);
   const [typed, setTyped] = useState("");
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [typedName, setTypedName] = useState("");
   const [q, setQ] = useState("");
   const [amt, setAmt] = useState(dep ? 5000 : 5000);
@@ -78,8 +79,9 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const amtErr = amt < min ? `Minimum ${fmtF(min)}` : !dep && amt > available ? "Solde disponible insuffisant" : "";
   const pick = (c: Contact) => { setWho(c); setStep("amount"); };
   const submitTyped = () => {
-    const p = cleanPhone(typed);
-    if (p.length !== 10) { toast.error("Numéro à 10 chiffres requis"); return; }
+    const local = cleanLocalPhone(typed, country);
+    if (local.length !== country.digits) { toast.error(`Numéro à ${country.digits} chiffres requis (${country.name})`); return; }
+    const p = storedPhone(local, country);
     const c = { name: typedName.trim() || (!me || p === me ? "Moi" : "Autre numéro"), phone: p };
     if (!me) { localStorage.setItem(ME, p); setMe(p); }
     else if (p !== me && !book.some((b) => b.phone === p)) { const nb = [c, ...book].slice(0, 8); localStorage.setItem(BOOK, JSON.stringify(nb)); setBook(nb); }
@@ -212,9 +214,12 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           {filtered.map((c) => <ContactRow key={c.phone} c={c} onClick={() => pick(c)} onRemove={() => remove(c.phone)} />)}
           <div className="ink-card space-y-4 p-4">
             <div className="flex items-center gap-2 font-display text-base font-bold"><Plus className="size-4" />{me ? "Utiliser un autre numéro" : "Votre numéro mobile money"}</div>
+            <div className="text-xs text-muted-foreground">{country.name} · {country.digits} chiffres</div>
             <div className="flex items-center gap-2 rounded-2xl border-2 border-edge bg-cream p-2">
-              <span className="num flex min-h-11 shrink-0 items-center rounded-full border-2 border-edge bg-fg-yellow px-3 text-sm font-bold">+225</span>
-              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanPhone(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder="07 00 00 00 00" className="num h-12 w-full min-w-0 !border-0 !bg-transparent px-1 !shadow-none text-base font-bold outline-hidden" />
+              <select aria-label="Pays" value={country.code} onChange={(e) => { setCountry(countryByCode(e.target.value)); setTyped(""); }} className="num min-h-11 shrink-0 rounded-full border-2 border-edge bg-fg-yellow px-2 text-sm font-bold text-ink">
+                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial}</option>)}
+              </select>
+              <input inputMode="tel" aria-label="Numéro" value={typed} onChange={(e) => setTyped(cleanLocalPhone(e.target.value, country))} onKeyDown={(e) => { if (e.key === "Enter") submitTyped(); }} placeholder={country.code === "CI" ? "07 00 00 00 00" : "Numéro local"} className="num h-12 w-full min-w-0 !border-0 !bg-transparent px-1 !shadow-none text-base font-bold outline-hidden" />
             </div>
             {!dep && me && <input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder="Nom du bénéficiaire" aria-label="Nom du bénéficiaire" className="ink-card h-12 w-full bg-cream px-3 text-base outline-hidden focus-visible:ring-2 focus-visible:ring-edge" />}
           </div>
@@ -227,7 +232,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             <div className="mt-3 flex items-baseline gap-2"><input inputMode="numeric" aria-label="Montant" value={amt || ""} onChange={(e) => setAmt(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)} className="num w-full min-w-0 !rounded-none !border-0 !bg-transparent !p-0 text-[clamp(36px,10vw,52px)] font-bold leading-tight !shadow-none outline-hidden" /><span className="num text-2xl font-bold text-foreground">F</span></div>
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">{(dep ? [3000, 5000, 10000, 20000] : [2000, 5000, 10000, 20000]).map((v) => <button key={v} onClick={() => setAmt(v)} aria-pressed={amt === v} className={cn("press ink-chip num min-h-11 px-2 text-xs font-bold", amt === v ? "bg-ink text-cream" : "bg-cream text-ink")}>{fmtF(v)}</button>)}</div>
             {dep && purpose === "invest" && <div className="mt-4 grid grid-cols-2 gap-2">{INVEST_DURATIONS.map((d) => <button key={d} onClick={() => setDur(d)} aria-pressed={dur === d} className={cn("press ink-chip num min-h-11 text-xs font-bold", dur === d ? "bg-ink text-cream" : "bg-cream text-ink")}>{investDurationLabel(d)}</button>)}</div>}
-            {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible: <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
+            {!dep && <div className="mt-3 text-xs text-muted-foreground">Solde disponible : <span className="num font-semibold text-foreground">{fmtF(available)}</span></div>}
           </div>
           <div className="ink-card divide-y-2 divide-edge/15 overflow-hidden text-sm">
             <Row k="Réseau" v={<span className="flex items-center gap-2">{net && <PayLogo id={net} size={22} />}{netName}</span>} />
@@ -265,7 +270,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
               Cette opération est irréversible une fois validée. Vérifiez attentivement le numéro bénéficiaire avant de confirmer.
- </p>
+            </p>
           </div>
           <div className={footerClass}>
           <button disabled={busy} onClick={() => void sendWithdrawal()}
@@ -275,7 +280,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
           </div>
           <button onClick={back} className="ink-btn w-full bg-cream text-sm text-ink">
             Modifier
- </button>
+          </button>
         </div>}
 
         {step === "identity" && <>

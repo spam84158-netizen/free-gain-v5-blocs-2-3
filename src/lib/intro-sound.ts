@@ -1,9 +1,9 @@
-// Musique de l'écran « Bon retour »: un morceau différent à chaque ouverture, pris dans public/sounds/intro/.
+// Musique de l'écran « Bon retour » : un morceau différent à chaque ouverture, pris dans public/sounds/intro/.
 // Les fichiers sont ajoutés par le propriétaire (voir public/sounds/intro/COMMENT-NOMMER-LES-SONS.md).
 // Aucun fichier présent = aucun son, l'écran fonctionne quand même.
 import { getVolume, soundOn } from "./sfx";
 
-/** Noms acceptés: intro-1.mp3 … intro-12.mp3 (on peut en mettre autant ou aussi peu qu'on veut). */
+/** Noms acceptés : intro-1.mp3 … intro-12.mp3 (on peut en mettre autant ou aussi peu qu'on veut). */
 export const INTRO_SOUND_COUNT = 12;
 export const introSoundUrl = (n: number) => `/sounds/intro/intro-${n}.mp3`;
 const LAST_KEY = "fg-intro-last";

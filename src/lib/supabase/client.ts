@@ -11,10 +11,10 @@ const SUPABASE_URL = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined
 const SUPABASE_PUBLISHABLE_KEY =
   (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) || (import.meta.env["VITE_SUPABASE_ANON_KEY"] as string | undefined) || serverEnv("SUPABASE_PUBLISHABLE_KEY");
 
-/** Faux quand aucune base n'est branchée (aperçu de ): le site s'affiche alors sans compte ni solde. */
+/** Faux quand aucune base n'est branchée (aperçu de démonstration) : le site s'affiche alors sans compte ni solde. */
 export const supabaseConfigured = !!SUPABASE_URL && !!SUPABASE_PUBLISHABLE_KEY;
 
-// Les nouvelles clés (sb_…) ne sont pas des jetons: elles vont dans l'en-tête apikey, jamais dans Authorization.
+// Les nouvelles clés (sb_…) ne sont pas des jetons : elles vont dans l'en-tête apikey, jamais dans Authorization.
 function keyedFetch(key: string): typeof fetch {
   const opaque = key.startsWith("sb_");
   return (input, init) => {

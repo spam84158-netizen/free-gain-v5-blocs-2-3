@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/verification")({
   head: () => ({ meta: [
-    { title: "Vérification d'identité — Free Gain" },
+    { title: "Vérification d'identité" },
     { name: "robots", content: "noindex" },
   ] }),
   component: Verification,

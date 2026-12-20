@@ -45,7 +45,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
   const phaseRef = useRef(phase); phaseRef.current = phase;
   const multRef = useRef(mult); multRef.current = mult;
   const payRef = useRef(pay); payRef.current = pay;
-  // En quittant la page: le son de vol est coupé, et une mise encore en vol est encaissée au multiplicateur du moment
+  // En quittant la page : le son de vol est coupé, et une mise encore en vol est encaissée au multiplicateur du moment
   // (jamais de mise prélevée sans résultat).
   useEffect(() => () => {
     if (phaseRef.current !== "fly") return;
@@ -207,7 +207,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
               <StakeInput compact stake={s.stake} setStake={(n) => upd(i, { stake: n })} disabled={!!s.live || s.queued} />
               <label className="flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px]">
                 <input type="checkbox" checked={s.useAuto} onChange={(e) => upd(i, { useAuto: e.target.checked })} className="accent-[var(--color-primary)]" />Retrait auto x
- <input aria-label={`Cote cible mise ${i + 1}`} inputMode="decimal" value={s.auto} onChange={(e) => upd(i, { auto: Math.max(1.01, Number(e.target.value) || 1.01) })} className="num w-full min-w-0 bg-transparent outline-hidden" />
+                <input aria-label={`Cote cible mise ${i + 1}`} inputMode="decimal" value={s.auto} onChange={(e) => upd(i, { auto: Math.max(1.01, Number(e.target.value) || 1.01) })} className="num w-full min-w-0 bg-transparent outline-hidden" />
               </label>
               {s.live && !s.live.out && phase === "fly" ? (
                 <ActionButton compact tone="amber" onClick={() => cashout(i)}>Encaisser {fmtF(grossWin(s.live.stake, mult))}</ActionButton>

@@ -2,7 +2,7 @@ import { askTopUp } from "@/lib/store";
 import { useTimers, useOnLeave } from "@/lib/use-timers";
 /**
  * Lion Jump — Le lion tente de sauter par-dessus des flaques d'eau.
- * Retour joueur 96 % quel que soit le moment où l'on encaisse: la 1re flaque réussit avec 0,96 / son multiplicateur,
+ * Retour joueur 96 % quel que soit le moment où l'on encaisse : la 1re flaque réussit avec 0,96 / son multiplicateur,
  * les suivantes avec 1 / leur multiplicateur (petite x1.4 → 71 %, moyenne x2 → 50 %, grande x3 → 33 %).
  */
 import { useRef, useState } from "react";
@@ -16,7 +16,7 @@ type Phase = "idle" | "running" | "jumping" | "landed" | "fell" | "won";
 
 const PUDDLE_MULT = { small: 1.4, medium: 2, large: 3 };
 const RTP = 0.96;
-/** Chance de réussir une flaque: la marge de 4 % est prise une seule fois, sur le 1er saut. */
+/** Chance de réussir une flaque : la marge de 4 % est prise une seule fois, sur le 1er saut. */
 const winProb = (mult: number, first: boolean) => (first ? RTP : 1) / mult;
 
 function genPuddles(): Puddle[] {
@@ -108,7 +108,7 @@ function Puddle({ p, active, cleared }: { p: Puddle; active: boolean; cleared: b
       {/* Taille label */}
       <text y="8" textAnchor="middle" fontSize="3" fill={cleared ? "#3ddc84" : "#6aadff"} fillOpacity="0.8">
         {p.size === "small" ? "petite" : p.size === "medium" ? "moyenne" : "grande"} · {Math.round(winProb(p.mult, p.id === 0) * 100)}%
- </text>
+      </text>
     </g>
   );
 }
@@ -265,18 +265,18 @@ export function LionJump() {
           {phase === "won" && (
             <text x="50" y="40" textAnchor="middle" fontSize="10" fontWeight="900" fill="#f5b700"
               style={{ textShadow: "0 2px 8px rgba(0,0,0,0.5)" }}>
-              🏆 BRAVO!
- </text>
+              🏆 BRAVO !
+            </text>
           )}
           {phase === "fell" && (
             <text x="50" y="40" textAnchor="middle" fontSize="8" fontWeight="900" fill="#ff4444">
-              💧 TOMBÉ!
- </text>
+              💧 TOMBÉ !
+            </text>
           )}
           {phase === "idle" && puddles.length === 0 && (
             <text x="50" y="45" textAnchor="middle" fontSize="6" fill="white" fillOpacity="0.7">
               Appuyez sur Lancer pour commencer
- </text>
+            </text>
           )}
         </svg>
 
@@ -293,13 +293,13 @@ export function LionJump() {
       {/* Info probabilité */}
       <div className="flex gap-2 rounded-lg border bg-card/50 p-2.5 text-xs text-muted-foreground">
         <span>🦁</span>
-        <span>Chaque flaque a sa chance de réussite (indiquée dessous): plus elle est grande, plus le gain est élevé et plus c'est risqué. Encaissez tôt ou tentez-les toutes!</span>
+        <span>Chaque flaque a sa chance de réussite (indiquée dessous) : plus elle est grande, plus le gain est élevé et plus c'est risqué. Encaissez tôt ou tentez-les toutes !</span>
       </div>
 
       {/* Prochaine flaque info */}
       {phase === "running" || phase === "landed" ? (
         <div className="rounded-lg border bg-amber/10 px-3 py-2 text-sm">
-          <span className="text-muted-foreground">Prochaine flaque: </span>
+          <span className="text-muted-foreground">Prochaine flaque : </span>
           <span className="font-semibold capitalize">{curPuddle?.size}</span>
           <span className="num ml-2 font-bold text-amber">× {curPuddle?.mult}</span>
           <span className="ml-2 text-muted-foreground">→ {fmtF(Math.floor(stake * mult * (curPuddle?.mult ?? 1)))}</span>

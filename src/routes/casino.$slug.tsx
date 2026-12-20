@@ -69,7 +69,7 @@ function GamePage() {
       <nav className="flex items-center justify-between gap-2" aria-label="Navigation du jeu">
         <Link to="/casino" className="ink-btn !min-h-10 bg-card !px-3.5 text-sm text-foreground" aria-label="Retour au casino">
           <ArrowLeft className="size-4" />Casino
- </Link>
+        </Link>
 
         <div className="flex gap-2">
           <button
@@ -116,7 +116,7 @@ function GamePage() {
         <section id="game-rules" className="ink-card p-5 text-sm leading-relaxed text-muted-foreground">
           <h2 className="eyebrow mb-2 text-foreground">Règles du jeu</h2>
           {g.tagline} RTP indicatif <span className="num">{g.rtp} %</span>. Identifiant de tour visible dans l'historique.
- </section>
+        </section>
       )}
 
       <BatteryCard compact />

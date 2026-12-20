@@ -1,4 +1,4 @@
-// Client de base avec la clé de service (contourne les règles d'accès): réservé aux gestionnaires serveur de confiance.
+// Client de base avec la clé de service (contourne les règles d'accès) : réservé aux gestionnaires serveur de confiance.
 // Le secret SUPABASE_SERVICE_ROLE_KEY vit uniquement dans les secrets du Worker, jamais dans le dépôt.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";

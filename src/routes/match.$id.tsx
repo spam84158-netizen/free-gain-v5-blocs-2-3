@@ -164,7 +164,7 @@ function MatchHeader({
               <span className="num mt-3 inline-flex items-center gap-2 rounded-full bg-fg-red px-3 py-1 text-xs font-bold text-cream">
                 <span className="size-2 animate-pulse rounded-full bg-cream" />
                 {m.minute}'
- </span>
+              </span>
             </>
           ) : (
             <>
@@ -292,7 +292,7 @@ function MatchView({ m }: { m: Match }) {
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span className="ink-chip bg-cream px-3 py-1 font-bold text-ink">
                 Cotes Free Gain
- </span>
+              </span>
               <span className="num">
                 {m.gen
                   ? `Comprises entre ${m.gen.min.toFixed(2)} et ${m.gen.max.toFixed(2)}`
@@ -324,7 +324,7 @@ function MatchView({ m }: { m: Match }) {
             <div className="fg-empty">
               <strong>Cotes indisponibles</strong>
               Les cotes ne sont pas encore disponibles pour cette rencontre.
- </div>
+            </div>
           )}
 
           <div className="fg-stagger grid items-start gap-5 lg:grid-cols-2">
@@ -376,7 +376,7 @@ function MatchView({ m }: { m: Match }) {
         <div className="fg-empty">
           <strong>Informations indisponibles</strong>
           Informations indisponibles pour ce match pour le moment.
- </div>
+        </div>
       )}
 
       {tab === "live" && (
@@ -390,13 +390,13 @@ function MatchView({ m }: { m: Match }) {
                 </div>
                 <div className="num mt-3 text-xs font-bold text-loss">
                   ● {m.minute}' · mis à jour toutes les 30 s
- </div>
+                </div>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
                 Le match n'a pas encore commencé (
- <span className="num">{m.time}</span>).
- </p>
+                <span className="num">{m.time}</span>).
+              </p>
             )}
           </section>
 
@@ -404,7 +404,7 @@ function MatchView({ m }: { m: Match }) {
             <section className="ink-card overflow-hidden">
               <h2 className="border-b-2 border-edge bg-cream px-4 py-3 font-display text-lg font-extrabold">
                 Fil du match
- </h2>
+              </h2>
               <div className="divide-y-2 divide-edge/10">
                 {d.events.map((e, i) => (
                   <div key={i} className="flex items-start gap-3 p-4">
@@ -436,7 +436,7 @@ function MatchView({ m }: { m: Match }) {
           <section className="ink-card p-4 sm:p-5">
             <h2 className="mb-5 font-display text-xl font-extrabold">
               La forme du moment
- </h2>
+            </h2>
             <div className="grid gap-5 sm:grid-cols-2">
               {(
                 [
@@ -466,7 +466,7 @@ function MatchView({ m }: { m: Match }) {
                     ) : (
                       <span className="text-xs text-muted-foreground">
                         Forme indisponible
- </span>
+                      </span>
                     )}
                   </div>
                 </div>
@@ -477,7 +477,7 @@ function MatchView({ m }: { m: Match }) {
           <section className="ink-card p-4 sm:p-5">
             <h2 className="mb-2 font-display text-xl font-extrabold">
               Le match en chiffres
- </h2>
+            </h2>
             <div className="mb-6 flex justify-between gap-4 text-xs font-semibold">
               <span className="flex min-w-0 items-center gap-2">
                 <span className="size-3 shrink-0 rounded-full bg-fg-red" />
@@ -503,7 +503,7 @@ function MatchView({ m }: { m: Match }) {
               <div className="fg-empty">
                 <strong>Statistiques à venir</strong>
                 Les statistiques apparaissent quand le match commence.
- </div>
+              </div>
             )}
           </section>
         </div>
@@ -516,10 +516,10 @@ function MatchView({ m }: { m: Match }) {
             <div className="border-b-2 border-edge bg-cream px-4 py-4">
               <div className="eyebrow mb-1 text-muted-foreground">
                 Face à face
- </div>
+              </div>
               <h2 className="font-display text-xl font-extrabold">
                 Dernières confrontations
- </h2>
+              </h2>
             </div>
             <div className="divide-y-2 divide-edge/10">
               {d.h2h.map((x, i) => (
@@ -544,7 +544,7 @@ function MatchView({ m }: { m: Match }) {
           <div className="fg-empty">
             <strong>Pas encore d'historique</strong>
             Aucune confrontation récente disponible.
- </div>
+          </div>
         ))}
     </div>
   );

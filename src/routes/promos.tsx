@@ -19,7 +19,7 @@ export const Route = createFileRoute("/promos")({
 });
 
 const promos = [
-  { icon: Gift, t: "Bonus de 1er dépôt 15 %", d: "15 % du dépôt dès 5 000 F, compte vérifié avec pièce d'identité.", p: 20 },
+  { icon: Gift, t: "Bonus de 1er dépôt 200 %", d: "15 % du dépôt dès 5 000 F, compte vérifié avec pièce d'identité.", p: 20 },
   { icon: Percent, t: "Cashback hebdo 10 %", d: "Sur vos pertes nettes casino du lundi au dimanche.", p: 55 },
   { icon: Trophy, t: "Crash Masters", d: "Tournoi : meilleur multiplicateur de la semaine.", p: 70 },
 ];
@@ -37,7 +37,7 @@ function PromotionCard({ promo }: { promo: (typeof promos)[number] }) {
         </span>
         <span className="num rounded-full border-2 border-edge px-3 py-1 text-xs font-bold">
           {promo.p} %
- </span>
+        </span>
       </div>
       <h3 className="mt-4 font-display text-lg font-extrabold leading-tight">{promo.t}</h3>
       <p className="mb-5 mt-2 text-sm leading-relaxed text-muted-foreground">{promo.d}</p>

@@ -1,4 +1,4 @@
-// FREE GAIN TV — types et outils partagés (navigateur + serveur). Aucune donnée ici.
+// FREE GAIN TV — types et outils partagés (navigateur + serveur). Aucune donnée fictive ici.
 
 export type TvStatus = "upcoming" | "live" | "finished";
 
@@ -37,7 +37,7 @@ export function parseYoutubeId(input: string): string | null {
   if (!raw) return null;
   if (VIDEO_ID.test(raw)) return raw;
   let u: URL;
-  try { u = new URL(/^https?:\/\//i.test(raw)? raw: `https://${raw}`); } catch { return null; }
+  try { u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`); } catch { return null; }
   if (u.protocol !== "https:" && u.protocol !== "http:") return null;
   const host = u.hostname.toLowerCase();
   if (!HOSTS.has(host)) return null;

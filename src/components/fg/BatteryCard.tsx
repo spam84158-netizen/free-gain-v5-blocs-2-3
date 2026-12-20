@@ -8,9 +8,9 @@ import { BATTERY_DRAIN, FREE_ROUND_MAX_STAKE } from "@/lib/rules";
 import { shouldInviteInstall } from "@/lib/install";
 
 /**
- * Batterie du joueur: une jauge de 0 à 100 %, sans argent dedans.
- * Elle se décharge à chaque partie ou pari; une recharge (dépôt dès 500 F) la remet à 100 %
- * et offre des « chances »: tours casino offerts et tours de roue bonus, utilisables tant qu'elle n'est pas vide.
+ * Batterie du joueur : une jauge de 0 à 100 %, sans argent dedans.
+ * Elle se décharge à chaque partie ou pari ; une recharge (dépôt dès 500 F) la remet à 100 %
+ * et offre des « chances » : tours casino offerts et tours de roue bonus, utilisables tant qu'elle n'est pas vide.
  */
 export function BatteryCard({ compact = false }: { compact?: boolean }) {
   const { battery, freeRounds, spins } = useStore();
@@ -50,10 +50,10 @@ export function BatteryCard({ compact = false }: { compact?: boolean }) {
         <div className="rounded-2xl border-2 border-edge bg-muted p-2.5"><div className="eyebrow flex items-center gap-1 text-[9px]"><Sparkles className="size-3" />Tours de roue bonus</div><div className="num text-base font-bold">{spins}</div></div>
       </div>
       <p className="leading-relaxed text-muted-foreground">
-        Elle ne contient pas d'argent et perd {BATTERY_DRAIN} % à chaque partie ou pari. Une recharge dédiée (dépôt séparé de votre compte de jeu, dès {fmtF(1000)}) remet la batterie à 100 % et offre des chances selon le montant net reçu:
- 1 tour casino offert et 1 tour de roue dès {fmtF(500)}, 3 tours offerts dès {fmtF(2000)}, 5 tours offerts et 2 tours de roue dès {fmtF(5000)}.
- Un tour offert s'utilise automatiquement sur une mise jusqu'à {fmtF(FREE_ROUND_MAX_STAKE)} : la mise est prise en charge par la maison. Batterie vide, les chances sont en pause jusqu'à la prochaine recharge.
- </p>
+        Elle ne contient pas d'argent et perd {BATTERY_DRAIN} % à chaque partie ou pari. Une recharge dédiée (dépôt séparé de votre compte de jeu, dès {fmtF(1000)}) remet la batterie à 100 % et offre des chances selon le montant net reçu :
+        1 tour casino offert et 1 tour de roue dès {fmtF(500)}, 3 tours offerts dès {fmtF(2000)}, 5 tours offerts et 2 tours de roue dès {fmtF(5000)}.
+        Un tour offert s'utilise automatiquement sur une mise jusqu'à {fmtF(FREE_ROUND_MAX_STAKE)} : la mise est prise en charge par la maison. Batterie vide, les chances sont en pause jusqu'à la prochaine recharge.
+      </p>
       <button onClick={() => {
         if (shouldInviteInstall()) { window.dispatchEvent(new CustomEvent("fg:require-install", { detail: { action: "dep" } })); return; }
         setFlow(true);

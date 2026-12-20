@@ -12,7 +12,7 @@ import { fmtF } from "./format";
 export type Bet = { id: string; type: "single" | "combi"; selections: Selection[]; stake: number; odd: number; status: "open" | "won" | "lost" | "cashout" | "refunded" | "refused"; at: number; payout?: number };
 export type Tx = { id: string; kind: "deposit" | "withdraw" | "bet" | "win" | "bonus" | "game" | "refund" | "battery"; label: string; amount: number; at: number };
 export type User = { phone: string; name: string; code: string };
-/** Crédit reçu du serveur: dépôt validé, bonus, remboursement, recharge batterie. */
+/** Crédit reçu du serveur : dépôt validé, bonus, remboursement, recharge batterie. */
 export type ServerCredit = { id: string; amount: number; label: string; kind: string };
 
 type State = { user: User | null; balance: number; bonus: number; battery: number; freeRounds: number; slip: Selection[]; bets: Bet[]; txs: Tx[]; theme: ThemeId; hidden: boolean; gameNet: Record<string, number>; lastSpin: string; lastQuiz: string; lastQuizEarned: number; spins: number; deposited: number; hasDeposit: boolean; wagered: number; fx: { id: number; kind: "win" | "loss"; amount: number } | null };

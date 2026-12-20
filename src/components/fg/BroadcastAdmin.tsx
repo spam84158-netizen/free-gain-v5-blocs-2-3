@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
-import { Bell, MessageSquare, ImagePlus, Trash2, ExternalLink } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 
 type Broadcast = {
   id: string;
@@ -28,7 +29,7 @@ export function BroadcastAdmin() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("broadcasts")
       .select("*")
       .order("created_at", { ascending: false })
@@ -94,7 +95,7 @@ export function BroadcastAdmin() {
         throw new Error("Session administrateur introuvable.");
       }
 
-      const { error } = await supabase.from("broadcasts").insert({
+      const { error } = await db.from("broadcasts").insert({
         created_by: authData.user.id,
         kind,
         title: title.trim(),
@@ -124,7 +125,7 @@ export function BroadcastAdmin() {
   }
 
   async function remove(id: string) {
-    const { error } = await supabase
+    const { error } = await db
       .from("broadcasts")
       .delete()
       .eq("id", id);

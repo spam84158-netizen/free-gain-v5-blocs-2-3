@@ -71,7 +71,7 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
       {kyc === "rejected" && (
         <p className="flex items-start gap-2 rounded-2xl border-2 border-edge bg-fg-red/10 p-3 text-xs font-semibold text-loss">
           <XCircle className="size-4 shrink-0" />Votre dernière pièce a été refusée. Envoyez des photos nettes.
- </p>
+        </p>
       )}
 
       <div className="grid grid-cols-2 gap-3">
@@ -84,9 +84,9 @@ export function KycForm({ onSubmitted, submitLabel = "Envoyer pour vérification
               </div>
               <div className="grid grid-cols-2 divide-x divide-line border-t-2 border-edge text-[11px] font-bold">
                 <label className="press flex cursor-pointer items-center justify-center gap-1 py-2.5"><Camera className="size-3.5" />Photo
- <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => pick(side, e.target.files?.[0])} /></label>
+                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => pick(side, e.target.files?.[0])} /></label>
                 <label className="press flex cursor-pointer items-center justify-center gap-1 py-2.5"><ImageUp className="size-3.5" />Galerie
- <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(side, e.target.files?.[0])} /></label>
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(side, e.target.files?.[0])} /></label>
               </div>
             </div>
           );

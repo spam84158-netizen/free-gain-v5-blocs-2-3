@@ -14,7 +14,7 @@ export const Route = createFileRoute("/edit-profile")({
 const NAME_MIN = 2;
 const NAME_MAX = 24;
 
-/** Recadre la photo en carré et la réduit (256 px): ~15 Ko, gardée directement dans le profil. */
+/** Recadre la photo en carré et la réduit (256 px) : ~15 Ko, gardée directement dans le profil. */
 async function toAvatar(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -36,7 +36,7 @@ function EditProfile() {
   const [avatar, setAvatar] = useState<string | null>(profile?.avatar_url ?? null);
   const [busy, setBusy] = useState(false);
   const touched = useRef(false);
-  // Le profil arrive après l'ouverture de la page: on remplit le champ une seule fois, sans écraser la saisie.
+  // Le profil arrive après l'ouverture de la page : on remplit le champ une seule fois, sans écraser la saisie.
   if (profile && !touched.current && name === "" && profile.display_name) setName(profile.display_name);
 
   const clean = name.replace(/\s+/g, " ").trim();
@@ -53,7 +53,7 @@ function EditProfile() {
     if (!session || !valid || busy) return;
     setBusy(true);
     let error = (await db.rpc("update_my_profile", { _name: clean, _avatar: avatar })).error;
-    // Base pas encore à jour (script 011 non lancé): on tente la mise à jour directe.
+    // Base pas encore à jour (script 011 non lancé) : on tente la mise à jour directe.
     if (error && /could not find|does not exist|PGRST202/i.test(`${error.message} ${error.code ?? ""}`)) {
       error = (await supabase.from("profiles").update({ display_name: clean, avatar_url: avatar }).eq("id", session.user.id)).error;
     }
@@ -77,9 +77,9 @@ function EditProfile() {
         </span>
         <div className="grid w-full grid-cols-2 gap-2 text-sm font-bold">
           <label className="ink-btn press flex cursor-pointer items-center justify-center gap-2 bg-fg-yellow text-ink"><Camera className="size-4" />Prendre
- <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} /></label>
+            <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} /></label>
           <label className="ink-btn press flex cursor-pointer items-center justify-center gap-2 bg-cream text-ink"><ImageUp className="size-4" />Galerie
- <input type="file" accept="image/*" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} /></label>
+            <input type="file" accept="image/*" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} /></label>
         </div>
         {avatar && <button type="button" onClick={() => { setAvatar(null); touched.current = true; }} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground underline underline-offset-4"><Trash2 className="size-3.5" />Retirer la photo</button>}
       </section>
@@ -91,12 +91,12 @@ function EditProfile() {
           placeholder="Votre nom ou pseudo"
           className="min-h-12 w-full rounded-2xl border-2 border-edge bg-card px-3 text-base outline-none focus-visible:ring-2" />
         <p className="flex justify-between text-xs text-muted-foreground"><span>{NAME_MIN} à {NAME_MAX} caractères</span><span className="num">{clean.length}/{NAME_MAX}</span></p>
-        <p className="text-xs text-muted-foreground">Adresse e-mail: <span className="font-semibold text-foreground">{profile?.email ?? "—"}</span> (non modifiable)</p>
+        <p className="text-xs text-muted-foreground">Adresse e-mail : <span className="font-semibold text-foreground">{profile?.email ?? "—"}</span> (non modifiable)</p>
       </section>
 
       <button type="button" onClick={() => void save()} disabled={!valid || !changed || busy} className="ink-btn w-full bg-fg-red text-white disabled:opacity-40">
         {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}Enregistrer
- </button>
+      </button>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { StakeInput, ActionButton, History, useBet } from "./StakePanel";
 import { fmtF } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** 20 cases: 13 perdantes, gains de x1.2 à x10. Total des multiplicateurs = 19,2 sur 20 cases, soit un retour de 96 %. */
+/** 20 cases : 13 perdantes, gains de x1.2 à x10. Total des multiplicateurs = 19,2 sur 20 cases, soit un retour de 96 %. */
 const SEG = [0, 1.5, 0, 0, 2, 0, 1.5, 0, 0, 10, 0, 1.5, 0, 0, 1.2, 0, 1.5, 0, 0, 0];
 const LABELS: Record<number, string> = { 0: "PERDU", 1.2: "x1.2", 1.5: "x1.5", 2: "x2", 3: "x3", 10: "x10" };
 const col = (m: number) =>
@@ -31,7 +31,7 @@ export function Wheel() {
     if (spin) return;
     if (!take(stake, "Lucky Wheel")) { askTopUp(); setAutoplay(false); autoRef.current = false; return; }
     snd("play");
-    // Tics de la roue: rapides au départ, de plus en plus espacés jusqu'à l'arrêt.
+    // Tics de la roue : rapides au départ, de plus en plus espacés jusqu'à l'arrêt.
     for (let k = 1; k <= 26; k++) later(() => snd("tick"), 4200 * (1 - (1 - k / 26) ** 2));
     const i = Math.floor(Math.random() * n);
     setSpin(true);

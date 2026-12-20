@@ -4,7 +4,7 @@ import { Crest } from "./Crest";
 import { OddButton } from "./OddButton";
 import { ChevronRight } from "lucide-react";
 
-/** Carte de match compacte: horaire/direct, équipes, score, cotes 1X2 sélectionnables. */
+/** Carte de match compacte : horaire/direct, équipes, score, cotes 1X2 sélectionnables. */
 export function MatchRow({ m }: { m: Match }) {
   const name = `${m.home.name} – ${m.away.name}`;
   return (

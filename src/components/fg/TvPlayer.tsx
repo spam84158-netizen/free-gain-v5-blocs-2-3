@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2, RotateCw } from "lucide-react";
 import { playerErrorMessage } from "@/lib/tv";
 
-// Lecteur officiel YouTube IFrame Player, un seul exemplaire pour toute la rubrique: choisir un autre match
+// Lecteur officiel YouTube IFrame Player, un seul exemplaire pour toute la rubrique : choisir un autre match
 // charge la nouvelle vidéo dans CE lecteur (loadVideoById), sans recharger la page ni ouvrir YouTube.
 
 type YTPlayer = {
@@ -74,7 +74,7 @@ export function TvPlayer({ videoId, autoplay, title }: { videoId: string; autopl
     return () => { dead = true; try { player.current?.destroy(); } catch { /* déjà détruit */ } player.current = null; current.current = null; };
   }, [attempt]);
 
-  // Changement de match: même lecteur, nouvelle vidéo. Lecture lancée seulement si l'utilisateur vient de toucher un match.
+  // Changement de match : même lecteur, nouvelle vidéo. Lecture lancée seulement si l'utilisateur vient de toucher un match.
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const p = player.current;

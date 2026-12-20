@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
-/** Période des fêtes: du 1er décembre au 6 janvier. En dehors, aucun décor n'est affiché. */
+/** Période des fêtes : du 1er décembre au 6 janvier. En dehors, aucun décor n'est affiché. */
 export function isFestiveSeason(d: Date = new Date()) {
   const m = d.getMonth();
   return m === 11 || (m === 0 && d.getDate() <= 6);

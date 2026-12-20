@@ -13,7 +13,7 @@ const toDraft = (c: OddsConfig): Draft => ({ enabled: c.enabled, mode: c.mode, r
 const n = (v: string) => Number(v.replace(",", "."));
 const field = "num mt-1 h-12 w-full min-w-0 rounded-2xl border-2 border-edge bg-background px-3 text-sm font-bold text-foreground outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edge";
 
-/** Réglages centralisés du générateur de cotes football: enregistrés une fois, appliqués par le serveur à tous les matchs. */
+/** Réglages centralisés du générateur de cotes football : enregistrés une fois, appliqués par le serveur à tous les matchs. */
 export function OddsEngineAdmin() {
   const qc = useQueryClient();
   const saved = (useQuery(settingsQuery).data ?? DEFAULT_SETTINGS).odds_engine;
@@ -57,7 +57,7 @@ export function OddsEngineAdmin() {
     <section className="ink-card space-y-4 p-4">
       <div>
         <h2 className="font-display text-lg font-extrabold">Générateur de cotes Free Gain</h2>
-        <p className="mt-1 text-xs text-muted-foreground">Free Gain calcule ses propres cotes pour tous les matchs de football et tous les marchés. Les cotes du fournisseur ne sont plus affichées; elles servent seulement à estimer la force des équipes.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Free Gain calcule ses propres cotes pour tous les matchs de football et tous les marchés. Les cotes du fournisseur ne sont plus affichées ; elles servent seulement à estimer la force des équipes.</p>
       </div>
       <label className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-background px-3 text-sm font-bold">
         <span>Génération personnalisée {saved.enabled ? "(active)" : "(désactivée)"}</span>
@@ -80,13 +80,13 @@ export function OddsEngineAdmin() {
         {d.mode === "reference" && <label className="block text-xs font-semibold">Cote de référence<input inputMode="decimal" value={d.reference} onChange={(e) => set({ reference: e.target.value })} className={field} /></label>}
       </fieldset>
 
-      <label className="block text-xs font-semibold">Écart entre favori et outsider: <span className="num">{d.sensitivity}</span> %
- <input type="range" min={0} max={100} step={5} value={d.sensitivity} onChange={(e) => set({ sensitivity: Number(e.target.value) })} className="mt-2 h-8 w-full accent-[var(--color-primary)]" />
-        <span className="mt-1 block text-[11px] font-normal text-muted-foreground">0 %: presque la même cote partout. 100 %: écarts maximaux d'un match et d'une option à l'autre.</span>
+      <label className="block text-xs font-semibold">Écart entre favori et outsider : <span className="num">{d.sensitivity}</span> %
+        <input type="range" min={0} max={100} step={5} value={d.sensitivity} onChange={(e) => set({ sensitivity: Number(e.target.value) })} className="mt-2 h-8 w-full accent-[var(--color-primary)]" />
+        <span className="mt-1 block text-[11px] font-normal text-muted-foreground">0 % : presque la même cote partout. 100 % : écarts maximaux d'un match et d'une option à l'autre.</span>
       </label>
 
       <label className="block text-xs font-semibold">Valeurs de référence (séparées par un espace)
- <input inputMode="decimal" value={d.values} onChange={(e) => set({ values: e.target.value })} className={field} />
+        <input inputMode="decimal" value={d.values} onChange={(e) => set({ values: e.target.value })} className={field} />
       </label>
       <label className="flex min-h-12 items-center justify-between gap-3 text-sm"><span>N'utiliser que ces valeurs <span className="block text-[11px] text-muted-foreground">Chaque cote calculée prend la valeur de référence la plus proche.</span></span>
         <input type="checkbox" checked={d.snap} onChange={(e) => set({ snap: e.target.checked })} className="size-5 shrink-0 accent-[var(--color-primary)]" /></label>

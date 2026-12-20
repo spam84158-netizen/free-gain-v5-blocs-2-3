@@ -1,5 +1,5 @@
 // Adresse et clé publique de la base, côté serveur.
-// Sur le Worker de production, SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY ne sont pas toujours définies:
+// Sur le Worker de production, SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY ne sont pas toujours définies :
 // on se rabat alors sur les valeurs VITE_* (inscrites dans le code au moment de la compilation) ou sur
 // l'identifiant du projet. Sans ce repli, les fonctions serveur des cotes et des coupons échouaient
 // avec une erreur de configuration.

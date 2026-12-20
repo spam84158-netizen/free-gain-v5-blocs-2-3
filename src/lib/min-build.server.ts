@@ -1,5 +1,5 @@
 // Numéro de build minimum exigé, lu dans la base (app_settings.key = 'min_build', valeur {"build": N}).
-// Mis en cache 60 s; en cas d'erreur de lecture on laisse passer (jamais de blocage par accident).
+// Mis en cache 60 s ; en cas d'erreur de lecture on laisse passer (jamais de blocage par accident).
 import { supabaseServerEnv } from "./supabase-env.server";
 
 let cache: { at: number; build: number } | null = null;

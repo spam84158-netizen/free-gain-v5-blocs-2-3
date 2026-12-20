@@ -1,5 +1,5 @@
-// Sons de Free Gain: uniquement de vrais fichiers MP3 courts (licence CC0) rangés dans public/sounds/.
-// Aucun son n'est fabriqué par le navigateur: si un fichier n'est pas disponible, rien n'est joué.
+// Sons de Free Gain : uniquement de vrais fichiers MP3 courts (licence CC0) rangés dans public/sounds/.
+// Aucun son n'est fabriqué par le navigateur : si un fichier n'est pas disponible, rien n'est joué.
 export const SOUNDS = ["win", "lose", "cashout", "crash", "cash", "play", "click", "tick", "bonus", "correct", "wrong", "end", "notify"] as const;
 export type SfxKind = (typeof SOUNDS)[number];
 export const soundUrl = (kind: SfxKind) => `/sounds/${kind}.mp3`;

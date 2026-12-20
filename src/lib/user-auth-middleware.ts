@@ -6,7 +6,7 @@ import { keyedFetch, supabaseServerEnv } from "./supabase-env.server";
 
 /**
  * Vérifie le joueur connecté pour une fonction serveur et fournit un client de base agissant en son nom.
- * Même contrôle que le middleware d'origine, mais la configuration vient de supabaseServerEnv(): elle
+ * Même contrôle que le middleware d'origine, mais la configuration vient de supabaseServerEnv() : elle
  * fonctionne aussi sur le Worker de production, où SUPABASE_URL n'est pas forcément défini.
  */
 export const requireUser = createMiddleware({ type: "function" }).server(async ({ next }) => {
