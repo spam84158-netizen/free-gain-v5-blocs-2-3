@@ -70,7 +70,7 @@ function applyServerCredit(x: State, c: ServerCredit): State {
     const on = c.amount >= BATTERY_RECHARGE_MIN;
     return { ...x, hasDeposit: true, battery: on ? 100 : x.battery, freeRounds: x.freeRounds + rechargeFreeRounds(c.amount), spins: x.spins + rechargeSpins(c.amount), txs: txs(mkTx("battery", `${label} (${fmtF(c.amount)})`, 0)) };
   }
-  if (c.kind === "welcome") return { ...x, balance: x.balance + c.amount, txs: txs(mkTx("bonus", label, c.amount)) };
+  if (c.kind === "welcome") return { ...x, hasDeposit: true, bonus: x.bonus + c.amount, txs: txs(mkTx("bonus", label, c.amount)) };
   if (c.kind === "refund") return { ...x, balance: x.balance + c.amount, txs: txs(mkTx("refund", label, c.amount)) };
   // dépôt (y compris crédit manuel présenté comme un dépôt)
   return { ...x, hasDeposit: true, balance: x.balance + c.amount, deposited: x.deposited + c.amount, txs: txs(mkTx("deposit", label, c.amount)) };
@@ -309,11 +309,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const cur = sRef.current;
       if (!readyRef.current || !uidRef.current || amount <= 0) return false;
       // Casino : le solde bonus d'abord, puis l'argent réel, seulement sur les jeux qui acceptent le bonus (bonusOk).
-      // Retrait : argent réel puis bonus. Paris : argent réel uniquement.
-      const bonusUsable = kind === "withdraw" || (kind === "game" && bonusOk);
+      // Retrait et paris : argent réel uniquement (le bonus ne se retire pas, il se joue au casino).
+      const bonusUsable = kind === "game" && bonusOk;
       const pool = cur.balance + (bonusUsable ? cur.bonus : 0);
       if (amount > pool) return false;
-      const fromBonus = kind === "withdraw" ? Math.max(0, amount - cur.balance) : bonusUsable ? Math.min(cur.bonus, amount) : 0;
+      const fromBonus = bonusUsable ? Math.min(cur.bonus, amount) : 0;
       const fromBal = amount - fromBonus;
       if (kind === "game" || kind === "bet") sfx("play");
       update((x) => ({ ...x, balance: x.balance - fromBal, bonus: x.bonus - fromBonus, battery: kind === "game" || kind === "bet" ? Math.max(0, Math.min(100, x.battery) - BATTERY_DRAIN) : Math.min(100, x.battery), wagered: x.wagered + (kind === "game" || kind === "bet" ? amount : 0), txs: [mkTx(kind, label, -amount), ...x.txs].slice(0, 200) }));

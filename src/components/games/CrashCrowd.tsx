@@ -2,6 +2,7 @@ import { memo, useEffect, useReducer, useRef, useState } from "react";
 import { fmtF } from "@/lib/format";
 import { grossWin } from "@/lib/rules";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/lib/settings";
 
 /** Flux « en direct » du jeu d'avion : des joueurs fictifs qui misent, s'arrêtent à une cote ou perdent au crash. */
 type Row = { id: number; name: string; stake: number; target: number; st: "bet" | "out" | "lost"; at?: number };
@@ -22,6 +23,7 @@ function makeRow(): Row {
 }
 
 function CrashCrowdImpl({ phase, mult }: { phase: "wait" | "fly" | "crash"; mult: number }) {
+  const showTag = useSettings().comments.show_fiction_labels === true;
   const rows = useRef<Row[]>([]);
   const [, bump] = useReducer((x: number) => x + 1, 0);
   const [online, setOnline] = useState(() => 2400 + Math.floor(Math.random() * 1800));
@@ -61,7 +63,7 @@ function CrashCrowdImpl({ phase, mult }: { phase: "wait" | "fly" | "crash"; mult
   return (
     <div className="rounded-lg border p-2 text-[11px]">
       <div className="mb-1 flex items-center justify-between">
-        <span className="eyebrow flex items-center gap-1">En direct <span className="text-[9px] font-normal normal-case opacity-40">fictif</span></span>
+        <span className="eyebrow flex items-center gap-1">En direct {showTag && <span className="text-[9px] font-normal normal-case opacity-40">fictif</span>}</span>
         <span className="num flex items-center gap-1 text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-gain" />{online.toLocaleString("fr-FR")} en ligne</span>
       </div>
       <div className="max-h-40 space-y-0.5 overflow-y-auto">

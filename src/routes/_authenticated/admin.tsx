@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Component, useState, type ErrorInfo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Activity, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone, Headset, Tv } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, IdCard, Users, Check, X, Ban, RotateCcw, Plus, Minus, Gift, Crown, LayoutDashboard, Gamepad2, History, TrendingUp, MessageSquare, Bell, Activity, Settings2, ScrollText, ShieldCheck, Eye, EyeOff, Trash2, Search, ChevronDown, Tag, Ticket, Phone, Headset, Tv, Camera } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
@@ -19,6 +19,7 @@ import { IntegrationsAdmin } from "@/components/fg/IntegrationsAdmin";
 import { AgentsAdmin } from "@/components/fg/AgentsAdmin";
 import { TvAdmin } from "@/components/fg/TvAdmin";
 import { BroadcastAdmin } from "@/components/fg/BroadcastAdmin";
+import { AccountCaptureHost, openAccountCapture } from "@/components/fg/AccountCapture";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administration — Free Gain" }, { name: "robots", content: "noindex" }] }),
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 const tabs = [
-  ["dash", "Dashboard", LayoutDashboard], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
+  ["dash", "Dashboard", LayoutDashboard], ["ann", "Annonces", Bell], ["users", "Utilisateurs", Users], ["games", "Jeux", Gamepad2], ["rounds", "Résultats", History],
   ["credit", "Créditer", Plus], ["bets", "Paris", Ticket], ["odds", "Cotes", Tag], ["dep", "Dépôts", ArrowDownLeft], ["wd", "Retraits", ArrowUpRight], ["inv", "Investissements", TrendingUp], ["com", "Commentaires", MessageSquare],
   ["ref", "Parrainage", Gift], ["promo", "Codes promo", Tag], ["notif", "Notifications", Bell], ["set", "Paramètres", Settings2], ["log", "Journal", ScrollText], ["team", "Équipe", Headset], ["tv", "TV", Tv], ["sec", "Sécurité", ShieldCheck], ["diag", "Diagnostic", Activity],
 ] as const;
@@ -80,12 +81,14 @@ function Admin() {
         <span className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"><Crown className="size-5" /></span>
         <div className="min-w-0"><div className="eyebrow opacity-70">Administration privée</div><h1 className="mt-1 !text-3xl font-extrabold tracking-tight">Le poste de contrôle.</h1><div className="mt-2 truncate text-xs opacity-70">{session?.user.email}</div></div>
       </div>
+      <AccountCaptureHost adminId={session?.user.id} />
       <div className="fg-admin-layout">
       <nav aria-label="Sections administrateur" className="fg-admin-nav !gap-3 !border-0 !bg-transparent !p-0 !pb-2 !shadow-none">
         {tabs.map(([k, l, I]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("ink-card press flex shrink-0 flex-col items-center gap-2 !rounded-full px-4 py-3 text-xs font-bold", tab === k ? "!bg-fg-yellow text-ink" : "text-muted-foreground hover:text-foreground")}><I className="size-4" />{l}</button>)}
       </nav>
       <div className="fg-admin-content space-y-4"><div className="flex items-center justify-between gap-3 border-b-2 border-edge pb-4"><h2 className="font-display text-2xl font-extrabold tracking-tight">{tabs.find(([k]) => k === tab)?.[1]}</h2><span className="ink-chip bg-cream px-3 py-1 text-[10px] font-bold uppercase tracking-widest">Gestion</span></div><TabBoundary key={tab} name={tab}>
         {tab === "dash" && <Dashboard go={setTab} />}
+        {tab === "ann" && <BroadcastAdmin />}
         {tab === "users" && <UsersList />}
         {tab === "games" && <GamesSettings />}
         {tab === "rounds" && <Rounds />}
@@ -117,15 +120,28 @@ const errMsg = (e: unknown): string => {
   if (e && typeof e === "object") { const o = e as { message?: unknown; details?: unknown; hint?: unknown }; return [o.message, o.details, o.hint].filter((x) => typeof x === "string" && x).join(" · "); }
   return "";
 };
+// Une demande ne part qu'une fois : un second toucher pendant (ou juste après) le premier est ignoré. Jamais d'acceptation en double.
+const reviewInFlight = new Set<string>();
+const SKIPPED = "__skipped__";
 function useReview() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (v: { t: "deposit" | "withdrawal" | "kyc"; id: string; ok: boolean }) => {
+      const k = `${v.t}:${v.id}`;
+      if (reviewInFlight.has(k)) return SKIPPED;
+      reviewInFlight.add(k);
       const { data, error } = await supabase.rpc("admin_review", { _table: v.t, _id: v.id, _approve: v.ok });
-      if (error) throw error;
+      if (error) { reviewInFlight.delete(k); throw error; }
+      setTimeout(() => reviewInFlight.delete(k), 5000);
       return data;
     },
-    onSuccess: (_, v) => { toast.success(v.ok ? "Accepté" : "Refusé"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onSuccess: (d, v) => {
+      if (d === SKIPPED) return;
+      toast.success(v.ok ? "Accepté" : "Refusé");
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      // Dépôt accepté : l'application crée la capture du compte du joueur et l'administrateur la reçoit à l'écran.
+      if (v.t === "deposit" && v.ok) openAccountCapture(v.id, "fresh");
+    },
     onError: (e: unknown) => {
       const msg = errMsg(e);
       const lower = msg.toLowerCase();
@@ -184,7 +200,7 @@ function ProofImg({ path }: { path: string }) {
   return <a href={q.data ?? undefined} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border"><div className="aspect-[3/4] max-h-56 bg-elevated">{q.data && <img src={q.data} alt="Capture du paiement" className="size-full object-contain" />}</div></a>;
 }
 
-type Dep = { id: string; user_id: string; amount: number; fee: number; net: number; recipient_number: string | null; method: string; account: string | null; status: string; created_at: string; reviewed_at: string | null; proof_path: string | null; reference: string | null; review_level: string };
+type Dep = { id: string; user_id: string; amount: number; fee: number; net: number; recipient_number: string | null; method: string; account: string | null; status: string; created_at: string; reviewed_at: string | null; proof_path: string | null; reference: string | null; review_level: string; purpose?: string | null; duration_days?: number | null };
 function Deposits() {
   const ps = useProfiles(); const review = useReview();
   const q = useTable<Dep>("deposits");
@@ -200,6 +216,7 @@ function Deposits() {
         <div className="mt-2 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"><span className="num truncate text-2xl font-extrabold">{fmtF(r.amount)}</span>
           <div className="flex flex-wrap gap-1.5">
             {r.proof_path && <Btn onClick={() => setOpen(open === r.id ? null : r.id)}><Eye className="size-3.5" />Capture</Btn>}
+            {r.status === "approved" && <Btn onClick={() => openAccountCapture(r.id, "saved")}><Camera className="size-3.5" />Capture du compte</Btn>}
             {r.status === "pending" && <><Btn onClick={() => review.mutate({ t: "deposit", id: r.id, ok: false })}><X className="size-3.5" />Refuser</Btn><Btn primary onClick={() => review.mutate({ t: "deposit", id: r.id, ok: true })}><Check className="size-3.5" />Accepter</Btn></>}
           </div>
         </div>
@@ -306,7 +323,7 @@ function CommentsAdmin() {
     onSuccess: () => { toast.success("Commentaire mis à jour"); void qc.invalidateQueries({ queryKey: ["admin", "comments"] }); void qc.invalidateQueries({ queryKey: ["comments"] }); }, onError: () => toast.error("Action impossible"),
   });
   return <>
-    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section commentaires activée"], ["show_fiction_labels", "Afficher les mots « fictif » / « démo » (seuls les mots changent : les commentaires et joueurs fictifs restent TOUJOURS affichés)"]]} />
     {!q.data?.length ? <Empty t="Aucun avis de joueur." /> : q.data.map((c) => (
       <Card key={c.id}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><div className="min-w-0 truncate text-sm font-semibold">{c.author} · {"★".repeat(c.rating)}</div><Badge s={c.status} /></div>
@@ -405,6 +422,7 @@ function DepositDetail({ id, ps }: { id: string; ps: P[] | undefined }) {
         </div>
       )}
       {r.status !== "pending" && <div className="flex items-center gap-2"><Badge s={r.status} />{r.reviewed_at && <span className="text-[10px] text-muted-foreground">le {dt(r.reviewed_at)}</span>}</div>}
+      {r.status === "approved" && <Btn onClick={() => openAccountCapture(r.id, "saved")}><Camera className="size-3.5" />Capture du compte</Btn>}
     </div>
   );
 }
@@ -482,7 +500,6 @@ function SettingsAdmin() {
   const [tg, setTg] = useState<Settings["telegram"] | null>(null);
   const t = tg ?? s.telegram;
   return <>
-    <BroadcastAdmin />
     <div className="eyebrow px-1">Limites (F CFA)</div>
     <Card className="space-y-1.5 text-xs">{Object.entries(s.limits).map(([k, v]) => (
       <div key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><span className="truncate">{({ min_deposit: "Dépôt minimum", min_withdraw: "Retrait minimum", wager_multiplier: "Condition de mise (× dépôt)", extra_verification_above: "Vérification supplémentaire au-delà de", invest_max: "Plafond par investissement", invest_withdraw_min: "Seuil de retrait investissement" } as Record<string, string>)[k] ?? k}</span><span className="num font-semibold">{k === "wager_multiplier" ? `×${v}` : fmtF(v)}</span></div>
@@ -502,7 +519,7 @@ function SettingsAdmin() {
     <div className="eyebrow px-1">Animations</div>
     <SettingToggles k="animations" fields={[["win", "Animation de gain"], ["loss", "Animation de perte"]]} />
     <div className="eyebrow px-1">Commentaires</div>
-    <SettingToggles k="comments" fields={[["enabled", "Section activée"]]} />
+    <SettingToggles k="comments" fields={[["enabled", "Section activée"], ["show_fiction_labels", "Afficher les mots « fictif » / « démo » (seuls les mots changent : les commentaires et joueurs fictifs restent TOUJOURS affichés)"]]} />
   </>;
 }
 

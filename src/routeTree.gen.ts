@@ -15,6 +15,7 @@ import { Route as AgentRouteImport } from './routes/agent'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BetsRouteImport } from './routes/bets'
 import { Route as DailyRouteImport } from './routes/daily'
+import { Route as GroupeRouteImport } from './routes/groupe'
 import { Route as EditProfileRouteImport } from './routes/edit-profile'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as InvestRouteImport } from './routes/invest'
@@ -37,6 +38,7 @@ import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 import { Route as ApiPromoApplyRouteImport } from './routes/api/promo/apply'
 import { Route as ApiPublicWaveWebhookRouteImport } from './routes/api/public/wave-webhook'
 import { Route as ApiSupportNotifyRouteImport } from './routes/api/support/notify'
+import { Route as ApiAdminCaptureTelegramRouteImport } from './routes/api/admin/capture-telegram'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -65,6 +67,11 @@ const BetsRoute = BetsRouteImport.update({
 const DailyRoute = DailyRouteImport.update({
   id: '/daily',
   path: '/daily',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GroupeRoute = GroupeRouteImport.update({
+  id: '/groupe',
+  path: '/groupe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditProfileRoute = EditProfileRouteImport.update({
@@ -177,6 +184,11 @@ const ApiSupportNotifyRoute = ApiSupportNotifyRouteImport.update({
   path: '/api/support/notify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminCaptureTelegramRoute = ApiAdminCaptureTelegramRouteImport.update({
+  id: '/api/admin/capture-telegram',
+  path: '/api/admin/capture-telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -184,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
+  '/groupe': typeof GroupeRoute
   '/edit-profile': typeof EditProfileRoute
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
@@ -206,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
   '/api/support/notify': typeof ApiSupportNotifyRoute
+  '/api/admin/capture-telegram': typeof ApiAdminCaptureTelegramRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -213,6 +227,7 @@ export interface FileRoutesByTo {
   '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
+  '/groupe': typeof GroupeRoute
   '/edit-profile': typeof EditProfileRoute
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
@@ -235,6 +250,7 @@ export interface FileRoutesByTo {
   '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
   '/api/support/notify': typeof ApiSupportNotifyRoute
+  '/api/admin/capture-telegram': typeof ApiAdminCaptureTelegramRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -244,6 +260,7 @@ export interface FileRoutesById {
   '/assistant': typeof AssistantRoute
   '/bets': typeof BetsRoute
   '/daily': typeof DailyRoute
+  '/groupe': typeof GroupeRoute
   '/edit-profile': typeof EditProfileRoute
   '/faq': typeof FaqRoute
   '/invest': typeof InvestRoute
@@ -266,6 +283,7 @@ export interface FileRoutesById {
   '/api/promo/apply': typeof ApiPromoApplyRoute
   '/api/public/wave-webhook': typeof ApiPublicWaveWebhookRoute
   '/api/support/notify': typeof ApiSupportNotifyRoute
+  '/api/admin/capture-telegram': typeof ApiAdminCaptureTelegramRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -275,6 +293,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/bets'
     | '/daily'
+    | '/groupe'
     | '/edit-profile'
     | '/faq'
     | '/invest'
@@ -297,6 +316,7 @@ export interface FileRouteTypes {
     | '/api/promo/apply'
     | '/api/public/wave-webhook'
     | '/api/support/notify'
+    | '/api/admin/capture-telegram'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -304,6 +324,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/bets'
     | '/daily'
+    | '/groupe'
     | '/edit-profile'
     | '/faq'
     | '/invest'
@@ -326,6 +347,7 @@ export interface FileRouteTypes {
     | '/api/promo/apply'
     | '/api/public/wave-webhook'
     | '/api/support/notify'
+    | '/api/admin/capture-telegram'
   id:
     | '__root__'
     | '/'
@@ -334,6 +356,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/bets'
     | '/daily'
+    | '/groupe'
     | '/edit-profile'
     | '/faq'
     | '/invest'
@@ -356,6 +379,7 @@ export interface FileRouteTypes {
     | '/api/promo/apply'
     | '/api/public/wave-webhook'
     | '/api/support/notify'
+    | '/api/admin/capture-telegram'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -365,6 +389,7 @@ export interface RootRouteChildren {
   AssistantRoute: typeof AssistantRoute
   BetsRoute: typeof BetsRoute
   DailyRoute: typeof DailyRoute
+  GroupeRoute: typeof GroupeRoute
   EditProfileRoute: typeof EditProfileRoute
   FaqRoute: typeof FaqRoute
   InvestRoute: typeof InvestRoute
@@ -386,6 +411,7 @@ export interface RootRouteChildren {
   ApiPromoApplyRoute: typeof ApiPromoApplyRoute
   ApiPublicWaveWebhookRoute: typeof ApiPublicWaveWebhookRoute
   ApiSupportNotifyRoute: typeof ApiSupportNotifyRoute
+  ApiAdminCaptureTelegramRoute: typeof ApiAdminCaptureTelegramRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -430,6 +456,13 @@ declare module '@tanstack/react-router' {
       path: '/daily'
       fullPath: '/daily'
       preLoaderRoute: typeof DailyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/groupe': {
+      id: '/groupe'
+      path: '/groupe'
+      fullPath: '/groupe'
+      preLoaderRoute: typeof GroupeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/edit-profile': {
@@ -586,6 +619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSupportNotifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/capture-telegram': {
+      id: '/api/admin/capture-telegram'
+      path: '/api/admin/capture-telegram'
+      fullPath: '/api/admin/capture-telegram'
+      preLoaderRoute: typeof ApiAdminCaptureTelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -607,6 +647,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssistantRoute: AssistantRoute,
   BetsRoute: BetsRoute,
   DailyRoute: DailyRoute,
+  GroupeRoute: GroupeRoute,
   EditProfileRoute: EditProfileRoute,
   FaqRoute: FaqRoute,
   InvestRoute: InvestRoute,
@@ -628,6 +669,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPromoApplyRoute: ApiPromoApplyRoute,
   ApiPublicWaveWebhookRoute: ApiPublicWaveWebhookRoute,
   ApiSupportNotifyRoute: ApiSupportNotifyRoute,
+  ApiAdminCaptureTelegramRoute: ApiAdminCaptureTelegramRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

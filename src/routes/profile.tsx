@@ -11,7 +11,9 @@ import { fmtF } from "@/lib/format";
 import { TelegramCard } from "@/components/fg/TelegramCard";
 import { cn } from "@/lib/utils";
 import { THEMES } from "@/lib/theme";
-import { Check, Palette, Volume2, VolumeX, Pencil, Smartphone } from "lucide-react";
+import { Check, Palette, Volume2, VolumeX, Pencil, Smartphone, Minus, Plus, ZoomIn } from "lucide-react";
+import { useState } from "react";
+import { UI_SCALE_DEFAULT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP, getUiScale, setUiScale } from "@/lib/ui-scale";
 import { isInstalledApp } from "@/lib/install";
 import { useSoundSetting } from "@/lib/use-sound";
 import { sfx } from "@/lib/sfx";
@@ -82,6 +84,8 @@ function Profile() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const { volume, setVolume } = useSoundSetting();
+  const [uiScale, setUiScaleState] = useState(() => getUiScale());
+  const changeScale = (v: number) => setUiScaleState(setUiScale(v));
   const installed = typeof window !== "undefined" && isInstalledApp();
   const signOut = async () => {
     await qc.cancelQueries();
@@ -194,6 +198,26 @@ function Profile() {
             onPointerUp={() => sfx("click")} onKeyUp={() => sfx("click")}
             className="mt-3 h-8 w-full accent-[var(--color-primary)]"
           />
+        </div>
+        <div className="ink-card mb-3 p-3.5">
+          <label htmlFor="ui-scale" className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-fg-yellow text-ink"><ZoomIn className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-sm font-bold leading-snug">Taille de l'application</span>
+              <span className="block text-xs text-muted-foreground">Plus petit ou plus grand, comme le volume</span>
+            </span>
+            <span className="num shrink-0 text-sm font-bold">{uiScale} %</span>
+          </label>
+          <div className="mt-3 flex items-center gap-2">
+            <button type="button" aria-label="Diminuer la taille" disabled={uiScale <= UI_SCALE_MIN} onClick={() => changeScale(uiScale - UI_SCALE_STEP)} className="press ink-card flex size-10 shrink-0 items-center justify-center !rounded-full bg-cream text-ink disabled:opacity-40"><Minus className="size-4" /></button>
+            <input
+              id="ui-scale" type="range" min={UI_SCALE_MIN} max={UI_SCALE_MAX} step={UI_SCALE_STEP} value={uiScale}
+              onChange={(e) => changeScale(Number(e.target.value))}
+              className="h-8 min-w-0 flex-1 accent-[var(--color-primary)]"
+            />
+            <button type="button" aria-label="Augmenter la taille" disabled={uiScale >= UI_SCALE_MAX} onClick={() => changeScale(uiScale + UI_SCALE_STEP)} className="press ink-card flex size-10 shrink-0 items-center justify-center !rounded-full bg-cream text-ink disabled:opacity-40"><Plus className="size-4" /></button>
+          </div>
+          {uiScale !== UI_SCALE_DEFAULT && <button type="button" onClick={() => changeScale(UI_SCALE_DEFAULT)} className="mt-2 w-full text-center text-xs font-bold underline">Revenir à la taille normale (100 %)</button>}
         </div>
         {!installed && (
           <div className="ink-card mb-3 p-3.5">

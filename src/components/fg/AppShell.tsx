@@ -1,7 +1,7 @@
 import { shouldInviteInstall } from "@/lib/install";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, ArrowUpRight, ArrowLeft, Wallet, ScrollText, Gift, Percent, Users, TrendingUp, HelpCircle, Crown, Tv } from "lucide-react";
+import { Home, Trophy, Dices, User, Ticket, Plus, Eye, EyeOff, ArrowUpRight, ArrowLeft, Wallet, ScrollText, Gift, Percent, Users, TrendingUp, HelpCircle, Crown, Tv, MessagesSquare } from "lucide-react";
 import { Logo } from "./Logo";
 import { BetSlip } from "./BetSlip";
 import { WelcomeDialog } from "./WelcomeDialog";
@@ -31,6 +31,7 @@ const rail = [
   { to: "/bets", label: "Mes coupons", icon: ScrollText },
   { to: "/casino", label: "Casino", icon: Dices },
   { to: "/daily", label: "Quiz foot", icon: Gift },
+  { to: "/groupe", label: "Communauté", icon: MessagesSquare },
   { to: "/promos", label: "Promotions", icon: Percent },
   { to: "/referral", label: "Parrainage", icon: Users },
   { to: "/invest", label: "Investissement", icon: TrendingUp },

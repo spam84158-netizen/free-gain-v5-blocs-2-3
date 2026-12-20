@@ -27,12 +27,12 @@ describe("cashback", () => {
 describe("deposits", () => {
   it("1 000 and 2 000 F follow the normal procedure", () => { expect(depositReviewLevel(1000)).toBe("normal"); expect(depositReviewLevel(2000)).toBe("normal"); });
   it("3 000 F stays normal (pièce dès 10 000 F)", () => expect(depositReviewLevel(3000)).toBe("normal"));
-  it("10 000 F and above gets enhanced verification", () => { expect(depositReviewLevel(9999)).toBe("normal"); expect(depositReviewLevel(10000)).toBe("enhanced"); });
+  it("10 000 F and above stays normal while the ID check is switched off", () => { expect(depositReviewLevel(9999)).toBe("normal"); expect(depositReviewLevel(10000)).toBe("normal"); });
 });
 
 describe("wallet rules", () => {
-  it("first deposit of 5 000 F with verified identity gives 15 %", () => expect(welcomeBonusFor(5000, false, true)).toBe(750));
-  it("no welcome bonus under 5 000 F, twice, or without verified identity", () => { expect(welcomeBonusFor(4999, false, true)).toBe(0); expect(welcomeBonusFor(5000, true, true)).toBe(0); expect(welcomeBonusFor(5000, false, false)).toBe(0); });
+  it("first deposit of 3 000 F with verified identity gives 200 %", () => { expect(welcomeBonusFor(3000, false, true)).toBe(6000); expect(welcomeBonusFor(5000, false, true)).toBe(10000); });
+  it("no welcome bonus under 3 000 F, twice, or without verified identity", () => { expect(welcomeBonusFor(2999, false, true)).toBe(0); expect(welcomeBonusFor(3000, true, true)).toBe(0); expect(welcomeBonusFor(3000, false, false)).toBe(0); });
   it("daily bonus is 500 F", () => expect(DAILY_BONUS).toBe(500));
   it("daily bonus can be claimed once every 3 days", () => expect(DAILY_EVERY_DAYS).toBe(3));
   it("withdrawals of 2 000 F and 3 000 F need no approved ID", () => {
@@ -57,7 +57,7 @@ describe("wallet rules", () => {
   it("identity document is required from 10 000 F", () => {
     expect(needsExtraVerification(2000)).toBe(false);
     expect(needsExtraVerification(9999)).toBe(false);
-    expect(needsExtraVerification(10000)).toBe(true);
+    expect(needsExtraVerification(10000)).toBe(false); // vérification des retraits coupée (KYC_FOR_WITHDRAWALS)
   });
   it("loyalty levels follow cumulative stakes", () => {
     expect(loyaltyLevel(0).name).toBe("Cuivre");

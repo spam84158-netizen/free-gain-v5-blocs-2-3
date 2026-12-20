@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
+import { BroadcastMedia } from "./BroadcastMedia";
 import {
   Bell,
   ChevronLeft,
@@ -212,13 +213,7 @@ export function BroadcastCenter() {
               {revisit.title}
             </h2>
 
-            {revisit.image_url && (
-              <img
-                src={revisit.image_url}
-                alt=""
-                className="mb-3 max-h-56 w-full rounded-xl object-cover"
-              />
-            )}
+            {revisit.image_url && <BroadcastMedia url={revisit.image_url} className="mb-3 max-h-56 w-full rounded-xl object-cover" />}
 
             <p className="whitespace-pre-wrap text-sm">
               {revisit.body}
@@ -253,13 +248,7 @@ export function BroadcastCenter() {
               </span>
             </div>
 
-            {current.image_url && (
-              <img
-                src={current.image_url}
-                alt=""
-                className="max-h-52 w-full object-cover"
-              />
-            )}
+            {current.image_url && <BroadcastMedia url={current.image_url} className="max-h-52 w-full object-cover" />}
 
             <div className="space-y-4 p-5">
               <h2 className="text-xl font-extrabold">

@@ -9,6 +9,7 @@ import { lovable } from "@/lib/supabase/lovable-oauth";
 import { useAuth } from "@/lib/auth";
 import { clearSessionBackup } from "@/lib/session-backup";
 import { isNewAccount } from "@/lib/welcome";
+import { BonusPromoSheet } from "@/components/fg/BonusPromo";
 import { hasFrenchVoice, setVoiceWanted, speak, stopSpeaking, voiceAvailable, voiceWanted } from "@/lib/voice-guide";
 
 export const Route = createFileRoute("/login")({
@@ -97,6 +98,9 @@ function Login() {
   const { session } = useAuth();
   const [busy, setBusy] = useState<"google" | "github" | null>(null);
   const [gateStep, setGateStep] = useState<Step>("phone");
+  // Page « 200 % de bonus » : montrée une fois par session, aux visiteurs pas encore connectés.
+  const [promo, setPromo] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem("fg-promo200") !== "1"; } catch { return false; } });
+  const closePromo = () => { try { sessionStorage.setItem("fg-promo200", "1"); } catch { /* ignore */ } setPromo(false); };
   const [phoneNumber, setPhoneNumber] = useState(() => safeGet("fg-last-phone"));
   const [autoCode, setAutoCode] = useState("");
   const [bad, setBad] = useState(false);
@@ -203,7 +207,7 @@ function Login() {
   };
 
   const go = async (provider: "google" | "github") => {
-    if (!supabaseConfigured) { toast("Aperçu de démonstration : la connexion n'est pas branchée ici."); say("Aperçu de démonstration : la connexion n'est pas branchée ici."); return; }
+    if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); say("Aperçu : la connexion n'est pas branchée ici."); return; }
     setBusy(provider);
     say(provider === "google" ? "Ouverture de Google. Choisissez votre compte." : "Ouverture de GitHub. Autorisez l'accès.");
     const useNative = import.meta.env["VITE_USE_NATIVE_OAUTH"] === "true";
@@ -237,6 +241,7 @@ function Login() {
   // Page sobre : ni barre d'en-tête, ni accès administrateur (réservé à /admin).
   return (
     <div className="fg-lg">
+      {promo && !session && <BonusPromoSheet onContinue={closePromo} />}
       <div className="fg-lg-bg" aria-hidden="true">
         <span className="fg-lg-orb a" /><span className="fg-lg-orb b" /><span className="fg-lg-orb c" />
         <span className="fg-lg-grid" />
@@ -281,7 +286,7 @@ function Login() {
           </div>
         )}
 
-        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu de démonstration : la connexion n'est pas branchée ici.</p>}
+        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu : la connexion n'est pas branchée ici.</p>}
 
         {gateStep === "phone" && (
           <form key="phone" onSubmit={continueFromPhone} className="fg-lg-step space-y-4">

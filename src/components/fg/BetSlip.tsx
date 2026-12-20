@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NumberField } from "@/components/fg/NumberField";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useStore, askTopUp } from "@/lib/store";
 import { fmtF } from "@/lib/format";
@@ -102,7 +103,7 @@ export function BetSlip({ open, onOpenChange }: { open: boolean; onOpenChange: (
               </div>
               <p className="text-[11px] text-muted-foreground">Chaque cote : {range}{effMode === "single" && slip.length > 1 ? " · en simple, seule la 1re sélection est jouée" : ""}</p>
               <label className="block text-xs font-semibold">Mise (F)
-                <input inputMode="numeric" value={stake} onChange={(e) => setStake(Number(e.target.value.replace(/\D/g, "")) || 0)}
+                <NumberField value={stake} onValue={setStake}
                   className="num mt-1 h-12 w-full rounded-2xl border-2 border-edge bg-background px-4 text-lg font-bold outline-none focus:shadow-[0_3px_0_var(--fg-yellow)]" />
               </label>
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar">

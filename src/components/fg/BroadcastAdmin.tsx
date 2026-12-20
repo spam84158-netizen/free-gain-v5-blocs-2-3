@@ -3,7 +3,8 @@ import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, RefreshCw, Trash2 } from "lucide-react";
+import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, VIDEO_TYPES, isVideoUrl } from "@/lib/media";
 
 type Broadcast = {
   id: string;
@@ -16,6 +17,61 @@ type Broadcast = {
   created_at: string;
   expires_at: string;
 };
+
+/** Photo + message de la notification « Mise à jour disponible » montrée aux joueurs (SQL 019). */
+function UpdateNoticeAdmin() {
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [image, setImage] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const { data } = await db.rpc("get_update_notice");
+      const n = (data ?? {}) as { title?: string; message?: string; image_url?: string };
+      setTitle(n.title ?? ""); setMessage(n.message ?? ""); setImage(n.image_url ?? null);
+    })();
+  }, []);
+
+  async function save() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      let url = image;
+      if (file) {
+        if (!file.type.startsWith("image/") || file.size > MAX_PHOTO_BYTES) throw new Error("Photo invalide : image, 5 Mo maximum.");
+        const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
+        const path = `updates/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from("broadcast-media").upload(path, file, { upsert: false, contentType: file.type });
+        if (error) throw error;
+        url = supabase.storage.from("broadcast-media").getPublicUrl(path).data.publicUrl;
+      }
+      const { error } = await db.rpc("admin_set_update_notice", { _title: title.trim(), _message: message.trim(), _image_url: url ?? "" });
+      if (error) throw error;
+      setImage(url); setFile(null);
+      toast.success("Notification de mise à jour enregistrée.");
+    } catch (e) {
+      toast.error("Enregistrement impossible", { description: e instanceof Error ? e.message : String(e) });
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="ink-card space-y-3 p-4">
+      <div className="flex items-center gap-2 text-sm font-bold"><RefreshCw className="size-4" />Notification de mise à jour</div>
+      <p className="text-xs text-muted-foreground">Affichée aux joueurs à l'ouverture de l'application quand une nouvelle version existe, avec le bouton « Faire la mise à jour ». Vide = texte par défaut.</p>
+      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="Titre (ex. Nouvelle version disponible)" className="h-11 w-full rounded-lg border bg-card px-3 text-sm" />
+      <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={600} rows={3} placeholder="Message pour les joueurs" className="w-full rounded-lg border bg-card p-3 text-sm" />
+      {(file || image) && <img src={file ? URL.createObjectURL(file) : image!} alt="" className="max-h-40 w-full rounded-lg object-cover" />}
+      <label className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm">
+        <ImagePlus className="size-5" />{file ? file.name : image ? "Changer la photo" : "Ajouter une photo (5 Mo maximum)"}
+        <input type="file" accept="image/*" className="hidden" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+      </label>
+      {image && !file && <button type="button" onClick={() => setImage(null)} className="text-xs text-loss">Retirer la photo</button>}
+      <button disabled={busy} type="button" onClick={() => void save()} className="ink-btn min-h-12 w-full bg-fg-yellow font-bold text-ink">{busy ? "Enregistrement..." : "Enregistrer"}</button>
+    </div>
+  );
+}
 
 export function BroadcastAdmin() {
   const { isAdmin } = useAuth();
@@ -68,16 +124,19 @@ export function BroadcastAdmin() {
       let imageUrl: string | null = null;
 
       if (file) {
-        if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
-          throw new Error("Image invalide : formats image, 5 Mo maximum.");
+        const isVideo = VIDEO_TYPES.includes(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+        if (!isVideo && !file.type.startsWith("image/")) {
+          throw new Error("Fichier invalide : choisissez une photo ou une vidéo (mp4, webm, mov).");
         }
+        if (!isVideo && file.size > MAX_PHOTO_BYTES) throw new Error("Photo trop lourde : 5 Mo maximum.");
+        if (isVideo && file.size > MAX_VIDEO_BYTES) throw new Error("Vidéo trop lourde : 50 Mo maximum.");
 
-        const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || "jpg";
+        const ext = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "").toLowerCase() || (isVideo ? "mp4" : "jpg");
         const path = `${crypto.randomUUID()}.${ext}`;
 
         const { error } = await supabase.storage
           .from("broadcast-media")
-          .upload(path, file, { upsert: false });
+          .upload(path, file, { upsert: false, contentType: file.type || (isVideo ? "video/mp4" : "image/jpeg") });
 
         if (error) throw error;
 
@@ -188,10 +247,10 @@ export function BroadcastAdmin() {
 
         <label className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm">
           <ImagePlus className="size-5" />
-          {file ? file.name : "Ajouter une photo (5 Mo maximum)"}
+          {file ? file.name : "Ajouter une photo ou une vidéo (photo 5 Mo, vidéo 50 Mo)"}
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,video/mp4,video/webm,video/quicktime"
             className="hidden"
             onChange={e => setFile(e.target.files?.[0] ?? null)}
           />
@@ -203,7 +262,7 @@ export function BroadcastAdmin() {
             onClick={() => setFile(null)}
             className="text-xs text-loss"
           >
-            Retirer la photo
+            Retirer le fichier
           </button>
         )}
 
@@ -233,6 +292,8 @@ export function BroadcastAdmin() {
         </button>
       </div>
 
+      <UpdateNoticeAdmin />
+
       <div className="eyebrow px-1">Publications récentes</div>
 
       {items.map(item => (
@@ -241,7 +302,7 @@ export function BroadcastAdmin() {
           className="ink-card flex items-start justify-between gap-3 p-3"
         >
           <div className="min-w-0">
-            <div className="text-sm font-bold">{item.title}</div>
+            <div className="text-sm font-bold">{item.title}{isVideoUrl(item.image_url) && <span className="ml-2 rounded-full border px-2 py-0.5 text-[10px] font-semibold">Vidéo</span>}</div>
 
             <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">
               {item.body}

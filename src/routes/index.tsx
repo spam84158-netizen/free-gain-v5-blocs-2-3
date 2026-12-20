@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gift, Users, Percent, ArrowDownLeft, ArrowUpRight, Trophy, Dices, TrendingUp, ArrowRight } from "lucide-react";
+import { Gift, Users, Percent, ArrowDownLeft, ArrowUpRight, Trophy, Dices, TrendingUp, ArrowRight, MessagesSquare } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fmtF } from "@/lib/format";
 import { useMatches } from "@/lib/use-matches";
@@ -58,12 +58,13 @@ function Home() {
         ))}
       </section>
 
-      <div className="grid grid-cols-4 gap-2.5 px-4">
+      <div className="grid grid-cols-5 gap-2 px-3">
         {([
           { to: "/daily", icon: Gift, t: "Quiz", c: "bg-fg-pink" },
           { to: "/promos", icon: Percent, t: "Promos", c: "bg-fg-green" },
           { to: "/referral", icon: Users, t: "Parrainage", c: "bg-fg-amber" },
           { to: "/invest", icon: TrendingUp, t: "Investir", c: "bg-fg-blue text-white" },
+          { to: "/groupe", icon: MessagesSquare, t: "Groupe", c: "bg-fg-yellow" },
         ] as const).map((x) => (
           <Link key={x.t} to={x.to} className="press flex flex-col items-center gap-1.5 text-center">
             <span className={`flex size-12 items-center justify-center rounded-full border-2 border-edge text-foreground ${x.c}`} style={{ boxShadow: "0 3px 0 var(--edge-shadow)" }}><x.icon className="size-5" strokeWidth={2.2} /></span>

@@ -30,6 +30,7 @@ import { RefClaim } from "../components/fg/RefClaim";
 import { Toaster } from "../components/ui/sonner";
 import { Festive } from "../components/fg/Festive";
 import { THEME_BOOT_SCRIPT } from "../lib/theme";
+import { UI_SCALE_BOOT_SCRIPT, watchUiScale } from "../lib/ui-scale";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -126,7 +127,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" },
     ],
     // Applique la couleur choisie avant le premier affichage (pas d'éclair blanc ou noir).
-    scripts: [{ children: THEME_BOOT_SCRIPT }],
+    scripts: [{ children: THEME_BOOT_SCRIPT }, { children: UI_SCALE_BOOT_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -178,7 +179,7 @@ function BanGate() {
 }
 
 function RootComponent() {
-  
+  useEffect(() => watchUiScale(), []); // taille de l'application choisie dans Mon compte
   const { queryClient } = Route.useRouteContext();
 
   return (
