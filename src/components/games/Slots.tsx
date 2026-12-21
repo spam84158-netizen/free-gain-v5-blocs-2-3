@@ -57,7 +57,7 @@ export function Slots() {
             <div key={ci} className="space-y-1.5">
               {col.map((s, ri) => { const S = SYM[s]!; const hl = wins.some((w) => LINES[w]![ci] === ri); return (
                 <div key={ri} className={`flex aspect-square items-center justify-center rounded-md border bg-elevated ${hl ? "border-primary glow" : ""} ${spin ? "blur-[1px]" : ""}`}>
-                  {em ? <span className="text-4xl leading-none">{em[s]}</span> : <S.I className={`size-10 ${S.c}`} strokeWidth={1.5} fill="currentColor" fillOpacity={0.15} />}
+                  {em ? <span className="text-4xl leading-none">{em[s] === "🦁" ? <img src="/lion.png" alt="Lion" className="h-12" /> : em[s]}</span> : <S.I className={`size-10 ${S.c}`} strokeWidth={1.5} fill="currentColor" fillOpacity={0.15} />}
                 </div>); })}
             </div>
           ))}

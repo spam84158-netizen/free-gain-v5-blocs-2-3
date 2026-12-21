@@ -100,7 +100,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Christmas Free Gain — Paris sportifs & casino" },
       { name: "description", content: "Paris sportifs, casino original et bonus en F CFA." },
       { property: "og:title", content: "Christmas Free Gain — Paris sportifs & casino" },
@@ -127,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" },
     ],
     // Applique la couleur choisie avant le premier affichage (pas d'éclair blanc ou noir).
-    scripts: [{ children: THEME_BOOT_SCRIPT }, { children: UI_SCALE_BOOT_SCRIPT }],
+    scripts: [{ children: THEME_BOOT_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -139,9 +138,13 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="fr" className="dark" data-theme="noir" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: UI_SCALE_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
+        {/* Rideau de démarrage : prolonge le splash Android jusqu'à ce que l'intro ou la page soit prête. */}
+        <style>{"#fg-boot{position:fixed;inset:0;z-index:9999;background:#141416;display:grid;place-items:center;animation:fg-boot-max 0s 9s forwards}#fg-boot img{width:66vw;max-width:260px;border-radius:30%}html[data-booted] #fg-boot{opacity:0;visibility:hidden;transition:opacity .25s .35s,visibility 0s .6s}@keyframes fg-boot-max{to{visibility:hidden}}"}</style>
+        <div id="fg-boot" aria-hidden="true"><img src="/icon-512.png" alt="" /></div>
         {children}
         <Scripts />
       </body>

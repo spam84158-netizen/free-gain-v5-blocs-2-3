@@ -9,6 +9,7 @@ import { Crash } from "@/components/games/Crash";
 import { Mines } from "@/components/games/Mines";
 import { Plinko } from "@/components/games/Plinko";
 import { Coin } from "@/components/games/Coin";
+import { Keno, Scratch, DragonTiger, HorseRace } from "@/components/games/Nouveaux";
 import { Dice } from "@/components/games/Dice";
 import { Wheel } from "@/components/games/Wheel";
 import { Roulette } from "@/components/games/Roulette";
@@ -61,7 +62,7 @@ function GamePage() {
   const [rules, setRules] = useState(false);
   // Quitter un jeu (ou passer à un autre) coupe immédiatement tous les sons.
   useEffect(() => () => stopAllSfx(), [slug]);
-  const body = { crash: <Crash variant={g.variant} />, mines: <Mines />, plinko: <Plinko />, coin: <Coin />, dice: <Dice />, wheel: <Wheel />, roulette: <Roulette />, slots: <Slots />, penalty: <Penalty />, tower: <Tower />, hilo: <HiLo />, lion: <LionJump /> }[g.kind];
+  const body = { crash: <Crash variant={g.variant} />, mines: <Mines />, plinko: <Plinko />, coin: <Coin />, dice: <Dice />, wheel: <Wheel />, roulette: <Roulette />, slots: <Slots />, penalty: <Penalty />, tower: <Tower />, hilo: <HiLo />, lion: <LionJump />, keno: <Keno />, scratch: <Scratch />, dragon: <DragonTiger />, horse: <HorseRace /> }[g.kind];
 
   return (
     <div className="fg-content-page fg-stagger space-y-4 p-4 pb-8">
@@ -130,7 +131,7 @@ function GamePage() {
             style={{ backgroundImage: `url(${g.img})` }}
           />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/80" />
-          <div className="rounded-2xl" style={{ background: themeFor(g.slug)?.scene ?? SCENES[g.kind] }}>
+          <div className="fg-stage rounded-2xl" style={{ background: themeFor(g.slug)?.scene ?? SCENES[g.kind], ["--art" as string]: `url(${g.img})` }}>
             {enabled ? body : <div className="fg-empty"><strong>Jeu temporairement désactivé</strong>Ce jeu est temporairement désactivé.</div>}
           </div>
         </section>

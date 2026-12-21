@@ -212,7 +212,7 @@ export function Crash({ variant = "plane" }: { variant?: "plane" | "rocket" | un
           <div className="absolute w-[18%] max-w-28" style={{ left: `${x}%`, top: `${y}%`,
             transform: phase === "crash" ? (variant === "plane" ? `translate(120%,-260%) rotate(${climb - 25}deg)` : `translate(-50%,-50%) scale(1.4)`) : `translate(-62%,-50%) rotate(${climb}deg)`,
             transition: phase === "crash" ? "transform .9s cubic-bezier(.5,0,.9,.4), opacity .9s" : "none", opacity: phase === "crash" ? 0 : 1 }}>
-            {variant === "plane" ? <PlaneArt color={color} /> : <RocketArt color={color} />}
+            <img src={`/g/${variant}.webp`} alt="" className="w-full drop-shadow-[0_6px_10px_rgba(0,0,0,.5)]" style={{ transform: variant === "plane" ? "rotate(12deg)" : "rotate(45deg)" }} />
           </div>
         )}
         {phase === "crash" && <div className="absolute size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#ffd36b,#ff5a3c_45%,transparent_70%)] animate-[fxflash_1s_ease-out_forwards]" style={{ left: `${x}%`, top: `${y}%` }} />}

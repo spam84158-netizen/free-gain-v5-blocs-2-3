@@ -70,7 +70,7 @@ export function Wheel() {
         >
           {/* Bordure externe */}
           <circle cx="50" cy="50" r="49.5" fill="none" stroke="var(--color-border)" strokeWidth="1" />
-          {SEG.map((m, i) => <path key={i} d={arc(i)} fill={col(m)} stroke="var(--color-background)" strokeWidth="0.5" />)}
+          {SEG.map((m, i) => <path key={i} d={arc(i)} fill={m ? ["#d92626", "#1f6fe0", "#3fae2a", "#f59e0b"][i % 4] : "#3b2a12"} stroke="var(--color-background)" strokeWidth="0.5" />)}
           {SEG.map((m, i) => {
             const ang = i * a + a / 2;
             return (
@@ -81,21 +81,13 @@ export function Wheel() {
               </text>
             );
           })}
-          {/* Centre */}
+          <circle cx="50" cy="50" r="48" fill="none" stroke="#d99a1b" strokeWidth="3.5" />
+          {Array.from({ length: 20 }, (_, i) => <circle key={i} cx={50 + 48 * Math.cos((i * Math.PI) / 10)} cy={50 + 48 * Math.sin((i * Math.PI) / 10)} r="1.1" fill="#fff6c2" />)}
           <circle cx="50" cy="50" r="9" fill="var(--color-background)" stroke="var(--color-border)" strokeWidth="0.8" />
           <circle cx="50" cy="50" r="4" fill="var(--color-primary)" />
         </svg>
 
-        {/* Légende multiplicateurs */}
-        <div className="absolute bottom-3 right-3 space-y-0.5">
-          {[{ m: 10, label: "x10" }, { m: 3, label: "x3" }, { m: 2, label: "x2" }, { m: 1.5, label: "x1.5" }].map(({ m, label }) => (
-            <div key={m} className="flex items-center gap-1.5 text-[10px]">
-              <span className="size-2.5 rounded-sm" style={{ background: col(m) }} />
-              <span className="num text-muted-foreground">{label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+              </div>
 
       <div className="space-y-3 rounded-lg border p-3">
         <StakeInput stake={stake} setStake={setStake} disabled={spin} />

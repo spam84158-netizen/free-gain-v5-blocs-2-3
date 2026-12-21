@@ -167,7 +167,7 @@ export function Roulette() {
             }}
           >
             {/* Anneau externe */}
-            <circle cx="50" cy="50" r="49" fill="#2a1a0a" />
+            <circle cx="50" cy="50" r="49" fill="#7a3310" stroke="#d9a53a" strokeWidth="1.2" />
             {/* Secteurs */}
             {WHEEL_ORDER.map((n, i) => {
               const tp = textPos(i, 42);

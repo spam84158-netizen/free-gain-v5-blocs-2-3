@@ -6,6 +6,7 @@ import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { Logo } from "@/components/fg/Logo";
 import { lovable } from "@/lib/supabase/lovable-oauth";
+import { startGoogleDirect, finishGoogleDirect } from "@/lib/google-direct";
 import { useAuth } from "@/lib/auth";
 import { clearSessionBackup } from "@/lib/session-backup";
 import { isNewAccount } from "@/lib/welcome";
@@ -206,10 +207,15 @@ function Login() {
     setGateStep("code");
   };
 
+  useEffect(() => {
+    void finishGoogleDirect().then((m) => { if (m) toast.error("Connexion Google impossible", { description: m }); });
+  }, []);
+
   const go = async (provider: "google" | "github") => {
     if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); say("Aperçu : la connexion n'est pas branchée ici."); return; }
     setBusy(provider);
     say(provider === "google" ? "Ouverture de Google. Choisissez votre compte." : "Ouverture de GitHub. Autorisez l'accès.");
+    if (provider === "google" && await startGoogleDirect()) return;
     const useNative = import.meta.env["VITE_USE_NATIVE_OAUTH"] === "true";
     if (!useNative && provider === "google") {
       try {

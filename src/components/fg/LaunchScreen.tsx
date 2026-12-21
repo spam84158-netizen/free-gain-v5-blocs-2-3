@@ -95,6 +95,8 @@ export function LaunchScreen() {
     };
 
     if (shouldShow()) run(); else { markActive(); (window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone = true; window.dispatchEvent(new Event("fg:intro-finished")); }
+    // La page (ou l'intro) est prête dessous : on retire le rideau de démarrage.
+    requestAnimationFrame(() => document.documentElement.setAttribute("data-booted", ""));
     const beat = setInterval(() => { if (document.visibilityState === "visible") markActive(); }, 15000);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", markActive);

@@ -385,8 +385,8 @@ body:has([role="dialog"]) { overflow: hidden; }
 }
 
 /* Améliore la réactivité touch sur Android */
-* { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-input, button, select, textarea { touch-action: manipulation; }
+* { -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y; }
+input, button, select, textarea { touch-action: pan-x pan-y; }
 
 /* Safe area pour les modals fullscreen (PayFlow) */
 .fixed.inset-0 { padding-bottom: var(--safe-bottom); }
@@ -419,7 +419,7 @@ body { overflow-x: clip; overscroll-behavior-y: contain; }
 /* fg-v12-mobile : navigation plus fluide sur iPhone et Android */
 html { -webkit-text-size-adjust: 100%; }
 body { -webkit-tap-highlight-color: transparent; }
-a, button, [role="button"], label, input, select, textarea, summary { touch-action: manipulation; }
+a, button, [role="button"], label, input, select, textarea, summary { touch-action: pan-x pan-y; }
 .min-h-screen { min-height: 100vh; min-height: 100dvh; }
 .fixed.inset-0 { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 input, select, textarea { font-size: 16px !important; }
@@ -492,7 +492,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); }
 
 /* Transitions de page et apparitions */
 .fg-page { animation: fg-page-in 380ms var(--ease-out) both; }
-@keyframes fg-page-in { from { opacity: 0; transform: translateY(14px) } }
+@keyframes fg-page-in { from { opacity: 0 } }
 .fg-stagger > * { animation: fg-rise 520ms var(--ease-out) both; }
 .fg-stagger > *:nth-child(2) { animation-delay: 50ms } .fg-stagger > *:nth-child(3) { animation-delay: 100ms } .fg-stagger > *:nth-child(4) { animation-delay: 150ms } .fg-stagger > *:nth-child(5) { animation-delay: 200ms } .fg-stagger > *:nth-child(6) { animation-delay: 250ms } .fg-stagger > *:nth-child(n+7) { animation-delay: 300ms }
 @keyframes fg-rise { from { opacity: 0; transform: translateY(18px) scale(.985) } }
@@ -827,3 +827,20 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: var(--sa
   .fg-header-inner .fg-iconbtn { width: 34px; height: 34px; }
   .fg-header-inner .fg-iconbtn svg { width: 18px; height: 18px; }
 }
+
+/* Application installée : aucun effet de page web à l'ouverture. */
+@media (display-mode: standalone) { main, .fg-page { animation: none; } html, body { overscroll-behavior: none; } }
+/* Notifications en « story » plein écran */
+.fg-story { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; background: #0b0b0c; color: #fff; padding: calc(10px + var(--safe-top)) 12px calc(12px + var(--safe-bottom)); user-select: none; }
+.fg-story-bars { display: flex; gap: 4px; }
+.fg-story-bars i { flex: 1; height: 3px; border-radius: 3px; background: #ffffff40; overflow: hidden; }
+.fg-story-bars b { display: block; height: 100%; background: #fff; }
+.fg-story-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; overflow-y: auto; }
+.fg-story-body img, .fg-story-body video { max-height: 58dvh; max-width: 100%; margin: 0 auto; object-fit: contain; border-radius: 12px; }
+.fg-emo { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; }
+html.dark .fg-stage { background: linear-gradient(#08080cc4,#08080ceb), var(--art) center top / cover !important; }
+html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
+
+/* Galop des chevaux pendant la course */
+@keyframes fg-galop { 0%,100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -6px; rotate: 4deg; } }
+.fg-galop { animation: fg-galop .42s ease-in-out infinite; }

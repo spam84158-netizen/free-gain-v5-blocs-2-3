@@ -63,6 +63,11 @@ export default {
       const { handlePush } = await import("./lib/push-api.server");
       return handlePush(request);
     }
+    // Règlement automatique des coupons terminés (appelé par Supabase Cron et par l'application).
+    if (new URL(request.url).pathname === "/api/settle") {
+      const { handleSettle } = await import("./lib/settle.server");
+      return handleSettle();
+    }
     // Diagnostic technique (IA, Telegram, clés) : réservé à qui connaît DIAG_KEY.
     if (new URL(request.url).pathname === "/api/diag") {
       const { handleDiag } = await import("./lib/diag.server");

@@ -9,7 +9,8 @@ export const UI_SCALE_MIN = 70;
 export const UI_SCALE_MAX = 130;
 export const UI_SCALE_DEFAULT = 100;
 export const UI_SCALE_STEP = 5;
-const BASE_VIEWPORT = "width=device-width, initial-scale=1, viewport-fit=cover";
+const LOCK = "user-scalable=no, viewport-fit=cover";
+const BASE_VIEWPORT = `width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, ${LOCK}`;
 
 export const clampUiScale = (v: unknown) => {
   const n = Math.round(Number(v) / UI_SCALE_STEP) * UI_SCALE_STEP;
@@ -23,9 +24,9 @@ function viewportFor(v: number) {
   if (v === UI_SCALE_DEFAULT) return BASE_VIEWPORT;
   const z = v / 100;
   const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
-  const landscape = window.innerWidth > window.innerHeight;
+  const landscape = screen.orientation?.type?.startsWith("landscape") ?? window.innerWidth > window.innerHeight;
   const device = landscape ? b : a; // largeur de l'écran en px CSS, selon l'orientation
-  return `width=${Math.round(device / z)}, initial-scale=${z}, viewport-fit=cover`;
+  return `width=${Math.round(device / z)}, initial-scale=${z}, minimum-scale=${z}, maximum-scale=${z}, ${LOCK}`;
 }
 
 /** Applique la taille choisie à la page. */
@@ -43,6 +44,20 @@ export function applyUiScale(value: number = getUiScale()) {
     if (meta && meta.getAttribute("content") !== BASE_VIEWPORT) meta.setAttribute("content", BASE_VIEWPORT);
     if (v === UI_SCALE_DEFAULT) root.style.removeProperty("zoom"); else root.style.setProperty("zoom", String(v / 100));
   }
+}
+
+/** Au retour dans l'appli, Android peut revenir à la taille normale alors que la balise n'a pas changé :
+ *  on la remplace par une neuve pour obliger le navigateur à réappliquer la taille choisie. */
+function forceUiScale() {
+  if (getUiScale() === UI_SCALE_DEFAULT) return applyUiScale();
+  const old = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (old && matchMedia("(pointer: coarse)").matches) {
+    const fresh = document.createElement("meta");
+    fresh.name = "viewport";
+    fresh.content = BASE_VIEWPORT;
+    old.replaceWith(fresh);
+    requestAnimationFrame(() => requestAnimationFrame(() => applyUiScale()));
+  } else applyUiScale();
 }
 
 /** Règle la taille (70 à 130 %), l'enregistre et l'applique tout de suite. */
@@ -63,8 +78,21 @@ export function watchUiScale() {
   const again = () => applyUiScale();
   window.addEventListener("orientationchange", again);
   window.addEventListener("resize", again);
-  return () => { mo?.disconnect(); window.removeEventListener("orientationchange", again); window.removeEventListener("resize", again); };
+  let timers: number[] = [];
+  const back = () => {
+    if (document.visibilityState !== "visible") return;
+    timers.forEach(clearTimeout);
+    // Plusieurs essais : certains téléphones mettent un moment à reprendre.
+    timers = [0, 350, 1200].map((ms) => window.setTimeout(forceUiScale, ms));
+  };
+  window.addEventListener("pageshow", back);
+  window.addEventListener("focus", back);
+  document.addEventListener("visibilitychange", back);
+  // iPhone ignore user-scalable=no : on bloque le geste de pincement (le défilement reste libre).
+  const noPinch = (e: Event) => e.preventDefault();
+  document.addEventListener("gesturestart", noPinch, { passive: false });
+  return () => { mo?.disconnect(); window.removeEventListener("orientationchange", again); window.removeEventListener("resize", again); timers.forEach(clearTimeout); window.removeEventListener("pageshow", back); window.removeEventListener("focus", back); document.removeEventListener("visibilitychange", back); document.removeEventListener("gesturestart", noPinch); };
 }
 
-/** Script exécuté avant le premier affichage : pas de « saut » de taille au chargement. */
-export const UI_SCALE_BOOT_SCRIPT = `(function(){try{var v=parseInt(localStorage.getItem("${UI_SCALE_KEY}"),10);if(!(v>=${UI_SCALE_MIN}&&v<=${UI_SCALE_MAX})||v===100)return;var z=v/100,m=document.querySelector('meta[name="viewport"]');if(matchMedia("(pointer: coarse)").matches&&m){var a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height),d=window.innerWidth>window.innerHeight?b:a;m.setAttribute("content","width="+Math.round(d/z)+", initial-scale="+z+", viewport-fit=cover")}else{document.documentElement.style.zoom=String(z)}}catch(e){}})();`;
+/** Placé dans <head> : crée la balise viewport à la bonne taille AVANT le premier affichage. React n'y touche jamais. */
+export const UI_SCALE_BOOT_SCRIPT = `(function(){var v=100;try{var n=parseInt(localStorage.getItem("${UI_SCALE_KEY}"),10);if(n>=${UI_SCALE_MIN}&&n<=${UI_SCALE_MAX})v=n}catch(e){}var z=v/100,m=document.createElement("meta"),w="device-width";m.name="viewport";if(matchMedia("(pointer: coarse)").matches){if(v!==100){var a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);w=Math.round((window.innerWidth>window.innerHeight?b:a)/z)}}else{document.documentElement.style.zoom=String(z);z=1}m.content="width="+w+", initial-scale="+z+", minimum-scale="+z+", maximum-scale="+z+", user-scalable=no, viewport-fit=cover";document.head.appendChild(m)})();`;

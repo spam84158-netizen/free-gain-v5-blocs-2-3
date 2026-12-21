@@ -51,7 +51,7 @@ export function Mines() {
           return (
             <button key={i} onClick={() => click(i)} className={cn("press flex aspect-square items-center justify-center rounded-md border transition-colors",
               revealed ? (isBomb ? "border-loss/50 bg-loss/15" : "border-gain/50 bg-gain/10") : "bg-elevated hover:border-muted-foreground", !playing && !revealed && "opacity-70")} style={!revealed && th?.tile ? { background: th.tile } : undefined}>
-              {revealed && (th?.mines ? <span className="text-2xl leading-none">{th.mines[isBomb ? 1 : 0]}</span> : isBomb ? <Bomb className="size-6 text-loss" /> : <Gem className="size-6 text-gain" />)}
+              {revealed && <img src={isBomb ? "/g/bomb.webp" : "/g/gem.webp"} alt={isBomb ? "Bombe" : "Gemme"} className="size-full rounded-md object-cover" />}
             </button>
           );
         })}

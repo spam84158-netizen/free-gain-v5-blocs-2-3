@@ -5,7 +5,7 @@ import { useTimers, useOnLeave } from "@/lib/use-timers";
  * Retour joueur 96 % quel que soit le moment où l'on encaisse : la 1re flaque réussit avec 0,96 / son multiplicateur,
  * les suivantes avec 1 / leur multiplicateur (petite x1.4 → 71 %, moyenne x2 → 50 %, grande x3 → 33 %).
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { StakeInput, ActionButton, useBet } from "./StakePanel";
 import { fmtF } from "@/lib/format";
@@ -40,6 +40,15 @@ function Lion({ phase, x }: { phase: Phase; x: number }) {
   const isJumping = phase === "jumping";
   const isFell = phase === "fell";
   const y = isJumping ? 28 : isFell ? 68 : 62;
+
+  // Vraie photo du lion : déposer un PNG détouré (fond transparent, de profil, tourné vers la droite) dans public/lion.png.
+  const [photo, setPhoto] = useState(false);
+  useEffect(() => { const i = new Image(); i.onload = () => setPhoto(true); i.src = "/lion.png"; }, []);
+  if (photo) return (
+    <g transform={`translate(${x}, ${y})`} style={{ transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
+      <image href="/lion.png" x="-18" y="-28" width="36" height="42" preserveAspectRatio="xMidYMax meet" transform={isJumping ? "rotate(-18)" : isFell ? "rotate(35)" : undefined} />
+    </g>
+  );
 
   return (
     <g transform={`translate(${x}, ${y})`} style={{ transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1)" }}>

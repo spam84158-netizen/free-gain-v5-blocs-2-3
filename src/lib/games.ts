@@ -36,7 +36,13 @@ import safariImg from "@/assets/games/safari-jet.webp";
 import cometImg from "@/assets/games/comet-rush.webp";
 import galaxyImg from "@/assets/games/galaxy-gain.webp";
 
-export type GameKind = "crash" | "mines" | "plinko" | "coin" | "dice" | "wheel" | "roulette" | "slots" | "penalty" | "tower" | "hilo" | "lion";
+import slotsImg from "@/assets/new-slots.webp";
+import kenoImg from "@/assets/new-keno.webp";
+import scratchImg from "@/assets/new-gratter.webp";
+import dragonImg from "@/assets/new-dragon.webp";
+import horseImg from "@/assets/new-chevaux.webp";
+
+export type GameKind = "crash" | "mines" | "plinko" | "coin" | "dice" | "wheel" | "roulette" | "slots" | "penalty" | "tower" | "hilo" | "lion" | "keno" | "scratch" | "dragon" | "horse";
 export type Game = {
   slug: string; name: string; kind: GameKind; img: string;
   cat: "Originals" | "Crash" | "Slots" | "Tables";
@@ -48,7 +54,11 @@ export type Game = {
  * Catalogue propre — chaque image reflète exactement le jeu qu'elle représente.
  * Aucun doublon de moteur sous des images identiques.
  */
-export const games: Game[] = [
+const allGames: Game[] = [
+  { slug: "keno", name: "Keno", kind: "keno", img: kenoImg, cat: "Originals", rtp: 95, badge: "Nouveau", tagline: "Choisissez 4 numéros, jusqu'à x90.", cashback: 50 },
+  { slug: "carte-a-gratter", name: "Carte à gratter", kind: "scratch", img: scratchImg, cat: "Originals", rtp: 96, badge: "Nouveau", tagline: "Trois symboles identiques et c'est gagné.", cashback: 50 },
+  { slug: "dragon-tigre", name: "Dragon Tigre", kind: "dragon", img: dragonImg, cat: "Tables", rtp: 96, badge: "Nouveau", tagline: "La carte la plus forte l'emporte.", cashback: 50 },
+  { slug: "course-chevaux", name: "Course de chevaux", kind: "horse", img: horseImg, cat: "Originals", rtp: 96, badge: "Nouveau", tagline: "Misez sur votre cheval, jusqu'à x12.", cashback: 50 },
   // ── Crash ──────────────────────────────────────────────────────────────────
   { slug: "free-plane",        name: "Free Plane",           kind: "crash",   variant: "plane",   img: plane,              cat: "Crash",     rtp: 96, badge: "Top",      tagline: "Encaissez avant que l'avion s'envole.",          cashback: 50 },
   { slug: "fox-rocket",        name: "Fox Rocket",           kind: "crash",   variant: "rocket",  img: rocket,             cat: "Crash",     rtp: 96, badge: "Nouveau",  tagline: "Deux mises simultanées, cash-out auto.",         cashback: 60 },
@@ -103,7 +113,7 @@ export const games: Game[] = [
   { slug: "hi-lo-classique",   name: "Hi-Lo Classique",      kind: "hilo",                        img: hiLoClassiqueImg,   cat: "Tables",    rtp: 97,                    tagline: "La carte suivante est-elle plus haute ?",      cashback: 60 },
 
   // ── Slots (images thématiques distinctes → symboles assortis) ──────────────
-  { slug: "savanna-gold",      name: "Savanna Gold",         kind: "slots",                       img: lionImg,            cat: "Slots",     rtp: 96, badge: "Top",      tagline: "5 lignes, symbole Lion x50.",                  cashback: 50 },
+  { slug: "savanna-gold",      name: "Savanna Gold",         kind: "slots",                       img: slotsImg,            cat: "Slots",     rtp: 96, badge: "Top",      tagline: "5 lignes, symbole Lion x50.",                  cashback: 50 },
   { slug: "baobab-fortune",    name: "Baobab Fortune",       kind: "slots",                       img: baobabImg,          cat: "Slots",     rtp: 96,                    tagline: "Le baobab sacré multiplie vos gains.",         cashback: 60 },
   { slug: "masque-d-or",       name: "Masque d'Or",          kind: "slots",                       img: masqueImg,          cat: "Slots",     rtp: 96,                    tagline: "Masques africains et free spins.",             cashback: 70 },
   { slug: "elephant-bonanza",  name: "Éléphant Bonanza",     kind: "slots",                       img: elephantImg,        cat: "Slots",     rtp: 96,                    tagline: "Symboles éléphants géants.",                   cashback: 80 },
@@ -115,4 +125,8 @@ export const games: Game[] = [
   { slug: "pyramide-slots",    name: "Pyramide Mystère",     kind: "slots",                       img: pyramideImg,        cat: "Slots",     rtp: 96,                    tagline: "Hiéroglyphes et bonus en or.",                 cashback: 70 },
 ];
 
-export const gameBySlug = (s: string) => games.find((g) => g.slug === s);
+// Un seul jeu par principe. Pour réafficher une variante, ajoutez son identifiant ici.
+const SHOWN = new Set(["free-plane", "fox-rocket", "lion-jump", "mines", "plinko", "coin", "dice", "penalty", "tower", "wheel", "roulette", "hilo", "savanna-gold", "keno", "carte-a-gratter", "dragon-tigre", "course-chevaux"]);
+export const games: Game[] = allGames.filter((g) => SHOWN.has(g.slug));
+// Les anciens liens vers une variante masquée restent valables.
+export const gameBySlug = (s: string) => allGames.find((g) => g.slug === s);

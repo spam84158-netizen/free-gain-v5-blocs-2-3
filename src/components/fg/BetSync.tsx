@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { useStore, type ServerCredit } from "@/lib/store";
@@ -21,6 +21,8 @@ export function BetSync() {
   const { session } = useAuth();
   const { bets, settle, ready } = useStore();
   const uid = session?.user.id;
+  const betsRef = useRef(bets);
+  betsRef.current = bets;
 
   // Crédits reçus du serveur (dépôt validé, bonus, remboursement, recharge batterie)
   useEffect(() => {
@@ -46,14 +48,16 @@ export function BetSync() {
       const first = Object.keys(seen).length === 0;
       const next = { ...seen };
 
-      // 1. Coupons payés ou remboursés par l'administrateur
-      const { data: coupons } = await db.from("bets").select("id,status,payout").eq("user_id", uid).eq("credited", false);
+      // 1. Coupons réglés par le serveur ou l'administrateur
+      if (betsRef.current.some((b) => b.status === "open")) await fetch("/api/settle", { method: "POST" }).catch(() => {});
+      const { data: coupons } = await db.from("bets").select("id,status,payout").eq("user_id", uid).eq("credited", false).neq("status", "open");
       for (const r of (coupons ?? []) as { id: string; status: "won" | "refunded" | "refused" | "lost"; payout: number }[]) {
         if (stop) return;
         const { error } = await db.rpc("mark_bet_credited", { _id: r.id });
         if (error) continue;
-        const local = bets.find((b) => b.id === r.id);
-        if (local && local.status !== "open" && r.status !== "refused") continue;
+        const local = betsRef.current.find((b) => b.id === r.id);
+        // Un coupon « perdu » que l'admin paie ou rembourse ensuite doit bien être crédité.
+        if (local && ["won", "refunded", "cashout"].includes(local.status) && r.status !== "refused") continue;
         settle(r.id, r.status, r.payout);
         if (r.status === "lost" || r.status === "refused") {
           sfx(r.status === "lost" ? "lose" : "notify");

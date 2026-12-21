@@ -153,6 +153,13 @@ export function buildModel(m: MatchInput): MatchModel {
   };
   for (const line of [0.5, 1.5, 2.5, 3.5, 4.5]) probs[`ou${line}`] = two(pr((h, a) => h + a > line));
   for (const line of [0.5, 1.5]) { probs[`th${line}`] = two(pr((h) => h > line)); probs[`ta${line}`] = two(pr((_h, a) => a > line)); }
+  // Paris par mi-temps : proposés avant le match seulement (45 % des buts en 1re, 55 % en 2e).
+  if (!live) for (const [p, part] of [["p1", 0.45], ["p2", 0.55]] as const) {
+    const q = scorer(lh * part, la * part, [0, 0]);
+    const w = q((h, a) => h > a), x = q((h, a) => h === a), l = q((h, a) => h < a);
+    Object.assign(probs, { [`${p}.1x2`]: [w, x, l], [`${p}.dc`]: [w + x, w + l, x + l], [`${p}.btts`]: two(q((h, a) => h > 0 && a > 0)) });
+    for (const line of [0.5, 1.5, 2.5]) probs[`${p}.ou${line}`] = two(q((h, a) => h + a > line));
+  }
   return { source, lambda: [r2(lh), r2(la)], probs };
 }
 
@@ -171,6 +178,12 @@ export function marketDefs(home: string, away: string): MarketDef[] {
     ...([["th", home], ["ta", away]] as const).flatMap(([k, n]) => [0.5, 1.5].map((l) => d(`${k}${l}`, `Total ${n} ${l}`, "Équipes", ou(l)))),
     d("h1", `Handicap ${home} (−1)`, "Handicaps", ["1 (−1)", "X (−1)", "2 (+1)"]),
     d("h2", `Handicap ${away} (−1)`, "Handicaps", ["1 (+1)", "X (+1)", "2 (−1)"]),
+    ...([["p1", "1re mi-temps"], ["p2", "2e mi-temps"]] as const).flatMap(([p, g]) => [
+      d(`${p}.1x2`, `Résultat ${g}`, g, ["1", "X", "2"]),
+      d(`${p}.dc`, `Double chance ${g}`, g, ["1X", "12", "X2"]),
+      d(`${p}.btts`, `Les deux équipes marquent (${g})`, g, ["Oui", "Non"]),
+      ...[0.5, 1.5, 2.5].map((l) => d(`${p}.ou${l}`, `Total de buts ${l} (${g})`, g, ou(l))),
+    ]),
   ];
 }
 
@@ -179,7 +192,7 @@ export type GeneratedOdds = { mk: Record<string, (number | null)[]>; model: Matc
 export function generateOdds(m: MatchInput, cfg: OddsConfig): GeneratedOdds {
   const model = buildModel(m);
   const mk: Record<string, (number | null)[]> = {};
-  for (const [key, ps] of Object.entries(model.probs)) mk[key] = ps.map((p) => priceOption(p, ps.length, cfg));
+  for (const [key, ps] of Object.entries(model.probs)) mk[key] = ps.map((p) => (m.live && (p > 0.998 || p < 0.002) ? null : priceOption(p, ps.length, cfg)));
   return { mk, model };
 }
 

@@ -40,7 +40,9 @@ export function Dice() {
     <div className="space-y-3">
       <History items={hist} />
       <div className="rounded-xl border bg-card p-5">
-        {/* Résultat */}
+        <div className="mb-2 flex justify-center gap-3">
+          {["de1", "de2"].map((d) => <img key={`${d}${roll}`} src={`/g/${d}.webp`} alt="" className="fg-bump size-24 mix-blend-screen" />)}
+        </div>
         <div className={cn(
           "num font-display text-center text-6xl font-bold transition-colors",
           roll === null ? "text-muted-foreground" : roll < target ? "text-gain" : "text-loss"

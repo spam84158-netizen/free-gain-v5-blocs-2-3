@@ -58,8 +58,20 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const proofUrl = useMemo(() => (proof ? URL.createObjectURL(proof) : null), [proof]);
   useEffect(() => () => { if (proofUrl) URL.revokeObjectURL(proofUrl); }, [proofUrl]);
   const waveCheckout = useServerFn(startWaveCheckout);
-  // Numéros non mémorisés : on saisit le numéro à chaque opération.
-  useEffect(() => { setBook([]); setMe(""); }, []);
+  // Numéros mémorisés sur ce téléphone, séparés par compte. Le dernier utilisé (dépôt / retrait) est repris tout seul.
+  const uid = session?.user.id ?? "";
+  const meKey = `${ME}:${uid}`, bookKey = `${BOOK}:${uid}`, lastKey = `fg-last-${mode}:${uid}`;
+  useEffect(() => {
+    try { setMe(localStorage.getItem(meKey) ?? ""); setBook(JSON.parse(localStorage.getItem(bookKey) ?? "[]")); } catch { setBook([]); }
+  }, [meKey, bookKey]);
+  const chooseNetwork = (id: NetworkId) => {
+    setNet(id);
+    try {
+      const last = JSON.parse(localStorage.getItem(lastKey) ?? "null") as Contact | null;
+      if (last?.phone) { setWho(last); setStep("amount"); return; } // la flèche retour permet de changer de numéro
+    } catch { /* rien */ }
+    setStep("number");
+  };
   const scroller = useRef<HTMLDivElement>(null);
   // Le fond ne défile plus derrière l'écran de paiement ; Échap ferme.
   useEffect(() => {
@@ -82,17 +94,17 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const back = () => setStep(step === "number" ? "network" : step === "amount" ? "number" : step === "identity" || step === "confirm" || step === "pay" ? "amount" : "network");
 
   const amtErr = amt < min ? `Minimum ${fmtF(min)}` : !dep && amt > available ? "Solde disponible insuffisant" : "";
-  const pick = (c: Contact) => { setWho(c); setStep("amount"); };
+  const pick = (c: Contact) => { try { localStorage.setItem(lastKey, JSON.stringify(c)); } catch { /* rien */ } setWho(c); setStep("amount"); };
   const submitTyped = () => {
     const local = cleanLocalPhone(typed, country);
     if (local.length !== country.digits) { toast.error(`Numéro à ${country.digits} chiffres requis (${country.name})`); return; }
     const p = storedPhone(local, country);
     const c = { name: typedName.trim() || (!me || p === me ? "Moi" : "Autre numéro"), phone: p };
-    if (!me) { localStorage.setItem(ME, p); setMe(p); }
-    else if (p !== me && !book.some((b) => b.phone === p)) { const nb = [c, ...book].slice(0, 8); localStorage.setItem(BOOK, JSON.stringify(nb)); setBook(nb); }
+    if (!me) { localStorage.setItem(meKey, p); setMe(p); }
+    else if (p !== me && !book.some((b) => b.phone === p)) { const nb = [c, ...book].slice(0, 8); localStorage.setItem(bookKey, JSON.stringify(nb)); setBook(nb); }
     pick(c);
   };
-  const remove = (p: string) => { const nb = book.filter((b) => b.phone !== p); localStorage.setItem(BOOK, JSON.stringify(nb)); setBook(nb); };
+  const remove = (p: string) => { if (who?.phone === p) localStorage.removeItem(lastKey); const nb = book.filter((b) => b.phone !== p); localStorage.setItem(bookKey, JSON.stringify(nb)); setBook(nb); };
 
   const toRecap = async () => {
     if (amt < min) { toast.error(`Montant minimum ${fmtF(min)}`); return; }
@@ -211,7 +223,7 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
         {step === "network" && NETWORKS.filter((n) => settings.accounts[n.id]?.enabled !== false).map((n, i) => {
           const on = settings.accounts[n.id]?.enabled !== false;
           return (
-            <button key={n.id} disabled={!on} onClick={() => { setNet(n.id); setStep("number"); }} style={{ animationDelay: `${i * 50}ms` }}
+            <button key={n.id} disabled={!on} onClick={() => chooseNetwork(n.id)} style={{ animationDelay: `${i * 50}ms` }}
               aria-pressed={net === n.id} className={cn("press rise ink-card grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-4 text-left", net === n.id && "ring-4", net === n.id && networkAccent[n.id], !on && "opacity-50")}>
               <span className="overflow-hidden rounded-full border-2 border-edge bg-cream"><PayLogo id={n.id} size={56} /></span>
               <span className="min-w-0"><span className="block font-display text-lg font-extrabold">{n.name}</span><span className={cn("block truncate text-sm", on ? "text-muted-foreground" : "text-loss")}>{on ? (dep ? `Payer depuis ${n.name}` : `Recevoir sur ${n.name}`) : "Indisponible"}</span></span>

@@ -6,7 +6,8 @@ import { Crest } from "@/components/fg/Crest";
 import type { Selection } from "@/lib/sports";
 import { useStore, type Bet } from "@/lib/store";
 import { fmtF } from "@/lib/format";
-import { cashoutValue } from "@/lib/rules";
+import { cashoutOffer } from "@/lib/cashout";
+import { useMatches } from "@/lib/use-matches";
 import { db } from "@/lib/db";
 
 export const Route = createFileRoute("/bets")({
@@ -32,7 +33,8 @@ const statuses = {
 
 function BetCard({ b }: { b: Bet }) {
   const { settle } = useStore();
-  const co = cashoutValue(b.stake, b.odd, 0.5);
+  const { list: matches } = useMatches();
+  const co = cashoutOffer(b, matches);
   const status = statuses[b.status];
 
   return (
@@ -106,16 +108,17 @@ function BetCard({ b }: { b: Bet }) {
           </span>
         </div>
 
-        {b.status === "open" && (
+        {b.status === "open" && co !== null && (
           <button
-            onClick={() => {
-              settle(b.id, "cashout", co);
-              void db.from("bets").update({
+            onClick={async () => {
+              const { data, error } = await db.from("bets").update({
                 status: "cashout",
                 payout: co,
                 settled_by: "player",
                 settled_at: new Date().toISOString(),
-              }).eq("id", b.id);
+              }).eq("id", b.id).eq("status", "open").select("id");
+              if (error || !data?.length) { toast.error("Ce coupon est déjà réglé."); return; }
+              settle(b.id, "cashout", co);
               toast.success(`Cash-out ${fmtF(co)}`);
             }}
             className="ink-btn mt-4 w-full bg-fg-yellow text-ink"

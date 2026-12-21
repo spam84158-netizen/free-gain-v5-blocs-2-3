@@ -2,6 +2,7 @@
 export type GameTheme = { scene: string; accent: string; slots?: string[]; mines?: [gem: string, bomb: string]; tile?: string; ball?: string; sky?: string; kit?: [shirt: string, keeper: string] };
 const T: Record<string, GameTheme> = {
   // Slots: 6 symbols, lowest to highest pay (weights/pays are shared, so RTP stays the same).
+  "plinko": { scene: "linear-gradient(180deg,#3b0a5a55,transparent)", accent: "#ffc233", ball: "#ff3d9a" },
   "savanna-gold": { scene: "linear-gradient(180deg,#f5a62355,#3a2a1033)", accent: "#f5b700", slots: ["🦓", "🦒", "🐆", "🦏", "🐘", "🦁"] },
   "baobab-fortune": { scene: "linear-gradient(180deg,#ff8c3a55,#2b5e3a44)", accent: "#ff8c3a", slots: ["🍂", "🌿", "🥥", "🐒", "🦜", "🌳"] },
   "masque-d-or": { scene: "radial-gradient(circle at 50% 0%,#c8941f66,#2a140a55)", accent: "#e0b04a", slots: ["🪘", "🐚", "🏺", "🗿", "📿", "🎭"] },
@@ -19,7 +20,7 @@ const T: Record<string, GameTheme> = {
   "comet-rush": { scene: "radial-gradient(circle at 20% 0%,#00e0ff22,transparent)", accent: "#00e0ff", sky: "radial-gradient(ellipse at 20% 100%,#0a4a6e 0%,#061628 55%,#01040a 100%)" },
   "galaxy-gain": { scene: "radial-gradient(circle at 50% 0%,#ff3dbe22,transparent)", accent: "#ff3dbe", sky: "radial-gradient(ellipse at 60% 110%,#9b2a8a 0%,#2a0f4a 50%,#05020f 100%)" },
   // Penalty: home shirt and keeper shirt
-  penalty: { scene: "linear-gradient(180deg,#22543a44,transparent 70%)", accent: "#f77f00", kit: ["#f77f00", "#f5d000"] },
+  penalty: { scene: "linear-gradient(180deg,#22543a44,transparent 70%)", accent: "#f77f00", kit: ["#c81e2b", "#1f9d55"] },
   "coupe-d-afrique-penalty": { scene: "linear-gradient(180deg,#0f8a4a44,transparent 70%)", accent: "#0f8a4a", kit: ["#f77f00", "#1c5bd8"] },
   "penalty-derby": { scene: "linear-gradient(180deg,#8a0f1f44,transparent 70%)", accent: "#d62626", kit: ["#d62626", "#1b1b1b"] },
   "penalty-stars": { scene: "linear-gradient(180deg,#1c2a8a44,transparent 70%)", accent: "#f5b700", kit: ["#ffffff", "#e0218a"] },

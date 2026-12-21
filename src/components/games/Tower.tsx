@@ -1,3 +1,4 @@
+import towerImg from "@/assets/games/tower.webp";
 import { askTopUp } from "@/lib/store";
 import { useOnLeave } from "@/lib/use-timers";
 import { sfx } from "@/lib/sfx";
@@ -31,7 +32,7 @@ export function Tower() {
   const cash = () => { const w = Math.floor(stake * mult(floor)); pay(w, "Fox Tower"); setDead(true); sfx("cashout"); toast.success(`Gain ${fmtF(w)}`); };
   return (
     <div className="space-y-3">
-      <div className="space-y-1 rounded-lg border bg-card p-2">
+      <div className="space-y-1 rounded-lg border p-2 text-white" style={{ background: `linear-gradient(#0a0f2acc,#0a0f2acc), url(${towerImg}) center/cover` }}>
         {Array.from({ length: FLOORS }, (_, i) => FLOORS - 1 - i).map((f) => (
           <div key={f} className={cn("grid grid-cols-[3.5rem_1fr_1fr_1fr] items-center gap-1", f === floor && playing && "rounded-md ring-1 ring-primary")}>
             <span className="num text-center text-[11px] text-muted-foreground">x{mult(f + 1)}</span>
@@ -39,9 +40,9 @@ export function Tower() {
               const chosen = picks[f] === d; const show = (dead || floor > f) && traps;
               const trap = traps?.[f] === d;
               return (
-                <button key={d} onClick={() => pick(f, d)} className={cn("press flex h-9 items-center justify-center rounded-md border bg-elevated",
+                <button key={d} onClick={() => pick(f, d)} className={cn("press flex h-9 items-center justify-center rounded-t-full border border-[#e8b23a] bg-gradient-to-b from-[#8a5a14] to-[#3a2408]",
                   show && trap && "border-loss/50 bg-loss/15", chosen && !trap && "border-gain/50 bg-gain/15", f !== floor && "opacity-70")}>
-                  {show && trap ? <Skull className="size-4 text-loss" /> : chosen ? <Gem className="size-4 text-gain" /> : null}
+                  {show && trap ? <Skull className="size-4 text-loss" /> : chosen ? <img src="/g/fox.webp" alt="Renard" className="h-8" /> : null}
                 </button>
               );
             })}

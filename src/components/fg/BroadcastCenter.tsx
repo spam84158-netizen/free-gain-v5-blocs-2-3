@@ -2,12 +2,11 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { db } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
-import { BroadcastMedia } from "./BroadcastMedia";
+import { Emo, EmoText } from "./Emo";
+import { isVideoUrl } from "@/lib/media";
 import { OPEN_MESSAGES_EVENT, setUnreadMessages } from "@/lib/messages-bus";
 import {
-  Bell,
-  ChevronLeft,
-  ChevronRight,
+  Heart,
   ExternalLink,
   X
 } from "lucide-react";
@@ -30,16 +29,19 @@ export function BroadcastCenter() {
   const [items, setItems] = useState<Item[]>([]);
   const [read, setRead] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
-  const [seconds, setSeconds] = useState(5);
+  const [elapsed, setElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [liked, setLiked] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [introDone, setIntroDone] = useState(false);
+  const [doneCount, setDoneCount] = useState(0);
   const [archive, setArchive] = useState(false);
-  const [revisit, setRevisit] = useState<Item | null>(null);
 
   useEffect(() => {
     const done = () => setIntroDone(true);
 
     window.addEventListener("fg:intro-finished", done);
+    if ((window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone) done();
 
     return () => {
       window.removeEventListener("fg:intro-finished", done);
@@ -47,7 +49,7 @@ export function BroadcastCenter() {
   }, []);
 
   useEffect(() => {
-    const open = () => setArchive(true);
+    const open = () => { setIndex(0); setElapsed(0); setArchive(true); };
     window.addEventListener(OPEN_MESSAGES_EVENT, open);
     return () => window.removeEventListener(OPEN_MESSAGES_EVENT, open);
   }, []);
@@ -93,6 +95,10 @@ export function BroadcastCenter() {
 
     void load();
 
+    const poll = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000);
+    const onShow = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onShow);
+
     const channel = supabase
       .channel("fg-broadcasts")
       .on(
@@ -110,200 +116,126 @@ export function BroadcastCenter() {
 
     return () => {
       active = false;
+      window.clearInterval(poll);
+      document.removeEventListener("visibilitychange", onShow);
       void supabase.removeChannel(channel);
     };
   }, [session?.user.id]);
 
   const unread = items.filter(x => !read.includes(x.id));
-  const current = unread[index];
+  // Cloche : toutes les notifications (récentes d'abord). Automatique : les non lues, à la suite.
+  const list = archive ? [...items].reverse() : unread;
+  const current = archive ? list[index] : list[0];
+  const open = !!current && (archive || introDone);
+  const duration = current ? Math.min(20, Math.max(6, Math.ceil((current.title.length + current.body.length) / 15))) : 6;
+  const canPass = archive || elapsed >= 5;
+
   useEffect(() => { setUnreadMessages(session?.user.id ? unread.length : 0); }, [unread.length, session?.user.id]);
+  useEffect(() => { try { setLiked(JSON.parse(localStorage.getItem("fg-liked") || "[]")); } catch { /* rien */ } }, []);
+  useEffect(() => { setElapsed(0); setPaused(false); }, [current?.id, archive]);
 
   useEffect(() => {
-    if (!current) return;
+    if (!open || paused) return;
+    const t = window.setInterval(() => {
+      if (document.visibilityState === "visible") setElapsed(e => e + 0.1);
+    }, 100);
+    return () => window.clearInterval(t);
+  }, [open, paused, current?.id]);
 
-    setSeconds(5);
+  async function markRead(id: string) {
+    if (!session || read.includes(id)) return;
+    setRead(old => [...old, id]);
+    setDoneCount(n => n + 1);
+    const { error } = await db.from("broadcast_reads").insert({ broadcast_id: id, user_id: session.user.id });
+    if (error && error.code !== "23505") console.error(error);
+  }
 
-    const timer = setInterval(() => {
-      setSeconds(s => Math.max(0, s - 1));
-    }, 1000);
+  function next() {
+    if (!current || !canPass) return;
+    setElapsed(0);
+    void markRead(current.id);
+    if (!archive) return;
+    if (index >= list.length - 1) setArchive(false);
+    else setIndex(index + 1);
+  }
 
-    return () => clearInterval(timer);
-  }, [current?.id]);
+  // Défilement automatique ; la dernière annonce obligatoire attend le bouton « Terminer ».
+  useEffect(() => {
+    if (open && elapsed >= duration && (archive || unread.length > 1)) next();
+  }, [elapsed]);
 
-  async function markRead() {
-    if (!current || seconds > 0 || !session) return;
+  // Cloche : ce qui est affiché est considéré comme lu.
+  useEffect(() => { if (archive && current && elapsed >= 2) void markRead(current.id); }, [archive, current?.id, elapsed >= 2]);
 
-    const { error } = await db
-      .from("broadcast_reads")
-      .insert({
-        broadcast_id: current.id,
-        user_id: session.user.id
-      });
-
-    if (error && error.code !== "23505") {
-      console.error(error);
-      return;
-    }
-
-    setRead(old => [...old, current.id]);
-    setIndex(i => Math.min(i, Math.max(0, unread.length - 2)));
-    setSeconds(5);
+  function like(id: string) {
+    const n = liked.includes(id) ? liked.filter(x => x !== id) : [...liked, id];
+    setLiked(n);
+    try { localStorage.setItem("fg-liked", JSON.stringify(n)); } catch { /* rien */ }
   }
 
   if (!ready) return null;
 
+  if (archive && !current) {
+    return (
+      <div className="fg-story">
+        <button onClick={() => setArchive(false)} aria-label="Quitter" className="self-end rounded-lg border border-white/40 p-2"><X /></button>
+        <div className="fg-story-body">Aucune notification pour le moment.</div>
+      </div>
+    );
+  }
+  if (!open || !current) return null;
+
+  const total = archive ? list.length : doneCount + unread.length;
+  const position = archive ? index : doneCount;
+
   return (
-    <>
-      {archive && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4">
-          <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border bg-background p-4">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-bold">Notifications</h2>
-              <button onClick={() => setArchive(false)} aria-label="Fermer">
-                <X />
-              </button>
-            </div>
+    <div className="fg-story" role="dialog" aria-modal="true">
+      <div className="fg-story-bars">
+        {Array.from({ length: total }, (_, i) => (
+          <i key={i}><b style={{ width: i < position ? "100%" : i === position ? `${Math.min(100, (elapsed / duration) * 100)}%` : "0%" }} /></i>
+        ))}
+      </div>
 
-            {items.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Aucune notification pour le moment.
-              </p>
-            )}
+      <div className="flex min-h-12 items-center justify-between">
+        <span className="text-xs font-extrabold uppercase"><Emo e="📣" /> Christmas Free Gain · {position + 1}/{total}</span>
+        {archive && (
+          <button onClick={() => setArchive(false)} aria-label="Quitter" className="rounded-lg border border-white/40 p-2"><X size={18} /></button>
+        )}
+      </div>
 
-            {items.map(item => (
-              <button
-                key={item.id}
-                onClick={() => setRevisit(item)}
-                className="mb-2 block w-full rounded-xl border p-3 text-left"
-              >
-                <span className="text-[10px] uppercase text-primary">
-                  {item.kind}
-                </span>
+      {/* Toucher à droite : suivant. À gauche : précédent (cloche). Maintenir : pause. */}
+      <div
+        className="fg-story-body"
+        onPointerDown={() => setPaused(true)}
+        onPointerUp={() => setPaused(false)}
+        onPointerCancel={() => setPaused(false)}
+        onClick={e => {
+          if (e.clientX > window.innerWidth * 0.35) next();
+          else if (archive) { setIndex(Math.max(0, index - 1)); setElapsed(0); }
+        }}
+      >
+        {current.image_url && (isVideoUrl(current.image_url)
+          ? <video key={current.id} src={current.image_url} autoPlay playsInline controls onClick={e => e.stopPropagation()} />
+          : <img src={current.image_url} alt="" />)}
+        <h2 className="text-2xl font-extrabold"><EmoText text={current.title} /></h2>
+        <p className="whitespace-pre-wrap leading-relaxed"><EmoText text={current.body} /></p>
+      </div>
 
-                <span className="block font-bold">{item.title}</span>
-
-                <span className="line-clamp-2 text-xs text-muted-foreground">
-                  {item.body}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {current.link_url && (
+        <a href={current.link_url} target="_blank" rel="noopener noreferrer" className="ink-btn mb-2 flex min-h-11 items-center justify-center gap-2 bg-fg-yellow text-ink">
+          {current.link_label || "Découvrir"}
+          <ExternalLink size={16} />
+        </a>
       )}
 
-      {revisit && (
-        <div className="fixed inset-0 z-[125] flex items-center justify-center bg-black/85 p-4">
-          <article className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border bg-background p-4">
-            <button
-              className="float-right"
-              onClick={() => setRevisit(null)}
-            >
-              <X />
-            </button>
-
-            <h2 className="mb-3 text-xl font-extrabold">
-              {revisit.title}
-            </h2>
-
-            {revisit.image_url && <BroadcastMedia url={revisit.image_url} className="mb-3" />}
-
-            <p className="whitespace-pre-wrap text-sm">
-              {revisit.body}
-            </p>
-
-            {revisit.link_url && (
-              <a
-                href={revisit.link_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ink-btn mt-4 flex min-h-11 items-center justify-center gap-2 bg-fg-yellow text-ink"
-              >
-                {revisit.link_label || "Découvrir"}
-                <ExternalLink size={16} />
-              </a>
-            )}
-          </article>
-        </div>
-      )}
-
-      {introDone && !archive && !revisit && current && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90 p-4">
-          <article className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-edge bg-background shadow-2xl">
-            <div className="flex items-center justify-between bg-fg-yellow p-3 text-ink">
-              <span className="flex items-center gap-2 text-xs font-extrabold uppercase">
-                <Bell size={16} />
-                Annonce importante
-              </span>
-
-              <span className="text-xs font-bold">
-                {index + 1}/{unread.length}
-              </span>
-            </div>
-
-            {current.image_url && <div className="p-3 pb-0"><BroadcastMedia url={current.image_url} /></div>}
-
-            <div className="space-y-4 p-5">
-              <h2 className="text-xl font-extrabold">
-                {current.title}
-              </h2>
-
-              <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                {current.body}
-              </p>
-
-              {current.link_url && (
-                <a
-                  href={current.link_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ink-btn flex min-h-11 items-center justify-center gap-2 bg-fg-yellow text-ink"
-                >
-                  {current.link_label || "Découvrir"}
-                  <ExternalLink size={16} />
-                </a>
-              )}
-
-              <div className="flex items-center justify-between gap-2 border-t pt-3">
-                <button
-                  disabled={index === 0}
-                  onClick={() => {
-                    setIndex(i => i - 1);
-                    setSeconds(5);
-                  }}
-                  className="rounded-lg border p-3 disabled:opacity-30"
-                  aria-label="Précédent"
-                >
-                  <ChevronLeft />
-                </button>
-
-                <button
-                  disabled={seconds > 0}
-                  onClick={() => void markRead()}
-                  className="ink-btn min-h-12 flex-1 bg-fg-yellow font-bold text-ink disabled:opacity-50"
-                >
-                  {seconds > 0
-                    ? `Lecture obligatoire · ${seconds}s`
-                    : unread.length > 1
-                      ? "J'ai lu · Continuer"
-                      : "J'ai lu · Terminer"}
-                </button>
-
-                <button
-                  disabled={index >= unread.length - 1}
-                  onClick={() => {
-                    setIndex(i => i + 1);
-                    setSeconds(5);
-                  }}
-                  className="rounded-lg border p-3 disabled:opacity-30"
-                  aria-label="Suivant"
-                >
-                  <ChevronRight />
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
-      )}
-    </>
+      <div className="flex gap-2">
+        <button disabled={!canPass} onClick={next} className="ink-btn min-h-12 flex-1 bg-fg-yellow font-bold text-ink disabled:opacity-50">
+          {!canPass ? `Lecture obligatoire · ${Math.ceil(5 - elapsed)}s` : !archive && unread.length === 1 ? "J'ai lu · Terminer" : "Passer"}
+        </button>
+        <button onClick={() => like(current.id)} aria-label="J'aime" aria-pressed={liked.includes(current.id)} className="min-w-12 rounded-xl border border-white/40 px-3">
+          <Heart className={liked.includes(current.id) ? "fill-red-500 text-red-500" : ""} />
+        </button>
+      </div>
+    </div>
   );
 }

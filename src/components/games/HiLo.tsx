@@ -129,7 +129,7 @@ export function HiLo() {
       </div>
 
       {/* Zone de jeu */}
-      <div className="relative flex flex-col items-center gap-3 rounded-xl border bg-card p-4"
+      <div className="relative flex flex-col items-center gap-3 rounded-xl border bg-card p-4 text-white !bg-[radial-gradient(circle,#14663f,#07301d)]"
         style={{ background: "radial-gradient(ellipse at 50% 0%, color-mix(in oklab, var(--color-gain) 12%, var(--color-card)), var(--color-card))" }}>
 
         {/* Multiplicateur */}
