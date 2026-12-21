@@ -25,7 +25,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_GOOGLE_CLIENT_ID: 866200510725-5ta5qg4nerrg3lh1vho59har16crmuh0.apps.googleusercontent.com
+          VITE_GOOGLE_CLIENT_ID: 973098397469-gjg05o29re92ueqp1bi4bi9abr93sfeo.apps.googleusercontent.com
       - name: Déployer le Worker
         uses: cloudflare/wrangler-action@v3
         with:

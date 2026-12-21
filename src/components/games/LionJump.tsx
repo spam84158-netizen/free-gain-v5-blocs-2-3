@@ -45,8 +45,8 @@ function Lion({ phase, x }: { phase: Phase; x: number }) {
   const [photo, setPhoto] = useState(false);
   useEffect(() => { const i = new Image(); i.onload = () => setPhoto(true); i.src = "/lion.png"; }, []);
   if (photo) return (
-    <g transform={`translate(${x}, ${y})`} style={{ transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
-      <image href="/lion.png" x="-18" y="-28" width="36" height="42" preserveAspectRatio="xMidYMax meet" transform={isJumping ? "rotate(-18)" : isFell ? "rotate(35)" : undefined} />
+    <g transform={`translate(${Math.min(82, Math.max(18, x))}, ${y})`} style={{ transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
+      <image href="/lion.png" x="-17" y="-14" width="34" height="28" preserveAspectRatio="xMidYMax meet" transform={isJumping ? "rotate(-12)" : isFell ? "rotate(35)" : undefined} />
     </g>
   );
 

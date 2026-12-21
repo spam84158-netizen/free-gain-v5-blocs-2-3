@@ -1,5 +1,5 @@
 /* Free Gain — Service Worker v44 : aucune mise en cache de pages (jamais d'ancienne version), notifications. */
-const VERSION = "fg-v97-2026-12-21";
+const VERSION = "fg-v98-2026-12-21";
 
 self.addEventListener("install", () => { self.skipWaiting(); });
 
