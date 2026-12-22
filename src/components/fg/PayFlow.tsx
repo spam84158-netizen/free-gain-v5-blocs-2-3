@@ -64,6 +64,9 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   useEffect(() => {
     try { setMe(localStorage.getItem(meKey) ?? ""); setBook(JSON.parse(localStorage.getItem(bookKey) ?? "[]")); } catch { setBook([]); }
   }, [meKey, bookKey]);
+  useEffect(() => {
+    void db.from("payment_numbers").select("name, phone").then(({ data, error }) => { if (!error && data?.length) setBook(data as Contact[]); });
+  }, [uid]);
   const chooseNetwork = (id: NetworkId) => {
     setNet(id);
     try {
@@ -101,10 +104,10 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
     const p = storedPhone(local, country);
     const c = { name: typedName.trim() || (!me || p === me ? "Moi" : "Autre numéro"), phone: p };
     if (!me) { localStorage.setItem(meKey, p); setMe(p); }
-    else if (p !== me && !book.some((b) => b.phone === p)) { const nb = [c, ...book].slice(0, 8); localStorage.setItem(bookKey, JSON.stringify(nb)); setBook(nb); }
+    else if (p !== me && !book.some((b) => b.phone === p)) { if (book.length >= 3) { toast.error("3 numéros maximum. Supprimez-en un pour le remplacer."); return; } void db.from("payment_numbers").upsert({ phone: p, name: c.name }).then(({ error }) => { if (error) toast.error("Numéro non sauvegardé en ligne."); }); const nb = [c, ...book]; localStorage.setItem(bookKey, JSON.stringify(nb)); setBook(nb); }
     pick(c);
   };
-  const remove = (p: string) => { if (who?.phone === p) localStorage.removeItem(lastKey); const nb = book.filter((b) => b.phone !== p); localStorage.setItem(bookKey, JSON.stringify(nb)); setBook(nb); };
+  const remove = (p: string) => { void db.from("payment_numbers").delete().eq("phone", p).then(({ error }) => { if (error) toast.error("Suppression non enregistrée en ligne."); }); if (who?.phone === p) localStorage.removeItem(lastKey); const nb = book.filter((b) => b.phone !== p); localStorage.setItem(bookKey, JSON.stringify(nb)); setBook(nb); };
 
   const toRecap = async () => {
     if (amt < min) { toast.error(`Montant minimum ${fmtF(min)}`); return; }

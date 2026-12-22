@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="fg-rail" aria-label="Navigation principale">
         <Link to="/" className="mb-4 flex items-center gap-2 px-2"><Logo size={40} /><span className="fg-wordmark text-2xl"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></span></Link>
         {rail.map((n) => (
-          <Link key={n.to} to={n.to} aria-current={isActive(path, n.to) ? "page" : undefined}><Emo e={EMOS[n.label] ?? "✨"} className="!size-5" />{n.label}</Link>
+          <Link key={n.to} to={n.to} aria-current={isActive(path, n.to) ? "page" : undefined}><n.icon aria-hidden="true" className="size-5" />{n.label}</Link>
         ))}
         {isAdmin && <Link to="/admin" aria-current={path.startsWith("/admin") ? "page" : undefined}><Crown className="size-5" />Administration</Link>}
         <button type="button" onClick={() => setSlipOpen(true)} className="mt-auto !justify-between !border-edge bg-fg-red !text-white" style={{ boxShadow: "0 4px 0 var(--edge-shadow)" }}>
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             const active = isActive(path, n.to);
             return (
               <Link key={n.to} to={n.to} aria-current={active ? "page" : undefined}>
-                <Emo e={EMOS[n.label] ?? "✨"} className={active ? "!size-6" : "!size-5"} />{n.label}
+                <n.icon aria-hidden="true" strokeWidth={2.4} className={active ? "size-6" : "size-5"} />{n.label}
               </Link>
             );
           })}

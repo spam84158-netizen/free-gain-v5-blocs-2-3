@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Phone, ArrowLeft, CheckCircle2, Volume2, VolumeX, ShieldCheck } from "lucide-react";
+import { Loader2, Phone, ArrowLeft, CheckCircle2, Volume2, VolumeX, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { Logo } from "@/components/fg/Logo";
@@ -41,7 +41,7 @@ const LABELS = ["Numéro", "Code", "Compte"];
 const SAY: Record<Step, string> = {
   phone: "Bienvenue sur Christmas Free Gain. Entrez votre numéro de téléphone à dix chiffres, puis touchez Continuer.",
   code: "Je vérifie votre numéro. Ne faites rien : le code de confirmation se remplit tout seul.",
-  auth: "Dernière étape. Touchez Google ou GitHub pour choisir le compte qui gardera votre solde.",
+  auth: "Dernière étape. Connectez-vous avec un email et un mot de passe, ou avec Google ou GitHub.",
   done: "Parfait, vous êtes connecté. Bienvenue sur Christmas Free Gain !",
 };
 
@@ -105,6 +105,15 @@ function Login() {
   const [phoneNumber, setPhoneNumber] = useState(() => safeGet("fg-last-phone"));
   const [autoCode, setAutoCode] = useState("");
   const [bad, setBad] = useState(false);
+  const [pwMode, setPwMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwErr, setPwErr] = useState("");
+  const [keep, setKeep] = useState(true);
+  const [showPw, setShowPw] = useState(false);
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [emailCode, setEmailCode] = useState("");
 
   // --- Guide vocal ---
   const [voiceOn, setVoiceOn] = useState(true);
@@ -127,7 +136,6 @@ function Login() {
   const say = useCallback((text: string) => {
     msgRef.current = text;
     setMsg(text);
-    void speak(text, (on) => { if (on) startedRef.current = true; setSpeaking(on); });
   }, []);
 
   // Une phrase par étape.
@@ -141,9 +149,6 @@ function Login() {
 
   // Les téléphones refusent la voix avant un premier toucher : on relit la consigne dès le premier geste.
   useEffect(() => {
-    const first = () => { if (!startedRef.current && voiceWanted()) { void speak(msgRef.current, (on) => { if (on) startedRef.current = true; setSpeaking(on); }); } };
-    window.addEventListener("pointerdown", first, { once: true, passive: true });
-    return () => window.removeEventListener("pointerdown", first);
   }, []);
 
   const toggleVoice = () => {
@@ -185,7 +190,7 @@ function Login() {
 
   useEffect(() => {
     if (gateStep !== "code") return;
-    const timer = window.setTimeout(() => setGateStep("auth"), 2400);
+    const timer = window.setTimeout(() => setGateStep("auth"), 4000);
     return () => window.clearTimeout(timer);
   }, [gateStep]);
 
@@ -210,6 +215,50 @@ function Login() {
   useEffect(() => {
     void finishGoogleDirect().then((m) => { if (m) toast.error("Connexion Google impossible", { description: m }); });
   }, []);
+
+  // Compte email + mot de passe : à l'inscription, l'email doit être confirmé par un code à 6 chiffres
+  // avant que le compte existe vraiment. Google et GitHub n'ont pas cette étape : le fournisseur a déjà vérifié l'email.
+  const submitPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwErr(""); setPwBusy(true);
+    if (pwMode === "signup") {
+      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: pw });
+      setPwBusy(false);
+      if (error) { setPwErr(/already registered/i.test(error.message) ? "Ce compte existe déjà, connectez-vous." : error.message); return; }
+      if (!data.session) { setAwaitingCode(true); setPwErr(""); return; }
+      return;
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
+    setPwBusy(false);
+    if (error) {
+      if (/email not confirmed/i.test(error.message)) { setAwaitingCode(true); setPwErr(""); return; }
+      setPwErr(/invalid login/i.test(error.message) ? "Email ou mot de passe incorrect." : error.message);
+    }
+  };
+
+  const verifyEmailCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwErr(""); setPwBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: emailCode.trim(), type: "signup" });
+    setPwBusy(false);
+    if (error) { setPwErr("Code incorrect ou expiré."); return; }
+    // La session s'ouvre automatiquement ; useAuth la détecte et la suite (liaison du numéro) continue toute seule.
+  };
+
+  const resendEmailCode = async () => {
+    setPwBusy(true);
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+    setPwBusy(false);
+    setPwErr(error ? error.message : "Nouveau code envoyé.");
+  };
+
+  const forgotPassword = async () => {
+    if (!email.trim()) { setPwErr("Entrez d’abord votre email ci-dessus."); return; }
+    setPwBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+    setPwBusy(false);
+    setPwErr(error ? error.message : "Email envoyé : suivez le lien pour choisir un nouveau mot de passe.");
+  };
 
   const go = async (provider: "google" | "github") => {
     if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); say("Aperçu : la connexion n'est pas branchée ici."); return; }
@@ -247,6 +296,8 @@ function Login() {
   // Page sobre : ni barre d'en-tête, ni accès administrateur (réservé à /admin).
   return (
     <div className="fg-lg">
+      <div className="fg-splash" aria-hidden="true"><span className="l relative grid place-items-center"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" /></svg><Logo size={90} /></span><b>Christmas Free Gain</b><small>Votre Noël commence ici.</small></div>
+      <svg className="fg-lg-bolt" viewBox="0 0 60 260" aria-hidden="true"><path d="M40 0 L22 70 L38 82 L14 160 L28 168 L8 260 M22 70 L4 110" /></svg>
       {promo && !session && <BonusPromoSheet onContinue={closePromo} />}
       <div className="fg-lg-bg" aria-hidden="true">
         <span className="fg-lg-orb a" /><span className="fg-lg-orb b" /><span className="fg-lg-orb c" />
@@ -279,6 +330,8 @@ function Login() {
       {canTalk && noFrench && voiceOn && (
         <p role="note" className="fg-lg-foot" style={{ maxWidth: 400 }}>Aucune voix française trouvée sur cet appareil : le guide reste écrit. Android : Réglages, Langue, Synthèse vocale, installez le français. iPhone : Réglages, Accessibilité, Contenu énoncé, Voix, Français. Puis rechargez la page.</p>
       )}
+
+      <div className="fg-lg-hello"><h2>Bienvenue.</h2><p>Connectez-vous à Christmas Free Gain.</p></div>
 
       <div className="fg-lg-card">
         {gateStep !== "done" && (
@@ -334,21 +387,63 @@ function Login() {
           </div>
         )}
 
-        {gateStep === "auth" && (
-          <div key="auth" className="fg-lg-step space-y-3">
+        {gateStep === "auth" && awaitingCode && (
+          <div key="email-code" className="fg-lg-step space-y-3">
             <div>
-              <h1 className="fg-lg-title fg-lg-shine">Choisissez votre compte</h1>
-              <p className="fg-lg-sub num">+225 {phoneNumber}</p>
+              <h1 className="fg-lg-title fg-lg-shine">Confirmez votre email</h1>
+              <p className="fg-lg-sub">Un code à 6 chiffres a été envoyé à {email}.</p>
             </div>
-            <button onClick={() => void go("google")} disabled={!!busy} className="fg-lg-oauth g">
-              <span className="ico">{busy === "google" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}</span>
-              Continuer avec Google
-            </button>
-            <button onClick={() => void go("github")} disabled={!!busy} className="fg-lg-oauth h">
-              <span className="ico">{busy === "github" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}</span>
-              Continuer avec GitHub
-            </button>
-            <p className="flex items-center justify-center gap-1.5 pt-1 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" /> Connexion sécurisée, nous ne voyons jamais votre mot de passe.</p>
+            <form onSubmit={verifyEmailCode} className="space-y-2.5">
+              <label className="fg-lg-field"><span className="sr-only">Code reçu par email</span>
+                <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))} className="num !min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-lg tracking-wider !shadow-none outline-none" />
+              </label>
+              {pwErr && <p role="alert" className="text-xs text-fg-amber">{pwErr}</p>}
+              <button type="submit" disabled={pwBusy || emailCode.length !== 6} className="fg-lg-go">{pwBusy ? <Loader2 className="mx-auto size-4 animate-spin" /> : "Confirmer"}</button>
+            </form>
+            <p className="pt-1 text-center text-xs text-muted-foreground">
+              Pas reçu ? <button type="button" onClick={() => void resendEmailCode()} disabled={pwBusy} className="font-semibold text-foreground underline underline-offset-2">Renvoyer le code</button>
+            </p>
+            <button type="button" onClick={() => { setAwaitingCode(false); setPwErr(""); setEmailCode(""); }} className="fg-lg-back"><ArrowLeft className="size-3.5" /> Changer d'email</button>
+          </div>
+        )}
+
+        {gateStep === "auth" && !awaitingCode && (
+          <div key="auth" className="fg-lg-step space-y-3">
+            <div className="fg-lg-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={pwMode !== "signup"} onClick={() => { setPwMode("signin"); setPwErr(""); }} className="fg-lg-tab">Connexion</button>
+              <button type="button" role="tab" aria-selected={pwMode === "signup"} onClick={() => { setPwMode("signup"); setPwErr(""); }} className="fg-lg-tab">Créer un compte</button>
+            </div>
+            <p className="fg-lg-sub num text-center">+225 {phoneNumber}</p>
+            <form onSubmit={submitPassword} className="space-y-2.5" autoComplete="on">
+              <label className="fg-lg-field"><span className="sr-only">Email</span>
+                <input type="email" name="email" autoComplete="email" required placeholder="Adresse email" value={email} onChange={(e) => setEmail(e.target.value)} className="!min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-base !shadow-none outline-none" />
+              </label>
+              <label className="fg-lg-field">
+                <span className="sr-only">Mot de passe</span>
+                <input type={showPw ? "text" : "password"} name={pwMode === "signup" ? "new-password" : "current-password"} autoComplete={pwMode === "signup" ? "new-password" : "current-password"} required minLength={6} placeholder="Mot de passe" value={pw} onChange={(e) => setPw(e.target.value)} className="!min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-base !shadow-none outline-none" />
+                <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="shrink-0 text-muted-foreground">{showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
+              </label>
+              <div className="flex items-center justify-between text-xs">
+                <label className="flex items-center gap-1.5 text-muted-foreground"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />Rester connecté</label>
+                {pwMode !== "signup" && <button type="button" onClick={() => void forgotPassword()} className="font-semibold underline underline-offset-2">Mot de passe oublié ?</button>}
+              </div>
+              {pwErr && <p role="alert" className="text-xs text-fg-amber">{pwErr}</p>}
+              <button type="submit" disabled={pwBusy} className="fg-lg-go">{pwBusy ? <Loader2 className="mx-auto size-4 animate-spin" /> : pwMode === "signup" ? "Créer mon compte" : "Se connecter"}</button>
+            </form>
+            <div className="fg-lg-or" aria-hidden="true"><span>ou</span></div>
+            <div className="flex gap-2.5">
+              <button onClick={() => void go("google")} disabled={!!busy} className="fg-lg-oauth g !flex-1 !gap-0 justify-center" aria-label="Continuer avec Google">
+                {busy === "google" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}
+              </button>
+              <button onClick={() => void go("github")} disabled={!!busy} className="fg-lg-oauth h !flex-1 !gap-0 justify-center" aria-label="Continuer avec GitHub">
+                {busy === "github" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}
+              </button>
+            </div>
+            <p className="pt-1 text-center text-xs text-muted-foreground">
+              {pwMode === "signup" ? "Déjà inscrit ?" : "Nouveau sur Christmas Free Gain ?"}{" "}
+              <button type="button" onClick={() => { setPwMode(pwMode === "signup" ? "signin" : "signup"); setPwErr(""); }} className="font-semibold text-foreground underline underline-offset-2">{pwMode === "signup" ? "Se connecter" : "Créer un compte"}</button>
+            </p>
+            <p className="flex items-center justify-center gap-1.5 pt-1 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" /> Connexion sécurisée, nous ne voyons jamais votre mot de passe en clair.</p>
           </div>
         )}
 
@@ -364,7 +459,7 @@ function Login() {
           </div>
         )}
 
-        {(gateStep === "code" || gateStep === "auth") && (
+        {(gateStep === "code" || (gateStep === "auth" && !awaitingCode)) && (
           <button type="button" onClick={back} className="fg-lg-back"><ArrowLeft className="size-3.5" /> {gateStep === "code" ? "Modifier le numéro" : "Changer de numéro"}</button>
         )}
       </div>

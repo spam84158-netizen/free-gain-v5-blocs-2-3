@@ -13,7 +13,7 @@ import { Amount } from "./Amount";
  * `onGate` reprend la règle de l'en-tête : si l'installation de l'application est demandée, elle passe avant le dépôt / retrait.
  */
 export function BalanceMenu({ onGate }: { onGate: (e: React.MouseEvent, tab: "dep" | "wd") => void }) {
-  const { balance, hidden, set, ready } = useStore();
+  const { balance, bonus, hidden, set, ready } = useStore();
   const [open, setOpen] = useState(false);
   const masked = hidden || !ready;
 
@@ -52,6 +52,9 @@ export function BalanceMenu({ onGate }: { onGate: (e: React.MouseEvent, tab: "de
         </div>
         <div className="mt-1 text-3xl font-extrabold leading-tight">
           {masked ? (ready ? "••••• F" : "… F") : <Amount value={balance} />}
+        </div>
+        <div className="mt-1 flex justify-between rounded-xl border-2 border-edge px-3 py-2 text-sm font-bold">
+          <span>Solde bonus</span><span className="text-fg-green">{masked ? "••••• F" : <Amount value={bonus} />}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <Link

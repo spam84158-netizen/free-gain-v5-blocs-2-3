@@ -60,6 +60,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    // Après une mise en ligne, un ancien fichier peut manquer : on recharge une seule fois.
+    try { if (!sessionStorage.getItem("fg-reloaded")) { sessionStorage.setItem("fg-reloaded", "1"); window.location.reload(); } } catch { /* ignore */ }
   }, [error]);
 
   return (

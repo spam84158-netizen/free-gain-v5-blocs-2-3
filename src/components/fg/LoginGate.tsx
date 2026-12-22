@@ -3,6 +3,8 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { SHOW_INTRO_EVENT } from "@/lib/welcome";
+import { Onboarding } from "./Onboarding";
+import { XmasScene } from "./XmasScene";
 import { Logo } from "./Logo";
 import { CookieConsent } from "./CookieConsent";
 import { readCookieChoice, type CookieChoice } from "@/lib/cookie-consent";
@@ -35,7 +37,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
   }, [connecting]);
   const mustAsk = cookie === null && supabaseConfigured && !READABLE.some((p) => path === p || path.startsWith(`${p}/`));
   if (mustAsk) return <>{!connecting && children}<CookieConsent onDone={setCookie} /></>;
-  if (!connecting) return <>{children}</>;
+  if (!connecting) return <><XmasScene />{session && !open ? <Onboarding key={session.user.id} userId={session.user.id}>{children}</Onboarding> : children}</>;
   return (
     <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true">
       <span className="animate-pulse opacity-60"><Logo size={56} /></span>

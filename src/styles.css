@@ -844,3 +844,34 @@ html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
 /* Galop des chevaux pendant la course */
 @keyframes fg-galop { 0%,100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -6px; rotate: 4deg; } }
 .fg-galop { animation: fg-galop .42s ease-in-out infinite; }
+
+/* Décor de Noël */
+.fg-xmas { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; opacity: .22; }
+.fg-xmas-tree { position: absolute; left: -12px; bottom: 70px; width: 150px; }
+.fg-xmas-sleigh { position: absolute; top: 14%; left: 0; width: 260px; animation: fg-fly 22s linear infinite; }
+.fg-xmas-ball { animation: fg-twinkle 1.8s ease-in-out infinite; }
+@keyframes fg-fly { from { transform: translate(-280px, 20px); } 50% { transform: translate(50vw, -20px); } to { transform: translate(110vw, 20px); } }
+@keyframes fg-twinkle { 50% { opacity: .3; } }
+
+/* Page de connexion : intro puis feuille claire qui monte */
+.fg-splash { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0e0b0a; color: #fff7ea; animation: fg-splash-out .5s 2.6s forwards; }
+.fg-splash svg { position: absolute; top: -30px; width: 150px; height: 150px; fill: none; stroke: #ffd447; stroke-width: 1.5; stroke-dasharray: 440; animation: fg-draw 1.2s ease both; }
+.fg-splash .l { margin-bottom: 20px; animation: fg-pop .7s .8s both; }
+.fg-splash b { font-family: var(--font-display); font-size: 30px; animation: fg-pop .7s 1.2s both; }
+.fg-splash small { opacity: .7; animation: fg-pop .7s 1.5s both; }
+@keyframes fg-draw { from { stroke-dashoffset: 440; } }
+@keyframes fg-pop { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+@keyframes fg-splash-out { to { opacity: 0; visibility: hidden; } }
+.fg-lg-guide, .fg-lg-tagline { display: none; }
+.fg-lg-hello { text-align: center; margin: 14px 0 22px; }
+.fg-lg-hello h2 { font-family: Georgia, serif; font-style: italic; font-size: 30px; font-weight: 700; }
+.fg-lg-hello p { font-size: 13px; opacity: .65; }
+.fg-lg-bolt { position: absolute; top: 0; left: 8%; width: 60px; height: 260px; fill: none; stroke: #cfe0ff; stroke-width: 2; opacity: 0; z-index: -1; animation: fg-bolt 5s 2.8s infinite; }
+@keyframes fg-bolt { 0%, 8%, 100% { opacity: 0; } 2%, 5% { opacity: .9; } }
+.fg-lg .fg-lg-card { --foreground: #1a1410; --muted-foreground: #6d625a; --card: #fff; --background: #f3f1ee; --edge: #e2ddd6; color: #1a1410; background: #fff; border-radius: 32px; animation: fg-sheet .8s 2.7s both; }
+@keyframes fg-sheet { from { transform: translateY(70vh); } }
+.fg-lg-tabs { display: flex; gap: 4px; border-radius: 999px; background: var(--accent); padding: 4px; }
+.fg-lg-tab { flex: 1; min-height: 38px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted-foreground); }
+.fg-lg-tab[aria-selected="true"] { background: var(--card); color: var(--foreground); box-shadow: 0 2px 0 var(--edge-shadow); }
+.fg-lg-or { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: 12px; }
+.fg-lg-or::before, .fg-lg-or::after { content: ""; flex: 1; height: 1px; background: var(--edge); }
