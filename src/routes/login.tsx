@@ -1,22 +1,24 @@
 import { db } from "@/lib/db";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Phone, ArrowLeft, CheckCircle2, Volume2, VolumeX, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertCircle, ArrowLeft, Check, CheckSquare, Copy, Eye, EyeOff, Loader2, Lock, Mail, Phone, RefreshCw, Square } from "lucide-react";
 import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { Logo } from "@/components/fg/Logo";
+import { AuthIntro, Bolts, Wordmark } from "@/components/fg/AuthScene";
 import { lovable } from "@/lib/supabase/lovable-oauth";
 import { startGoogleDirect, finishGoogleDirect } from "@/lib/google-direct";
 import { useAuth } from "@/lib/auth";
 import { clearSessionBackup } from "@/lib/session-backup";
 import { isNewAccount } from "@/lib/welcome";
 import { BonusPromoSheet } from "@/components/fg/BonusPromo";
-import { hasFrenchVoice, setVoiceWanted, speak, stopSpeaking, voiceAvailable, voiceWanted } from "@/lib/voice-guide";
+import { readCookieChoice } from "@/lib/cookie-consent";
+import { authMessage, cleanOtp, EXISTS_MESSAGE, OTP_MAX, OTP_MIN, otpMessage, readPending, RESEND_WAIT_S, savePending, suggestPassword } from "@/lib/auth-flow";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [
     { title: "Connexion — Christmas Free Gain" },
-    { name: "description", content: "Connectez-vous à Christmas Free Gain avec votre numéro de téléphone." },
+    { name: "description", content: "Connectez-vous à Christmas Free Gain avec votre email ou Google." },
     { property: "og:title", content: "Connexion — Christmas Free Gain" },
     { property: "og:description", content: "Pariez, jouez et gagnez avec Christmas Free Gain." },
     { property: "og:type", content: "website" },
@@ -33,440 +35,386 @@ const safeGet = (k: string) => { try { return localStorage.getItem(k) ?? ""; } c
 const safeSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 const safeDel = (k: string) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
 
-type Step = "phone" | "code" | "auth" | "done";
-const STEPS: Step[] = ["phone", "code", "auth", "done"];
-const LABELS = ["Numéro", "Code", "Compte"];
+/** form : connexion / inscription ; code : code reçu par e-mail ; phone, password : derniers réglages d'un compte neuf. */
+type Step = "form" | "code" | "phone" | "password" | "done";
+type Errors = { phone?: string | undefined; email?: string | undefined; pw?: string | undefined; code?: string | undefined; form?: string | undefined };
+const PHONE_RE = /^\d{10}$/;
 
-// Ce que le guide dit (à voix haute et dans la bulle) à chaque étape.
-const SAY: Record<Step, string> = {
-  phone: "Bienvenue sur Christmas Free Gain. Entrez votre numéro de téléphone à dix chiffres, puis touchez Continuer.",
-  code: "Je vérifie votre numéro. Ne faites rien : le code de confirmation se remplit tout seul.",
-  auth: "Dernière étape. Connectez-vous avec un email et un mot de passe, ou avec Google ou GitHub.",
-  done: "Parfait, vous êtes connecté. Bienvenue sur Christmas Free Gain !",
-};
-
-// Pièces qui tombent en arrière-plan (valeurs fixes : même rendu serveur et navigateur).
-const COINS = Array.from({ length: 14 }, (_, i) => ({
-  x: `${(i * 37 + 6) % 96}%`, s: `${16 + ((i * 7) % 14)}px`, d: `${9 + ((i * 5) % 8)}s`, w: `${-((i * 3) % 11)}s`, dx: `${((i % 2 ? 1 : -1) * (14 + ((i * 9) % 40)))}px`,
-}));
-const SPARKS = Array.from({ length: 12 }, (_, n) => ({ n, c: ["var(--fg-yellow)", "var(--fg-red)", "var(--fg-green)", "var(--fg-blue)"][n % 4]! }));
-
-/** Affiche le texte lettre par lettre, comme si le guide l'écrivait. */
-function useTyped(text: string) {
-  const [shown, setShown] = useState(text);
-  useEffect(() => {
-    setShown("");
-    let i = 0;
-    const t = window.setInterval(() => { i += 2; setShown(text.slice(0, i)); if (i >= text.length) window.clearInterval(t); }, 22);
-    return () => window.clearInterval(t);
-  }, [text]);
-  return shown;
+function Field({ icon, error, children }: { icon: React.ReactNode; error?: string | undefined; children: React.ReactNode }) {
+  return (
+    <div className="fga-group">
+      {/* La clé relance la secousse à chaque nouvelle erreur, sans recréer le champ. */}
+      <label className="fga-field" data-bad={!!error}>{icon}{children}</label>
+      {error && <p className="fga-err" role="alert"><AlertCircle />{error}</p>}
+    </div>
+  );
 }
 
-
-/** Sous-titre qui s'écrit une fois, lettre par lettre. */
-function Typed({ text }: { text: string }) {
-  const t = useTyped(text);
-  return <>{t}</>;
+/** Mot de passe proposé : un toucher le place dans le champ. */
+function Suggestion({ value, used, onUse, onNew }: { value: string; used: boolean; onUse: () => void; onNew: () => void }) {
+  const copy = () => { void navigator.clipboard?.writeText(value).then(() => toast.success("Mot de passe copié"), () => toast.error("Copie impossible, notez-le.")); };
+  return (
+    <div className="fga-suggest">
+      <div><small>{used ? "Mot de passe choisi : gardez-le" : "Mot de passe fort proposé"}</small><code>{value}</code></div>
+      {used
+        ? <button type="button" onClick={copy} aria-label="Copier le mot de passe"><Copy /></button>
+        : <><button type="button" onClick={onNew} aria-label="Proposer un autre mot de passe"><RefreshCw /></button><button type="button" className="use" onClick={onUse}>Utiliser</button></>}
+    </div>
+  );
 }
 
-// Phrases d'accroche qui s'écrivent, restent un instant, s'effacent, puis la suivante arrive (aucun chiffre ni gain annoncé).
-const TAGLINES = ["Paris sportifs en direct.", "Casino original, vrais jeux.", "Un numéro, un seul compte.", "Bonus à découvrir chaque jour.", "Jouez avec mesure. 18+"];
-function TypeLoop({ phrases }: { phrases: string[] }) {
-  const [i, setI] = useState(0);
-  const [n, setN] = useState(0);
-  const [del, setDel] = useState(false);
-  useEffect(() => {
-    const full = phrases[i]!;
-    let t: number;
-    if (!del && n < full.length) t = window.setTimeout(() => setN(n + 1), 55);
-    else if (!del) t = window.setTimeout(() => setDel(true), 1700);
-    else if (n > 0) t = window.setTimeout(() => setN(n - 1), 26);
-    else t = window.setTimeout(() => { setDel(false); setI((i + 1) % phrases.length); }, 250);
-    return () => window.clearTimeout(t);
-  }, [i, n, del, phrases]);
-  const shown = phrases[i]!.slice(0, n);
-  return <><span>{shown}</span><span className="caret" aria-hidden="true" /></>;
+/** Demande au navigateur (Google) d'enregistrer le mot de passe. Sans effet s'il ne le permet pas. */
+async function offerToSave(id: string, password: string) {
+  try {
+    const PC = (window as unknown as { PasswordCredential?: new (d: { id: string; password: string }) => Credential }).PasswordCredential;
+    if (PC) await navigator.credentials.store(new PC({ id, password }));
+  } catch { /* non pris en charge */ }
 }
 
 /**
- * Connexion en 3 étapes puis un écran « Terminé » :
- *  1. le numéro de téléphone ; 2. un code de confirmation automatique ; 3. le compte (Google ou GitHub), qui porte le solde.
- * Un guide (le renard) explique chaque étape à voix haute. Un numéro = un compte.
+ * Connexion et inscription sur une seule feuille (e-mail + mot de passe, Google ou GitHub).
+ * À l'inscription : numéro de téléphone (un numéro = un compte) et code de confirmation envoyé par e-mail.
  */
 function Login() {
   const nav = useNavigate();
   const { session } = useAuth();
-  const [busy, setBusy] = useState<"google" | "github" | null>(null);
-  const [gateStep, setGateStep] = useState<Step>("phone");
-  // Page « 200 % de bonus » : montrée une fois par session, aux visiteurs pas encore connectés.
-  const [promo, setPromo] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem("fg-promo200") !== "1"; } catch { return false; } });
-  const closePromo = () => { try { sessionStorage.setItem("fg-promo200", "1"); } catch { /* ignore */ } setPromo(false); };
-  const [phoneNumber, setPhoneNumber] = useState(() => safeGet("fg-last-phone"));
-  const [autoCode, setAutoCode] = useState("");
-  const [bad, setBad] = useState(false);
-  const [pwMode, setPwMode] = useState<"signin" | "signup">("signin");
+  const [busy, setBusy] = useState<"google" | "github" | "form" | null>(null);
+  const [step, setStep] = useState<Step>("form");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [phone, setPhone] = useState(() => safeGet("fg-last-phone"));
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [pwBusy, setPwBusy] = useState(false);
-  const [pwErr, setPwErr] = useState("");
+  const [code, setCode] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [note, setNote] = useState("");
   const [keep, setKeep] = useState(true);
   const [showPw, setShowPw] = useState(false);
-  const [awaitingCode, setAwaitingCode] = useState(false);
-  const [emailCode, setEmailCode] = useState("");
+  const [suggested, setSuggested] = useState("");
+  const [sentAt, setSentAt] = useState(0);
+  const [wait, setWait] = useState(0);
+  // L'intro se joue une fois par visite, après la réponse sur les cookies.
+  const [intro, setIntro] = useState<"wait" | "play" | "off">("wait");
+  // Page « 200 % de bonus » : montrée une fois par session, aux visiteurs pas encore connectés.
+  const [promo, setPromo] = useState(false);
+  const closePromo = () => { try { sessionStorage.setItem("fg-promo200", "1"); } catch { /* ignore */ } setPromo(false); };
 
-  // --- Guide vocal ---
-  const [voiceOn, setVoiceOn] = useState(true);
-  const [canTalk, setCanTalk] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const [noFrench, setNoFrench] = useState(false);
-  const [msg, setMsg] = useState(SAY.phone);
-  const msgRef = useRef(msg);
-  const startedRef = useRef(false);
-  const typed = useTyped(msg);
+  const endIntro = () => { try { sessionStorage.setItem("fg-auth-intro", "1"); } catch { /* ignore */ } setIntro("off"); };
 
   useEffect(() => {
-    setVoiceOn(voiceWanted());
-    const ok = voiceAvailable();
-    setCanTalk(ok);
-    if (ok) void hasFrenchVoice().then((fr) => setNoFrench(!fr));
-    return () => stopSpeaking();
-  }, []);
-
-  const say = useCallback((text: string) => {
-    msgRef.current = text;
-    setMsg(text);
-  }, []);
-
-  // Une phrase par étape.
-  useEffect(() => {
-    // Retour de Google/GitHub : on ne rejoue pas l'accueil pendant que le numéro est vérifié.
-    if (session && gateStep === "phone") return;
-    // Nouveau compte : la page de bienvenue prend la parole, le guide de connexion se tait.
-    if (gateStep === "done" && isNewAccount(session)) return;
-    say(SAY[gateStep]);
-  }, [gateStep, say, session]);
-
-  // Les téléphones refusent la voix avant un premier toucher : on relit la consigne dès le premier geste.
-  useEffect(() => {
-  }, []);
-
-  const toggleVoice = () => {
-    const next = !voiceOn;
-    setVoiceOn(next);
-    setVoiceWanted(next);
-    if (next) void speak(msgRef.current, (on) => { if (on) startedRef.current = true; setSpeaking(on); });
-    else setSpeaking(false);
-  };
-
-  // Connecté : on lie le numéro saisi au compte (si besoin), on affiche « Terminé » puis on entre.
-  const claimedRef = useRef(false);
-  useEffect(() => {
-    if (!session || claimedRef.current) return;
-    claimedRef.current = true;
-    const p = safeGet("fg-pending-phone");
-    if (!p) { nav({ to: "/" }); return; }
-    void db.rpc("claim_phone", { _phone: p }).then(async ({ error }) => {
-      safeDel("fg-pending-phone");
-      if (error) {
-        claimedRef.current = false;
-        const m = /phone_taken/.test(error.message) ? "Ce numéro est déjà utilisé par un autre compte." : /phone_mismatch/.test(error.message) ? "Ce compte est lié à un autre numéro de téléphone." : "Numéro refusé, réessayez.";
-        toast.error(m);
-        await clearSessionBackup();
-        await supabase.auth.signOut();
-        setGateStep("phone");
-        window.setTimeout(() => say(m + " Entrez un autre numéro."), 400);
-        return;
-      }
-      setGateStep("done");
-    });
-  }, [session, nav, say]);
-
-  useEffect(() => {
-    if (gateStep !== "done") return;
-    const t = window.setTimeout(() => nav({ to: "/" }), isNewAccount(session) ? 900 : 2400);
-    return () => window.clearTimeout(t);
-  }, [gateStep, nav, session]);
-
-  useEffect(() => {
-    if (gateStep !== "code") return;
-    const timer = window.setTimeout(() => setGateStep("auth"), 4000);
-    return () => window.clearTimeout(timer);
-  }, [gateStep]);
-
-  const continueFromPhone = (e: React.FormEvent) => {
-    e.preventDefault();
-    const digits = phoneNumber.replace(/\D/g, "");
-    if (!/^\d{10}$/.test(digits)) {
-      setBad(true);
-      window.setTimeout(() => setBad(false), 500);
-      const m = digits.length === 0 ? "Entrez d'abord votre numéro de téléphone." : `Il manque des chiffres : un numéro en contient dix, et vous en avez mis ${digits.length}.`;
-      say(m);
-      toast.error("Entrez un numéro de téléphone à 10 chiffres (ex: 0700000000).");
-      return;
+    setSuggested(suggestPassword());
+    try { setPromo(sessionStorage.getItem("fg-promo200") !== "1"); } catch { /* ignore */ }
+    let seen = false;
+    try { seen = sessionStorage.getItem("fg-auth-intro") === "1"; } catch { /* ignore */ }
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    if (seen || calm || hash.size > 0 || readPending()) setIntro("off");
+    else if (!supabaseConfigured || readCookieChoice() !== null) setIntro("play");
+    // Lien de l'e-mail déjà utilisé ou expiré.
+    if (hash.get("error_code") === "otp_expired") {
+      setErrors({ form: "Ce lien de confirmation a expiré ou a déjà été utilisé. Saisissez le code reçu, ou connectez-vous." });
+      window.history.replaceState(null, "", window.location.pathname);
     }
-    setPhoneNumber(digits);
-    safeSet("fg-pending-phone", digits);
-    safeSet("fg-last-phone", digits);
-    setAutoCode(String(Math.floor(100000 + Math.random() * 900000)));
-    setGateStep("code");
-  };
-
-  useEffect(() => {
+    // Inscription interrompue (application fermée pour lire l'e-mail) : on revient sur la saisie du code.
+    const p = readPending();
+    if (p) { setEmail(p.email); setSentAt(p.sentAt); setMode("signup"); setStep("code"); }
     void finishGoogleDirect().then((m) => { if (m) toast.error("Connexion Google impossible", { description: m }); });
   }, []);
 
-  // Compte email + mot de passe : à l'inscription, l'email doit être confirmé par un code à 6 chiffres
-  // avant que le compte existe vraiment. Google et GitHub n'ont pas cette étape : le fournisseur a déjà vérifié l'email.
-  const submitPassword = async (e: React.FormEvent) => {
+  useEffect(() => {
+    const left = () => Math.max(0, Math.ceil((sentAt + RESEND_WAIT_S * 1000 - Date.now()) / 1000));
+    setWait(left());
+    if (!sentAt) return;
+    const t = window.setInterval(() => { const n = left(); setWait(n); if (!n) window.clearInterval(t); }, 500);
+    return () => window.clearInterval(t);
+  }, [sentAt]);
+
+  /** Après le numéro : mot de passe proposé aux nouveaux comptes Google, puis entrée dans l'application. */
+  const finishAccount = () => {
+    const u = session?.user;
+    const providers = (u?.app_metadata?.["providers"] as string[] | undefined) ?? [];
+    if (u && isNewAccount(session) && providers.includes("google") && !providers.includes("email") && !u.user_metadata?.["fg_pw_set"]) {
+      setPw(""); setErrors({}); setStep("password");
+    } else setStep("done");
+  };
+
+  const claimPhone = async (p: string) => {
+    const { error } = await db.rpc("claim_phone", { _phone: p });
+    safeDel("fg-pending-phone");
+    if (!error) { if (session) safeSet(`fg-phone-ok-${session.user.id}`, "1"); finishAccount(); return; }
+    const m = /phone_taken/.test(error.message) ? "Ce numéro est déjà utilisé par un autre compte." : /phone_mismatch/.test(error.message) ? "Ce compte est lié à un autre numéro de téléphone." : "Numéro refusé, réessayez.";
+    toast.error(m);
+    // Compte neuf : il garde sa session et saisit un autre numéro. Ancien compte : on déconnecte.
+    if (isNewAccount(session)) { setErrors({ phone: m }); setStep("phone"); return; }
+    handled.current = false;
+    await clearSessionBackup();
+    await supabase.auth.signOut();
+    setErrors({ form: m }); setStep("form");
+  };
+
+  // Connecté : on rattache le numéro, on termine le compte neuf, puis on entre.
+  const handled = useRef(false);
+  useEffect(() => {
+    if (!session) { handled.current = false; return; }
+    if (handled.current) return;
+    handled.current = true;
+    savePending(null); setBusy(null); endIntro();
+    const p = safeGet("fg-pending-phone");
+    if (p) { void claimPhone(p); return; }
+    if (!isNewAccount(session)) { nav({ to: "/" }); return; }
+    if (safeGet(`fg-phone-ok-${session.user.id}`)) finishAccount(); else setStep("phone");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
+
+  useEffect(() => {
+    if (step !== "done") return;
+    const t = window.setTimeout(() => nav({ to: "/" }), 1100);
+    return () => window.clearTimeout(t);
+  }, [step, nav]);
+
+  const switchMode = (m: "signin" | "signup") => { setMode(m); setErrors({}); setNote(""); setPw(""); setShowPw(false); };
+  const applySuggestion = () => { setPw(suggested); setShowPw(true); setErrors((e) => ({ ...e, pw: undefined })); };
+
+  const sent = (address: string) => {
+    const now = Date.now();
+    savePending({ email: address, sentAt: now });
+    setSentAt(now); setCode(""); setErrors({}); setStep("code");
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPwErr(""); setPwBusy(true);
-    if (pwMode === "signup") {
-      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: pw });
-      setPwBusy(false);
-      if (error) { setPwErr(/already registered/i.test(error.message) ? "Ce compte existe déjà, connectez-vous." : error.message); return; }
-      if (!data.session) { setAwaitingCode(true); setPwErr(""); return; }
-      return;
-    }
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
-    setPwBusy(false);
-    if (error) {
-      if (/email not confirmed/i.test(error.message)) { setAwaitingCode(true); setPwErr(""); return; }
-      setPwErr(/invalid login/i.test(error.message) ? "Email ou mot de passe incorrect." : error.message);
-    }
+    const address = email.trim().toLowerCase();
+    const found: Errors = {};
+    if (mode === "signup" && !PHONE_RE.test(phone)) found.phone = "Entrez un numéro à 10 chiffres.";
+    if (!address) found.email = "Entrez votre adresse email.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) found.email = "Cette adresse email est incomplète.";
+    if (!pw) found.pw = "Entrez votre mot de passe.";
+    else if (mode === "signup" && pw.length < 8) found.pw = "Au moins 8 caractères, ou utilisez celui proposé.";
+    setErrors(found); setNote("");
+    if (Object.keys(found).length) return;
+    if (!supabaseConfigured) { setErrors({ form: "Aperçu : la connexion n'est pas branchée ici." }); return; }
+    setBusy("form");
+    try {
+      if (mode === "signup") {
+        safeSet("fg-pending-phone", phone); safeSet("fg-last-phone", phone);
+        const { data, error } = await supabase.auth.signUp({ email: address, password: pw, options: { emailRedirectTo: `${window.location.origin}/login` } });
+        if (error) { safeDel("fg-pending-phone"); setErrors({ form: authMessage(error) }); return; }
+        // Supabase ne signale pas un compte existant par une erreur : il renvoie un utilisateur sans identité, et n'envoie rien.
+        if (data.user && data.user.identities?.length === 0) { safeDel("fg-pending-phone"); setMode("signin"); setPw(""); setErrors({ form: EXISTS_MESSAGE }); return; }
+        void offerToSave(address, pw);
+        if (!data.session) sent(address);
+        return;
+      }
+      safeDel("fg-pending-phone"); // connexion à un compte existant : le numéro n'est demandé qu'à la création
+      const { error } = await supabase.auth.signInWithPassword({ email: address, password: pw });
+      if (!error) return;
+      if (error.code === "email_not_confirmed" || /email not confirmed/i.test(error.message)) {
+        const r = await supabase.auth.resend({ type: "signup", email: address, options: { emailRedirectTo: `${window.location.origin}/login` } });
+        sent(address);
+        if (r.error) setErrors({ code: authMessage(r.error) });
+        return;
+      }
+      setErrors({ form: authMessage(error) });
+    } catch (err) {
+      setErrors({ form: authMessage(err as Error) });
+    } finally { setBusy(null); }
   };
 
-  const verifyEmailCode = async (e: React.FormEvent) => {
+  const verify = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPwErr(""); setPwBusy(true);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: emailCode.trim(), type: "signup" });
-    setPwBusy(false);
-    if (error) { setPwErr("Code incorrect ou expiré."); return; }
-    // La session s'ouvre automatiquement ; useAuth la détecte et la suite (liaison du numéro) continue toute seule.
+    if (code.length < OTP_MIN) { setErrors({ code: "Saisissez le code complet reçu par email." }); return; }
+    setBusy("form"); setErrors({}); setNote("");
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: "email" });
+    setBusy(null);
+    if (error) setErrors({ code: otpMessage(error, sentAt) });
+    // Sinon la session s'ouvre : l'effet ci-dessus prend la suite.
   };
 
-  const resendEmailCode = async () => {
-    setPwBusy(true);
-    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
-    setPwBusy(false);
-    setPwErr(error ? error.message : "Nouveau code envoyé.");
+  const resend = async () => {
+    const address = email.trim().toLowerCase();
+    setBusy("form"); setErrors({}); setNote("");
+    const { error } = await supabase.auth.resend({ type: "signup", email: address, options: { emailRedirectTo: `${window.location.origin}/login` } });
+    setBusy(null);
+    if (error) { setErrors({ code: authMessage(error) }); return; }
+    sent(address);
+    setNote("Nouveau code envoyé. Seul le dernier code reçu est valable. Regardez aussi les spams.");
   };
 
-  const forgotPassword = async () => {
-    if (!email.trim()) { setPwErr("Entrez d’abord votre email ci-dessus."); return; }
-    setPwBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
-    setPwBusy(false);
-    setPwErr(error ? error.message : "Email envoyé : suivez le lien pour choisir un nouveau mot de passe.");
+  const forgot = async () => {
+    if (!email.trim()) { setErrors({ email: "Entrez d’abord votre email." }); return; }
+    setBusy("form"); setErrors({}); setNote("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${window.location.origin}/reset-password` });
+    setBusy(null);
+    if (error) setErrors({ form: authMessage(error) });
+    else setNote("Si un compte existe, un email vient de partir : suivez le lien pour choisir un nouveau mot de passe.");
+  };
+
+  const submitPhone = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!PHONE_RE.test(phone)) { setErrors({ phone: "Entrez un numéro à 10 chiffres." }); return; }
+    setErrors({}); safeSet("fg-last-phone", phone); setBusy("form");
+    void claimPhone(phone).finally(() => setBusy(null));
+  };
+
+  const submitNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw.length < 8) { setErrors({ pw: "Au moins 8 caractères, ou utilisez celui proposé." }); return; }
+    setBusy("form"); setErrors({});
+    const { error } = await supabase.auth.updateUser({ password: pw, data: { fg_pw_set: true } });
+    setBusy(null);
+    if (error) { setErrors({ pw: authMessage(error) }); return; }
+    if (session?.user.email) void offerToSave(session.user.email, pw);
+    toast.success("Mot de passe enregistré");
+    setStep("done");
   };
 
   const go = async (provider: "google" | "github") => {
-    if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); say("Aperçu : la connexion n'est pas branchée ici."); return; }
-    setBusy(provider);
-    say(provider === "google" ? "Ouverture de Google. Choisissez votre compte." : "Ouverture de GitHub. Autorisez l'accès.");
+    if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); return; }
+    if (mode === "signup") {
+      if (!PHONE_RE.test(phone)) { setErrors({ phone: "Entrez d'abord votre numéro à 10 chiffres." }); return; }
+      safeSet("fg-pending-phone", phone); safeSet("fg-last-phone", phone);
+    } else safeDel("fg-pending-phone");
+    savePending(null);
+    setErrors({}); setBusy(provider);
     if (provider === "google" && await startGoogleDirect()) return;
     const useNative = import.meta.env["VITE_USE_NATIVE_OAUTH"] === "true";
     if (!useNative && provider === "google") {
       try {
-        const r = await lovable.auth.signInWithOAuth(
-          "google",
-          { redirect_uri: window.location.origin, extraParams: { prompt: "select_account" } }
-        );
+        const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin, extraParams: { prompt: "select_account" } });
         if (r.error) throw r.error;
-        if (r.redirected) return;
-        toast.success("Bienvenue sur Christmas Free Gain");
         return;
       } catch { /* on tente la connexion native */ }
     }
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: `${window.location.origin}/login`,
         ...(provider === "google" ? { queryParams: { prompt: "select_account", access_type: "offline" } } : {}),
         ...(provider === "github" ? { scopes: "read:user user:email" } : {}),
       },
     });
-    if (error) { setBusy(null); toast.error("Connexion impossible", { description: error.message }); say("La connexion a échoué. Réessayez dans un instant."); }
+    if (error) { setBusy(null); toast.error("Connexion impossible", { description: error.message }); }
   };
 
-  const stepIndex = STEPS.indexOf(gateStep);
-  const back = () => { setGateStep("phone"); setAutoCode(""); };
-  const digitsCount = phoneNumber.replace(/\D/g, "").length;
+  const title = step === "code" ? "Vérifiez vos emails." : step === "phone" ? "Votre numéro." : step === "password" ? "Un mot de passe." : step === "done" ? "Bienvenue." : mode === "signup" ? "Créez votre compte." : "Bon retour.";
+  const subtitle = step === "code" ? "Le code de confirmation vient de partir." : step === "phone" ? "Un numéro, un seul compte." : step === "password" ? "Pour vous connecter aussi avec votre email." : step === "done" ? "Nous ouvrons l'application…" : mode === "signup" ? "Quelques secondes suffisent pour commencer." : "Reprenez là où vous vous êtes arrêté.";
 
-  // Page sobre : ni barre d'en-tête, ni accès administrateur (réservé à /admin).
+  const mainButton = (label: string, disabled = false) => (
+    <button type="submit" className="fga-btn" data-busy={busy === "form"} disabled={!!busy || disabled} aria-label={label}>
+      {busy === "form" ? <Loader2 className="spin" /> : label}
+    </button>
+  );
+
+  const phoneField = (
+    <Field icon={<Phone />} error={errors.phone}>
+      <span className="pre">+225</span>
+      <input type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="Numéro de téléphone" aria-label="Numéro de téléphone" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); setErrors((x) => ({ ...x, phone: undefined })); }} />
+    </Field>
+  );
+
+  const passwordField = (isNew: boolean) => (
+    <Field icon={<Lock />} error={errors.pw}>
+      <input type={showPw ? "text" : "password"} name={isNew ? "new-password" : "password"} autoComplete={isNew ? "new-password" : "current-password"} placeholder="Mot de passe" aria-label="Mot de passe" value={pw} onChange={(e) => { setPw(e.target.value); setErrors((x) => ({ ...x, pw: undefined })); }} />
+      <button type="button" className="eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"}>{showPw ? <Eye /> : <EyeOff />}</button>
+    </Field>
+  );
+
+  const suggestion = <Suggestion value={suggested} used={pw === suggested} onUse={applySuggestion} onNew={() => setSuggested(suggestPassword())} />;
+
   return (
-    <div className="fg-lg">
-      <div className="fg-splash" aria-hidden="true"><span className="l relative grid place-items-center"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" /></svg><Logo size={90} /></span><b>Christmas Free Gain</b><small>Votre Noël commence ici.</small></div>
-      <svg className="fg-lg-bolt" viewBox="0 0 60 260" aria-hidden="true"><path d="M40 0 L22 70 L38 82 L14 160 L28 168 L8 260 M22 70 L4 110" /></svg>
-      {promo && !session && <BonusPromoSheet onContinue={closePromo} />}
-      <div className="fg-lg-bg" aria-hidden="true">
-        <span className="fg-lg-orb a" /><span className="fg-lg-orb b" /><span className="fg-lg-orb c" />
-        <span className="fg-lg-grid" />
-        {COINS.map((c, i) => <span key={i} className="fg-lg-coin" style={{ "--x": c.x, "--s": c.s, "--d": c.d, "--w": c.w, "--dx": c.dx } as React.CSSProperties} />)}
-      </div>
+    <div className="fga" data-in={intro === "off"} data-leave={step === "done"}>
+      {intro !== "off" && <AuthIntro play={intro === "play"} onDone={endIntro} />}
+      {promo && !session && intro === "off" && <BonusPromoSheet onContinue={closePromo} />}
 
-      <div className="fg-lg-brand">
-        <span className="logo"><Logo size={30} /></span>
-        <span className="fg-wordmark"><small className="fg-wm-top">CHRISTMAS</small>FREE<span>GAIN</span></span>
-      </div>
-      <p className="fg-lg-tagline" aria-hidden="true"><TypeLoop phrases={TAGLINES} /></p>
+      <header className="fga-head">
+        <Bolts />
+        <div className="fga-brand"><Logo size={34} /><Wordmark /></div>
+        <h1 key={title}>{title}</h1>
+        <p>{subtitle}</p>
+      </header>
 
-      {/* Le guide : il parle et écrit la consigne de l'étape */}
-      <div className="fg-lg-guide" role="status" aria-live="polite">
-        <div className="fg-lg-avatar" data-speaking={speaking}>
-          <Logo size={34} />
-          <span className="fg-lg-wave" aria-hidden="true"><i /><i /><i /><i /></span>
-        </div>
-        <div className="fg-lg-bubble">
-          {typed}{typed.length < msg.length && <span className="caret" aria-hidden="true" />}
-        </div>
-        {canTalk && (
-          <button type="button" className="fg-lg-voice" onClick={toggleVoice} aria-pressed={voiceOn} aria-label={voiceOn ? "Couper la voix du guide" : "Activer la voix du guide"}>
-            {voiceOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-          </button>
-        )}
-      </div>
+      <main className="fga-sheet">
+        {!supabaseConfigured && <p role="note" className="fga-note">Aperçu : la connexion n'est pas branchée ici.</p>}
 
-      {canTalk && noFrench && voiceOn && (
-        <p role="note" className="fg-lg-foot" style={{ maxWidth: 400 }}>Aucune voix française trouvée sur cet appareil : le guide reste écrit. Android : Réglages, Langue, Synthèse vocale, installez le français. iPhone : Réglages, Accessibilité, Contenu énoncé, Voix, Français. Puis rechargez la page.</p>
-      )}
-
-      <div className="fg-lg-hello"><h2>Bienvenue.</h2><p>Connectez-vous à Christmas Free Gain.</p></div>
-
-      <div className="fg-lg-card">
-        {gateStep !== "done" && (
-          <div className="fg-lg-steps" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={Math.min(stepIndex + 1, 3)} aria-label="Étape de connexion">
-            {LABELS.map((label, n) => (
-              <span key={label} className="contents">
-                <span className="fg-lg-node" data-on={n === stepIndex} data-done={n < stepIndex} title={label}>{n < stepIndex ? "✓" : n + 1}</span>
-                {n < LABELS.length - 1 && <span className="fg-lg-link" data-on={n < stepIndex}><b /></span>}
-              </span>
-            ))}
+        {step === "form" && (
+          <div key="form" className="fga-step">
+            <div className="fga-tabs" role="tablist" data-mode={mode}>
+              <span aria-hidden="true" />
+              <button type="button" role="tab" aria-selected={mode === "signin"} onClick={() => switchMode("signin")}>Connexion</button>
+              <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => switchMode("signup")}>Inscription</button>
+            </div>
+            <form onSubmit={submit} noValidate autoComplete="on">
+              {mode === "signup" && phoneField}
+              <Field icon={<Mail />} error={errors.email}>
+                <input type="email" name="email" autoComplete="username" placeholder="Adresse email" aria-label="Adresse email" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: undefined })); }} />
+              </Field>
+              {passwordField(mode === "signup")}
+              {mode === "signup" && suggestion}
+              <div className="fga-row">
+                <button type="button" role="checkbox" aria-checked={keep} className="fga-check" onClick={() => setKeep((v) => !v)}>{keep ? <CheckSquare /> : <Square />}Rester connecté</button>
+                {mode === "signin" && <button type="button" className="fga-link" onClick={() => void forgot()}>Mot de passe oublié ?</button>}
+              </div>
+              {errors.form && <p className="fga-err" role="alert"><AlertCircle />{errors.form}</p>}
+              {note && <p className="fga-note" role="status">{note}</p>}
+              {mainButton(mode === "signup" ? "Créer mon compte" : "Se connecter")}
+            </form>
+            <div className="fga-or"><span>ou continuer avec</span></div>
+            <div className="fga-social">
+              <button type="button" onClick={() => void go("google")} disabled={!!busy}>{busy === "google" ? <Loader2 className="spin" /> : <i aria-hidden="true" dangerouslySetInnerHTML={{ __html: G }} />}Google</button>
+              <button type="button" onClick={() => void go("github")} disabled={!!busy}>{busy === "github" ? <Loader2 className="spin" /> : <i aria-hidden="true" dangerouslySetInnerHTML={{ __html: GH }} />}GitHub</button>
+            </div>
+            <p className="fga-foot">
+              {mode === "signup" ? "Déjà inscrit ?" : "Nouveau sur Free Gain ?"}{" "}
+              <button type="button" className="fga-link" onClick={() => switchMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Se connecter" : "Créer un compte"}</button>
+            </p>
           </div>
         )}
 
-        {!supabaseConfigured && <p role="note" className="mb-3 rounded-xl border-2 border-edge bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Aperçu : la connexion n'est pas branchée ici.</p>}
+        {step === "code" && (
+          <div key="code" className="fga-step">
+            <p className="fga-text">Saisissez le code envoyé à <b>{email}</b></p>
+            <form onSubmit={verify} noValidate>
+              <Field icon={<Mail />} error={errors.code}>
+                <input className="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={OTP_MAX + 6} placeholder="Code reçu" aria-label="Code reçu par email" value={code} onChange={(e) => { setCode(cleanOtp(e.target.value)); setErrors({}); }} />
+              </Field>
+              {code.length > 0 && <p className="fga-count" aria-live="polite">{code.length} chiffres saisis</p>}
+              {note && <p className="fga-note" role="status">{note}</p>}
+              {mainButton("Confirmer", code.length < OTP_MIN)}
+            </form>
+            <p className="fga-foot">
+              Pas reçu ? <button type="button" className="fga-link" onClick={() => void resend()} disabled={!!busy || wait > 0}>{wait > 0 ? `Renvoyer dans ${wait} s` : "Renvoyer le code"}</button>
+            </p>
+            <button type="button" className="fga-back" onClick={() => { savePending(null); safeDel("fg-pending-phone"); setStep("form"); setErrors({}); setNote(""); }}><ArrowLeft />Changer d'email</button>
+          </div>
+        )}
 
-        {gateStep === "phone" && (
-          <form key="phone" onSubmit={continueFromPhone} className="fg-lg-step space-y-4">
-            <div>
-              <h1 className="fg-lg-title fg-lg-shine">Connexion</h1>
-              <p className="fg-lg-sub"><Typed text="Entrez votre numéro de téléphone." /></p>
-            </div>
-            <div>
-              <label className="fg-lg-field" data-bad={bad}>
-                <span className="sr-only">Numéro de téléphone mobile</span>
-                <Phone className="size-4 shrink-0 text-muted-foreground" />
-                <span className="num border-r-2 border-edge pr-2.5 text-sm font-bold">+225</span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  maxLength={10}
-                  placeholder="0700000000"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  className="num !min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-lg tracking-wider !shadow-none outline-none"
-                />
-              </label>
-              <div className="fg-lg-dots" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} data-on={i < digitsCount} />)}</div>
-            </div>
-            <button type="submit" className="fg-lg-go">Continuer</button>
+        {step === "phone" && (
+          <form key="phone" className="fga-step" onSubmit={submitPhone} noValidate>
+            <p className="fga-text">Dernière étape : votre numéro de téléphone.</p>
+            {phoneField}
+            {mainButton("Continuer")}
           </form>
         )}
 
-        {gateStep === "code" && (
-          <div key="code" className="fg-lg-step">
-            <h1 className="fg-lg-title fg-lg-shine">Code de confirmation</h1>
-            <p className="fg-lg-sub num">+225 {phoneNumber}</p>
-            <div className="fg-lg-code mt-4" aria-label="Code de confirmation">
-              {autoCode.split("").map((digit, index) => <span key={index} className="num" style={{ "--i": index } as React.CSSProperties}>{digit}</span>)}
-            </div>
-            <div className="fg-lg-check" role="status"><CheckCircle2 className="size-5" /> Code saisi automatiquement</div>
-            <div className="fg-lg-bar" aria-hidden="true"><b /></div>
+        {step === "password" && (
+          <form key="password" className="fga-step" onSubmit={submitNewPassword} noValidate>
+            <p className="fga-text">Compte Google créé : <b>{session?.user.email}</b></p>
+            <input type="email" autoComplete="username" value={session?.user.email ?? ""} readOnly hidden />
+            {passwordField(true)}
+            {suggestion}
+            {mainButton("Enregistrer")}
+            <button type="button" className="fga-back" onClick={() => setStep("done")}>Plus tard</button>
+          </form>
+        )}
+
+        {step === "done" && (
+          <div key="done" className="fga-step fga-done" role="status">
+            <span className="fga-btn" data-busy="true"><Check /></span>
+            <Link to="/" className="fga-link">Entrer maintenant</Link>
           </div>
         )}
 
-        {gateStep === "auth" && awaitingCode && (
-          <div key="email-code" className="fg-lg-step space-y-3">
-            <div>
-              <h1 className="fg-lg-title fg-lg-shine">Confirmez votre email</h1>
-              <p className="fg-lg-sub">Un code à 6 chiffres a été envoyé à {email}.</p>
-            </div>
-            <form onSubmit={verifyEmailCode} className="space-y-2.5">
-              <label className="fg-lg-field"><span className="sr-only">Code reçu par email</span>
-                <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))} className="num !min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-lg tracking-wider !shadow-none outline-none" />
-              </label>
-              {pwErr && <p role="alert" className="text-xs text-fg-amber">{pwErr}</p>}
-              <button type="submit" disabled={pwBusy || emailCode.length !== 6} className="fg-lg-go">{pwBusy ? <Loader2 className="mx-auto size-4 animate-spin" /> : "Confirmer"}</button>
-            </form>
-            <p className="pt-1 text-center text-xs text-muted-foreground">
-              Pas reçu ? <button type="button" onClick={() => void resendEmailCode()} disabled={pwBusy} className="font-semibold text-foreground underline underline-offset-2">Renvoyer le code</button>
-            </p>
-            <button type="button" onClick={() => { setAwaitingCode(false); setPwErr(""); setEmailCode(""); }} className="fg-lg-back"><ArrowLeft className="size-3.5" /> Changer d'email</button>
-          </div>
-        )}
-
-        {gateStep === "auth" && !awaitingCode && (
-          <div key="auth" className="fg-lg-step space-y-3">
-            <div className="fg-lg-tabs" role="tablist">
-              <button type="button" role="tab" aria-selected={pwMode !== "signup"} onClick={() => { setPwMode("signin"); setPwErr(""); }} className="fg-lg-tab">Connexion</button>
-              <button type="button" role="tab" aria-selected={pwMode === "signup"} onClick={() => { setPwMode("signup"); setPwErr(""); }} className="fg-lg-tab">Créer un compte</button>
-            </div>
-            <p className="fg-lg-sub num text-center">+225 {phoneNumber}</p>
-            <form onSubmit={submitPassword} className="space-y-2.5" autoComplete="on">
-              <label className="fg-lg-field"><span className="sr-only">Email</span>
-                <input type="email" name="email" autoComplete="email" required placeholder="Adresse email" value={email} onChange={(e) => setEmail(e.target.value)} className="!min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-base !shadow-none outline-none" />
-              </label>
-              <label className="fg-lg-field">
-                <span className="sr-only">Mot de passe</span>
-                <input type={showPw ? "text" : "password"} name={pwMode === "signup" ? "new-password" : "current-password"} autoComplete={pwMode === "signup" ? "new-password" : "current-password"} required minLength={6} placeholder="Mot de passe" value={pw} onChange={(e) => setPw(e.target.value)} className="!min-h-0 min-w-0 flex-1 !border-0 bg-transparent !p-0 text-base !shadow-none outline-none" />
-                <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="shrink-0 text-muted-foreground">{showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
-              </label>
-              <div className="flex items-center justify-between text-xs">
-                <label className="flex items-center gap-1.5 text-muted-foreground"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />Rester connecté</label>
-                {pwMode !== "signup" && <button type="button" onClick={() => void forgotPassword()} className="font-semibold underline underline-offset-2">Mot de passe oublié ?</button>}
-              </div>
-              {pwErr && <p role="alert" className="text-xs text-fg-amber">{pwErr}</p>}
-              <button type="submit" disabled={pwBusy} className="fg-lg-go">{pwBusy ? <Loader2 className="mx-auto size-4 animate-spin" /> : pwMode === "signup" ? "Créer mon compte" : "Se connecter"}</button>
-            </form>
-            <div className="fg-lg-or" aria-hidden="true"><span>ou</span></div>
-            <div className="flex gap-2.5">
-              <button onClick={() => void go("google")} disabled={!!busy} className="fg-lg-oauth g !flex-1 !gap-0 justify-center" aria-label="Continuer avec Google">
-                {busy === "google" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: G }} />}
-              </button>
-              <button onClick={() => void go("github")} disabled={!!busy} className="fg-lg-oauth h !flex-1 !gap-0 justify-center" aria-label="Continuer avec GitHub">
-                {busy === "github" ? <Loader2 className="size-[18px] animate-spin" /> : <span aria-hidden="true" className="block size-[18px]" dangerouslySetInnerHTML={{ __html: GH }} />}
-              </button>
-            </div>
-            <p className="pt-1 text-center text-xs text-muted-foreground">
-              {pwMode === "signup" ? "Déjà inscrit ?" : "Nouveau sur Christmas Free Gain ?"}{" "}
-              <button type="button" onClick={() => { setPwMode(pwMode === "signup" ? "signin" : "signup"); setPwErr(""); }} className="font-semibold text-foreground underline underline-offset-2">{pwMode === "signup" ? "Se connecter" : "Créer un compte"}</button>
-            </p>
-            <p className="flex items-center justify-center gap-1.5 pt-1 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" /> Connexion sécurisée, nous ne voyons jamais votre mot de passe en clair.</p>
-          </div>
-        )}
-
-        {gateStep === "done" && (
-          <div key="done" className="fg-lg-done" role="status">
-            <div className="relative grid place-items-center">
-              {SPARKS.map((s) => <span key={s.n} className="fg-lg-spark" style={{ "--n": s.n, "--c": s.c } as React.CSSProperties} aria-hidden="true" />)}
-              <svg className="fg-lg-tick" viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="40" /><path d="M26 47 L40 61 L65 32" /></svg>
-            </div>
-            <h1 className="fg-lg-title fg-lg-shine">Terminé !</h1>
-            <p className="fg-lg-sub"><Typed text="Votre compte est prêt. Nous ouvrons l'application…" /></p>
-            <Link to="/" className="fg-lg-go mt-2 max-w-[260px]">Entrer maintenant</Link>
-          </div>
-        )}
-
-        {(gateStep === "code" || (gateStep === "auth" && !awaitingCode)) && (
-          <button type="button" onClick={back} className="fg-lg-back"><ArrowLeft className="size-3.5" /> {gateStep === "code" ? "Modifier le numéro" : "Changer de numéro"}</button>
-        )}
-      </div>
-
-      <p className="fg-lg-foot">
-        <Link to="/terms" className="underline">Conditions</Link> · <Link to="/privacy-policy" className="underline">Confidentialité</Link> · <Link to="/faq" className="underline">FAQ</Link> · 18+
-      </p>
+        <p className="fga-legal"><Link to="/terms">Conditions</Link> · <Link to="/privacy-policy">Confidentialité</Link> · <Link to="/faq">FAQ</Link> · 18+</p>
+      </main>
     </div>
   );
 }

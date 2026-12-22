@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import eagle from "@/assets/hero-fox.webp";
 import { teams } from "@/lib/sports";
 import { startIntroSound, type IntroPlayer } from "@/lib/intro-sound";
@@ -40,6 +41,7 @@ export function LaunchScreen() {
   const festive = useFestive();
   const tapRef = useRef<() => void>(() => {});
   const shownRef = useRef(false);
+  const dismissRef = useRef<() => void>(() => {});
   const half = Math.ceil(CLUBS.length / 2);
   const rows = useMemo(() => [CLUBS.slice(0, half), CLUBS.slice(half)], [half]);
 
@@ -59,6 +61,15 @@ export function LaunchScreen() {
         window.dispatchEvent(new Event("fg:intro-finished")); }, 480);
     };
 
+    dismissRef.current = () => {
+      stop();
+      player?.stop(0); player = null;
+      shownRef.current = false;
+      setVisible(false); setLeaving(false);
+      (window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone = true;
+      window.dispatchEvent(new Event("fg:intro-finished"));
+    };
+
     const shouldShow = () => {
       try {
         const last = localStorage.getItem(LAST_ACTIVE_KEY);
@@ -66,6 +77,8 @@ export function LaunchScreen() {
       } catch { return false; }
     };
     const run = () => {
+      // La page de connexion a sa propre intro : pas de second écran ni de musique par-dessus.
+      if (window.location.pathname.startsWith("/login")) return;
       if (shownRef.current) return; // déjà à l'écran : pas de second départ
       shownRef.current = true;
       stop();
@@ -94,7 +107,7 @@ export function LaunchScreen() {
       else if (shouldShow()) run();
     };
 
-    if (shouldShow()) run(); else { markActive(); (window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone = true; window.dispatchEvent(new Event("fg:intro-finished")); }
+    if (shouldShow() && !window.location.pathname.startsWith("/login")) run(); else { markActive(); (window as unknown as { __fgIntroDone?: boolean }).__fgIntroDone = true; window.dispatchEvent(new Event("fg:intro-finished")); }
     // La page (ou l'intro) est prête dessous : on retire le rideau de démarrage.
     requestAnimationFrame(() => document.documentElement.setAttribute("data-booted", ""));
     const beat = setInterval(() => { if (document.visibilityState === "visible") markActive(); }, 15000);
@@ -112,7 +125,10 @@ export function LaunchScreen() {
     };
   }, []);
 
-  if (!visible) return null;
+  const onLogin = useRouterState({ select: (st) => st.location.pathname.startsWith("/login") });
+  useEffect(() => { if (onLogin) dismissRef.current(); }, [onLogin]);
+
+  if (!visible || onLogin) return null;
 
   return (
     <div className="fg-intro" data-leaving={leaving} role="status" aria-label="Bon retour sur Christmas Free Gain" onPointerDown={() => tapRef.current()}>
