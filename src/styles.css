@@ -963,7 +963,7 @@ html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
 
 /* Connexion : s'adapte à la taille choisie dans Mon compte (70 à 130 %). La feuille occupe le bas de l'écran, au-dessus du décor. */
 .fga-row { flex-wrap: wrap; }
-.fga-alt { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 999px; border: 2px dashed var(--ink); font-family: var(--font-display); font-size: 13.5px; font-weight: 800; }
+.fga-alt { padding: 6px 16px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 999px; border: 2px dashed var(--ink); font-family: var(--font-display); font-size: 13.5px; font-weight: 800; }
 .fga-alt svg { width: 16px; height: 16px; }
 .fga-ok { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 11px 14px; border-radius: 16px; border: 2px solid var(--ink); background: #fff; font-size: 14px; font-weight: 800; }
 .fga-ok svg { flex: none; width: 18px; height: 18px; color: oklch(0.55 0.15 150); }
@@ -975,12 +975,13 @@ html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
   .fga-sheet { padding-inline: 14px; }
   .fga-social { grid-template-columns: 1fr; }
 }
-/* Grand écran (tablette, ordinateur) : une carte entière, centrée. */
-@media (min-width: 600px) and (min-height: 760px) {
-  .fga { justify-content: center; padding-bottom: 24px; }
-  .fga-head { flex: 0 0 auto; max-height: none; }
-  .fga-sheet { flex: 0 0 auto; border-bottom: 2px solid var(--ink); border-radius: 30px; }
-}
+/* Une carte entière, centrée avec le titre : aucun grand vide en bas, quelle que soit la taille choisie. */
+.fga { justify-content: center; padding-bottom: calc(var(--safe-bottom, 0px) + 16px); }
+.fga .fga-sheet { flex: 0 0 auto; width: calc(100% - 20px); padding-bottom: 18px; border-bottom: 2px solid var(--ink); border-radius: 30px; }
+/* Saisie du code : la feuille va jusqu'en bas pour porter le clavier. */
+.fga[data-step="code"] { justify-content: flex-start; padding-bottom: 0; }
+.fga[data-step="code"] .fga-head { flex: 1 0 auto; justify-content: center; }
+.fga[data-step="code"] .fga-sheet { flex: 0 0 auto; width: 100%; padding-bottom: 0; border-bottom: 0; border-radius: 30px 30px 0 0; }
 /* Ouverture du compte */
 .fgo-bar { display: flex; gap: 6px; margin-bottom: 18px; }
 .fgo-bar i { flex: 1; height: 8px; border-radius: 8px; border: 2px solid var(--ink); background: #fff; }
@@ -1018,17 +1019,29 @@ html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
 .fga[data-step="code"] .fga-legal { display: none; }
 .fga[data-step="code"] .fga-foot { margin-top: 12px; }
 .fga[data-step="code"] .fga-back { margin: 8px auto 12px; }
-.fga-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 6px; margin: auto -20px 0; padding: 7px 6px calc(var(--safe-bottom, 0px) + 10px); background: #d1d4da; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "DM Sans", system-ui, sans-serif; }
-.fga .fga-pad button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 48px; border-radius: 6px; background: #fff; box-shadow: 0 1px 0 #898b8f; color: #000; line-height: 1; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
-.fga-pad b { font-size: 25px; font-weight: 400; }
-.fga-pad small { height: 10px; margin-top: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: .16em; }
-.fga .fga-pad button:active:not(:disabled) { background: #b3b7c0; }
-.fga .fga-pad button.bare { background: transparent; box-shadow: none; font-size: 15px; font-weight: 500; }
-.fga .fga-pad button.bare:active:not(:disabled) { background: #fff; }
-.fga .fga-pad button:disabled { opacity: .4; }
-.fga-pad svg { width: 25px; height: 25px; }
+.fga-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: auto -20px 0; padding: 14px 16px calc(var(--safe-bottom, 0px) + 16px); background: var(--ink); border-top: 4px solid var(--fg-red); }
+.fga .fga-pad button { display: grid; place-items: center; height: 50px; border-radius: 999px; background: var(--cream); box-shadow: 0 4px 0 color-mix(in oklab, var(--fg-yellow) 75%, #000); color: var(--ink); font-family: var(--font-display); font-size: 23px; font-weight: 800; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; transition: transform .08s, box-shadow .08s; }
+.fga .fga-pad button:active:not(:disabled) { transform: translateY(4px); box-shadow: none; background: var(--fg-yellow); }
+.fga .fga-pad button.paste { background: var(--fg-yellow); font-size: 14px; }
+.fga .fga-pad button.del { background: var(--fg-red); color: #fff; box-shadow: 0 4px 0 color-mix(in oklab, var(--fg-red) 55%, #000); }
+.fga .fga-pad button:disabled { opacity: .45; }
+.fga-pad svg { width: 24px; height: 24px; }
+.fga .fga-cells { gap: 4px; }
+.fga .fga-cells span { font-size: 19px; border-radius: 9px; max-width: 40px; }
+.fga .fga-cells span:nth-child(5) { margin-left: 8px; }
 @media (max-width: 340px) { .fga-pad { margin-inline: -14px; } }
-@media (min-width: 600px) and (min-height: 760px) { .fga-pad { border-radius: 0 0 28px 28px; } }
+@media (min-width: 600px) and (min-height: 760px) { .fga-pad { border-radius: 0; } }
 .fga-auto { display: grid; gap: 14px; padding: 18px 0 8px; }
 .fga-auto .fga-text { margin: 0; font-weight: 800; }
 .fga-auto > svg { justify-self: center; width: 40px; height: 40px; color: oklch(0.55 0.15 150); }
+/* Petit écran ou interface agrandie : tout le clavier reste visible. */
+@media (max-height: 700px) {
+  .fga[data-step="code"] .fga-brand { display: none; }
+  .fga[data-step="code"] .fga-sheet { padding-top: 12px; }
+  .fga[data-step="code"] .fga-text { margin-bottom: 8px; font-size: 12.5px; }
+  .fga[data-step="code"] .fga-field { min-height: 46px; }
+  .fga[data-step="code"] .fga-btn { min-height: 46px; }
+  .fga[data-step="code"] .fga-cells span { height: 42px; }
+  .fga[data-step="code"] .fga-pad { gap: 8px; padding-block: 10px; }
+  .fga[data-step="code"] .fga-pad button { height: 40px; font-size: 20px; }
+}

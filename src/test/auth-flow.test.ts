@@ -10,7 +10,7 @@ describe("auth-flow", () => {
   });
   it("accepte les codes de 6 à 10 chiffres", () => {
     expect(cleanOtp("1234 5678")).toBe("12345678");
-    expect(cleanOtp("123456789012")).toBe("1234567890");
+    expect(cleanOtp("123456789012")).toBe("12345678");
   });
   it("traduit les erreurs", () => {
     expect(authMessage({ code: "over_email_send_rate_limit" })).toMatch(/minute/);

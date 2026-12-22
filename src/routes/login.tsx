@@ -13,7 +13,7 @@ import { clearSessionBackup } from "@/lib/session-backup";
 import { isNewAccount } from "@/lib/welcome";
 import { BonusPromoSheet } from "@/components/fg/BonusPromo";
 import { readCookieChoice } from "@/lib/cookie-consent";
-import { authMessage, cleanOtp, EXISTS_MESSAGE, OTP_MIN, otpMessage, readPending, RESEND_WAIT_S, savePending, suggestPassword } from "@/lib/auth-flow";
+import { authMessage, cleanOtp, EXISTS_MESSAGE, OTP_LENGTH, otpMessage, readPending, RESEND_WAIT_S, savePending, suggestPassword } from "@/lib/auth-flow";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [
@@ -35,8 +35,8 @@ const safeGet = (k: string) => { try { return localStorage.getItem(k) ?? ""; } c
 const safeSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 const safeDel = (k: string) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
 
-/** form : connexion / inscription ; newpw : nouveau mot de passe ; code : code reçu par e-mail ; phone, password : derniers réglages d'un compte. */
-type Step = "form" | "newpw" | "code" | "phone" | "password" | "done";
+/** gate : numéro à confirmer avant tout ; form : connexion / inscription ; newpw : nouveau mot de passe ; code : code reçu par e-mail ; phone, password : derniers réglages d'un compte. */
+type Step = "gate" | "form" | "newpw" | "code" | "phone" | "password" | "done";
 type Errors = { phone?: string | undefined; email?: string | undefined; pw?: string | undefined; code?: string | undefined; form?: string | undefined };
 const PHONE_RE = /^\d{10}$/;
 
@@ -50,14 +50,14 @@ function Field({ icon, error, children }: { icon: React.ReactNode; error?: strin
   );
 }
 
-const KEYS = [["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"]] as const;
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 /** Cases du code reçu par e-mail : le clavier du téléphone ne s'ouvre pas ; coller et remplissage automatique restent possibles. */
 function CodeCells({ value, error, onChange }: { value: string; error?: string | undefined; onChange: (v: string) => void }) {
   return (
     <div className="fga-code">
-      <label className="fga-cells" data-bad={!!error} data-long={value.length > 6}>
-        {Array.from({ length: Math.max(OTP_MIN, value.length) }, (_, i) => <span key={i} aria-hidden="true" data-on={i === value.length}>{value[i] ?? ""}</span>)}
+      <label className="fga-cells" data-bad={!!error}>
+        {Array.from({ length: Math.max(OTP_LENGTH, value.length) }, (_, i) => <span key={i} aria-hidden="true" data-on={i === value.length}>{value[i] ?? ""}</span>)}
         <input inputMode="none" autoComplete="one-time-code" aria-label="Code reçu par email" value={value} onChange={(e) => onChange(cleanOtp(e.target.value))} />
       </label>
       {error && <p className="fga-err" role="alert"><AlertCircle />{error}</p>}
@@ -65,7 +65,7 @@ function CodeCells({ value, error, onChange }: { value: string; error?: string |
   );
 }
 
-/** Clavier à chiffres façon iPhone, posé en bas de l'écran. */
+/** Clavier à chiffres aux couleurs de l'application, posé en bas de l'écran. */
 function CodeKeys({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const type = (d: string) => onChange(cleanOtp(value + d));
   const paste = () => {
@@ -75,10 +75,10 @@ function CodeKeys({ value, onChange }: { value: string; onChange: (v: string) =>
   };
   return (
     <div className="fga-pad" role="group" aria-label="Clavier du code">
-      {KEYS.map(([d, letters]) => <button type="button" key={d} aria-label={d} onClick={() => type(d)}><b>{d}</b><small aria-hidden="true">{letters}</small></button>)}
-      <button type="button" className="bare" onClick={paste}>Coller</button>
-      <button type="button" aria-label="0" onClick={() => type("0")}><b>0</b></button>
-      <button type="button" className="bare" onClick={() => onChange(value.slice(0, -1))} disabled={!value} aria-label="Effacer le dernier chiffre"><Delete /></button>
+      {KEYS.map((d) => <button type="button" key={d} onClick={() => type(d)}>{d}</button>)}
+      <button type="button" className="paste" onClick={paste}>Coller</button>
+      <button type="button" onClick={() => type("0")}>0</button>
+      <button type="button" className="del" onClick={() => onChange(value.slice(0, -1))} disabled={!value} aria-label="Effacer le dernier chiffre"><Delete /></button>
     </div>
   );
 }
@@ -106,14 +106,14 @@ async function offerToSave(id: string, password: string) {
 
 /**
  * Connexion et inscription sur une seule feuille (e-mail + mot de passe, Google ou GitHub).
- * À l'inscription : on confirme d'abord le numéro de téléphone (un numéro = un compte), puis on choisit la méthode.
+ * On confirme d'abord le numéro de téléphone (un numéro = un compte) ; les autres pages s'ouvrent ensuite.
  * Nouveau mot de passe : e-mail + mot de passe voulu, puis code reçu par e-mail pour confirmer.
  */
 function Login() {
   const nav = useNavigate();
   const { session } = useAuth();
   const [busy, setBusy] = useState<"google" | "github" | "form" | null>(null);
-  const [step, setStep] = useState<Step>("form");
+  const [step, setStep] = useState<Step>("gate");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [phone, setPhone] = useState(() => safeGet("fg-last-phone"));
   const [email, setEmail] = useState("");
@@ -129,7 +129,7 @@ function Login() {
     if (!auto) return;
     const done = auto.shown >= auto.code.length;
     const t = window.setTimeout(() => {
-      if (done) { setAuto(null); setPhoneOk(true); } else setAuto({ ...auto, shown: auto.shown + 1 });
+      if (done) { setAuto(null); setPhoneOk(true); setStep("form"); } else setAuto({ ...auto, shown: auto.shown + 1 });
     }, done ? 900 : 260);
     return () => window.clearTimeout(t);
   }, [auto]);
@@ -208,7 +208,8 @@ function Login() {
     if (holding.current || handled.current) return;
     handled.current = true;
     savePending(null); setBusy(null); endIntro();
-    const p = safeGet("fg-pending-phone");
+    // Compte neuf : le numéro confirmé à l'entrée lui est rattaché, on ne le redemande pas.
+    const p = safeGet("fg-pending-phone") || (isNewAccount(session) ? safeGet("fg-last-phone") : "");
     if (p) { void claimPhone(p); return; }
     if (!isNewAccount(session)) { nav({ to: "/" }); return; }
     if (safeGet(`fg-phone-ok-${session.user.id}`)) finishAccount(); else setStep("phone");
@@ -221,7 +222,7 @@ function Login() {
     return () => window.clearTimeout(t);
   }, [step, nav]);
 
-  const switchMode = (m: "signin" | "signup") => { setMode(m); setErrors({}); setNote(""); setPw(""); setShowPw(false); setPhoneOk(false); setAuto(null); };
+  const switchMode = (m: "signin" | "signup") => { setMode(m); setErrors({}); setNote(""); setPw(""); setShowPw(false); };
   const applySuggestion = () => { setPw(suggested); setShowPw(true); setErrors((e) => ({ ...e, pw: undefined })); };
 
   const sent = (address: string, isReset = false) => {
@@ -233,7 +234,6 @@ function Login() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === "signup" && !phoneOk) { confirmPhone(); return; }
     const address = email.trim().toLowerCase();
     const found: Errors = {};
     if (!address) found.email = "Entrez votre adresse email.";
@@ -250,7 +250,7 @@ function Login() {
         const { data, error } = await supabase.auth.signUp({ email: address, password: pw, options: { emailRedirectTo: `${window.location.origin}/login` } });
         if (error) { safeDel("fg-pending-phone"); setErrors({ form: authMessage(error) }); return; }
         // Supabase ne signale pas un compte existant par une erreur : il renvoie un utilisateur sans identité, et n'envoie rien.
-        if (data.user && data.user.identities?.length === 0) { safeDel("fg-pending-phone"); setMode("signin"); setPw(""); setErrors({ form: EXISTS_MESSAGE }); return; }
+        if (data.user && data.user.identities?.length === 0) { safeDel("fg-pending-phone"); setMode("signin"); setStep("form"); setPw(""); setErrors({ form: EXISTS_MESSAGE }); return; }
         void offerToSave(address, pw);
         if (!data.session) sent(address);
         return;
@@ -272,8 +272,7 @@ function Login() {
 
   const verify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (code.length < OTP_MIN) { setErrors({ code: "Saisissez le code complet reçu par email." }); return; }
-    if (reset && pw.length < 8) { setErrors({ pw: "Au moins 8 caractères." }); return; }
+    if (code.length < OTP_LENGTH) { setErrors({ code: "Saisissez le code complet reçu par email." }); return; }
     setBusy("form"); setErrors({}); setNote("");
     holding.current = reset;
     const address = email.trim().toLowerCase();
@@ -281,6 +280,8 @@ function Login() {
     if (error) { holding.current = false; setBusy(null); setErrors({ code: otpMessage(error, sentAt) }); return; }
     // Inscription : la session s'ouvre, l'effet ci-dessus prend la suite.
     if (!reset) { setBusy(null); return; }
+    // Application fermée entre-temps : le mot de passe saisi est perdu, on le redemande sur sa propre page.
+    if (pw.length < 8) { setBusy(null); savePending(null); setStep("password"); return; }
     const up = await supabase.auth.updateUser({ password: pw, data: { fg_pw_set: true } });
     setBusy(null); savePending(null);
     // Le code est bon mais le mot de passe est refusé : la session est ouverte, on en redemande un.
@@ -325,12 +326,12 @@ function Login() {
   };
 
   const openNewPassword = () => { setErrors({}); setNote(""); setPw(""); setShowPw(false); setStep("newpw"); };
-  const backToForm = () => { savePending(null); safeDel("fg-pending-phone"); setReset(false); setPw(""); setErrors({}); setNote(""); setStep("form"); };
+  const backToForm = () => { savePending(null); safeDel("fg-pending-phone"); setReset(false); setPw(""); setErrors({}); setNote(""); setStep(phoneOk ? "form" : "gate"); };
 
   const confirmPhone = () => {
     if (!PHONE_RE.test(phone)) { setErrors({ phone: "Entrez un numéro à 10 chiffres." }); return; }
     setErrors({}); safeSet("fg-last-phone", phone);
-    setAuto({ code: String(Math.floor(100000 + Math.random() * 900000)), shown: 0 });
+    setAuto({ code: String(Math.floor(10000000 + Math.random() * 90000000)), shown: 0 });
   };
 
   const submitPhone = (e: React.FormEvent) => {
@@ -355,7 +356,6 @@ function Login() {
   const go = async (provider: "google" | "github") => {
     if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); return; }
     if (mode === "signup") {
-      if (!phoneOk) { confirmPhone(); return; }
       safeSet("fg-pending-phone", phone); safeSet("fg-last-phone", phone);
     } else safeDel("fg-pending-phone");
     savePending(null);
@@ -380,8 +380,8 @@ function Login() {
     if (error) { setBusy(null); toast.error("Connexion impossible", { description: error.message }); }
   };
 
-  const title = step === "newpw" ? "Nouveau mot de passe." : step === "code" ? "Vérifiez vos emails." : step === "phone" ? "Votre numéro." : step === "password" ? "Un mot de passe." : step === "done" ? "Bienvenue." : mode === "signup" ? "Créez votre compte." : "Bon retour.";
-  const subtitle = step === "newpw" ? "Un code par email le confirmera." : step === "code" ? "Le code de confirmation vient de partir." : step === "phone" ? "Un numéro, un seul compte." : step === "password" ? "Pour vous connecter aussi avec votre email." : step === "done" ? "Nous ouvrons l'application…" : mode === "signup" ? (phoneOk ? "Choisissez votre méthode d'inscription." : "D'abord, votre numéro de téléphone.") : "Reprenez là où vous vous êtes arrêté.";
+  const title = step === "newpw" ? "Nouveau mot de passe." : step === "code" ? "Vérifiez vos emails." : step === "phone" ? "Votre numéro." : step === "password" ? "Un mot de passe." : step === "done" ? "Bienvenue." : step === "gate" ? "Votre numéro." : mode === "signup" ? "Créez votre compte." : "Bon retour.";
+  const subtitle = step === "newpw" ? "Un code par email le confirmera." : step === "code" ? "Le code de confirmation vient de partir." : step === "phone" ? "Un numéro, un seul compte." : step === "password" ? "Pour vous connecter aussi avec votre email." : step === "done" ? "Nous ouvrons l'application…" : step === "gate" ? "Confirmez-le pour continuer." : mode === "signup" ? "Choisissez votre méthode d'inscription." : "Reprenez là où vous vous êtes arrêté.";
 
   const mainButton = (label: string, disabled = false) => (
     <button type="submit" className="fga-btn" data-busy={busy === "form"} disabled={!!busy || disabled} aria-label={label}>
@@ -405,48 +405,8 @@ function Login() {
 
   const suggestion = <Suggestion value={suggested} used={pw === suggested} onUse={applySuggestion} onNew={() => setSuggested(suggestPassword())} />;
 
-  return (
-    <div className="fga" data-step={step} data-in={intro === "off"} data-leave={step === "done"}>
-      {intro !== "off" && <AuthIntro play={intro === "play"} onDone={endIntro} />}
-      {promo && !session && intro === "off" && <BonusPromoSheet onContinue={closePromo} />}
-
-      <header className="fga-head">
-        <Bolts />
-        <div className="fga-brand"><Logo size={34} /><Wordmark /></div>
-        <h1 key={title}>{title}</h1>
-        <p>{subtitle}</p>
-      </header>
-
-      <main className="fga-sheet">
-        {!supabaseConfigured && <p role="note" className="fga-note">Aperçu : la connexion n'est pas branchée ici.</p>}
-
-        {step === "form" && (
-          <div key="form" className="fga-step">
-            <div className="fga-tabs" role="tablist" data-mode={mode}>
-              <span aria-hidden="true" />
-              <button type="button" role="tab" aria-selected={mode === "signin"} onClick={() => switchMode("signin")}>Connexion</button>
-              <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => switchMode("signup")}>Inscription</button>
-            </div>
-            {mode === "signup" && auto ? (
-              <div className="fga-auto" role="status">
-                <p className="fga-text">{auto.shown >= auto.code.length ? "Numéro confirmé" : "Confirmation du numéro…"}</p>
-                <div className="fga-cells">{auto.code.split("").map((c, i) => <span key={i} data-on={i === auto.shown}>{i < auto.shown ? c : ""}</span>)}</div>
-                {auto.shown >= auto.code.length && <CheckCircle2 />}
-              </div>
-            ) : mode === "signup" && !phoneOk ? (
-              <form onSubmit={(e) => { e.preventDefault(); confirmPhone(); }} noValidate>
-                {phoneField}
-                {errors.form && <p className="fga-err" role="alert"><AlertCircle />{errors.form}</p>}
-                {mainButton("Confirmer le numéro")}
-              </form>
-            ) : (
-              <>
-                {mode === "signup" && (
-                  <div className="fga-ok" role="status">
-                    <CheckCircle2 /><span>+225 {phone.replace(/(\d{2})(?=\d)/g, "$1 ")}</span>
-                    <button type="button" className="fga-link" onClick={() => { setPhoneOk(false); setErrors({}); }}>Modifier</button>
-                  </div>
-                )}
+  const methods = (
+    <>
                 <form onSubmit={submit} noValidate autoComplete="on">
                   <Field icon={<Mail />} error={errors.email}>
                     <input type="email" name="email" autoComplete="username" placeholder="Adresse email" aria-label="Adresse email" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: undefined })); }} />
@@ -466,8 +426,50 @@ function Login() {
                   <button type="button" onClick={() => void go("google")} disabled={!!busy}>{busy === "google" ? <Loader2 className="spin" /> : <i aria-hidden="true" dangerouslySetInnerHTML={{ __html: G }} />}Google</button>
                   <button type="button" onClick={() => void go("github")} disabled={!!busy}>{busy === "github" ? <Loader2 className="spin" /> : <i aria-hidden="true" dangerouslySetInnerHTML={{ __html: GH }} />}GitHub</button>
                 </div>
-              </>
+    </>
+  );
+
+  return (
+    <div className="fga" data-step={step} data-in={intro === "off"} data-leave={step === "done"}>
+      {intro !== "off" && <AuthIntro play={intro === "play"} onDone={endIntro} />}
+      {promo && !session && intro === "off" && <BonusPromoSheet onContinue={closePromo} />}
+
+      <header className="fga-head">
+        <Bolts />
+        <div className="fga-brand"><Logo size={34} /><Wordmark /></div>
+        <h1 key={title}>{title}</h1>
+        <p>{subtitle}</p>
+      </header>
+
+      <main className="fga-sheet">
+        {!supabaseConfigured && <p role="note" className="fga-note">Aperçu : la connexion n'est pas branchée ici.</p>}
+
+        {step === "gate" && (
+          <div key={auto ? "auto" : "gate"} className="fga-step">
+            {auto ? (
+              <div className="fga-auto" role="status">
+                <p className="fga-text">{auto.shown >= auto.code.length ? "Numéro confirmé" : "Confirmation du numéro…"}</p>
+                <div className="fga-cells">{auto.code.split("").map((c, i) => <span key={i} data-on={i === auto.shown}>{i < auto.shown ? c : ""}</span>)}</div>
+                {auto.shown >= auto.code.length && <CheckCircle2 />}
+              </div>
+            ) : (
+              <form onSubmit={(e) => { e.preventDefault(); confirmPhone(); }} noValidate>
+                {phoneField}
+                {errors.form && <p className="fga-err" role="alert"><AlertCircle />{errors.form}</p>}
+                {mainButton("Confirmer le numéro")}
+              </form>
             )}
+          </div>
+        )}
+
+        {step === "form" && (
+          <div key="form" className="fga-step">
+            <div className="fga-tabs" role="tablist" data-mode={mode}>
+              <span aria-hidden="true" />
+              <button type="button" role="tab" aria-selected={mode === "signin"} onClick={() => switchMode("signin")}>Connexion</button>
+              <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => switchMode("signup")}>Inscription</button>
+            </div>
+            {methods}
             <p className="fga-foot">
               {mode === "signup" ? "Déjà inscrit ?" : "Nouveau sur Free Gain ?"}{" "}
               <button type="button" className="fga-link" onClick={() => switchMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Se connecter" : "Créer un compte"}</button>
@@ -495,10 +497,9 @@ function Login() {
           <div key="code" className="fga-step">
             <p className="fga-text">{reset ? "Si un compte existe, un code vient d’être envoyé à " : "Saisissez le code envoyé à "}<b>{email}</b></p>
             <form onSubmit={verify} noValidate>
-              {reset && passwordField(true)}
               <CodeCells value={code} error={errors.code} onChange={(v) => { setCode(v); setErrors({}); }} />
               {note && <p className="fga-note" role="status">{note}</p>}
-              {mainButton("Confirmer", code.length < OTP_MIN)}
+              {mainButton("Confirmer", code.length < OTP_LENGTH)}
             </form>
             <p className="fga-foot">
               Pas reçu ? <button type="button" className="fga-link" onClick={() => void resend()} disabled={!!busy || wait > 0}>{wait > 0 ? `Renvoyer dans ${wait} s` : "Renvoyer le code"}</button>

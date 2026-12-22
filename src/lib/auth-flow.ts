@@ -1,9 +1,8 @@
 // Règles pures de la page de connexion : mot de passe proposé, code reçu par e-mail, messages d'erreur.
 
-/** Longueur du code Supabase : réglable dans le tableau de bord (6 à 10 chiffres). On accepte toutes ces longueurs. */
-export const OTP_MIN = 6;
-export const OTP_MAX = 10;
-export const cleanOtp = (v: string) => v.replace(/\D/g, "").slice(0, OTP_MAX);
+/** Longueur du code envoyé par Supabase (réglage « Email OTP Length » du tableau de bord). */
+export const OTP_LENGTH = 8;
+export const cleanOtp = (v: string) => v.replace(/\D/g, "").slice(0, OTP_LENGTH);
 
 /** Délai minimum entre deux envois d'e-mail (limite par défaut de Supabase). */
 export const RESEND_WAIT_S = 60;
