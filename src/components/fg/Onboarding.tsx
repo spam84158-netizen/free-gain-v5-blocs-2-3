@@ -50,7 +50,7 @@ export function Onboarding({ userId, children }: { userId: string; children: Rea
   useEffect(() => {
     void db.from("user_identity").select("full_name").eq("user_id", userId).maybeSingle()
       .then(({ data, error }) => {
-        if (data || error) { setIdentityDone(userId, (data as { full_name?: string } | null)?.full_name ?? null); setStep("ok"); }
+        if (data && !error) { setIdentityDone(userId, (data as { full_name?: string } | null)?.full_name ?? null); setStep("ok"); }
         else setStep("terms");
       });
   }, [userId]);
@@ -71,7 +71,7 @@ export function Onboarding({ userId, children }: { userId: string; children: Rea
     const iso = `${year}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
     const { error } = await db.rpc("save_identity", { _name: full, _birth: iso });
     setBusy(false);
-    if (error) { setErr(/underage/.test(error.message) ? "Vous devez avoir au moins 18 ans." : "Enregistrement impossible, réessayez."); return; }
+    if (error) { setErr(/underage/.test(error.message) ? "Vous devez avoir au moins 18 ans." : error.code === "PGRST202" ? "Base non prête : exécutez le SQL 026 dans Supabase." : "Enregistrement impossible, réessayez."); return; }
     setIdentityDone(userId, full);
     setStep("ok");
   };
