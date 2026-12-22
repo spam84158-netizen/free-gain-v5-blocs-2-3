@@ -13,6 +13,7 @@ import { clearSessionBackup } from "@/lib/session-backup";
 import { isNewAccount } from "@/lib/welcome";
 import { BonusPromoSheet } from "@/components/fg/BonusPromo";
 import { readCookieChoice } from "@/lib/cookie-consent";
+import { cleanLocalPhone, COUNTRIES, countryByCode, storedPhone } from "@/lib/countries";
 import { authMessage, cleanOtp, EXISTS_MESSAGE, OTP_LENGTH, otpMessage, readPending, RESEND_WAIT_S, savePending, suggestPassword } from "@/lib/auth-flow";
 
 export const Route = createFileRoute("/login")({
@@ -38,7 +39,6 @@ const safeDel = (k: string) => { try { localStorage.removeItem(k); } catch { /* 
 /** gate : numéro à confirmer avant tout ; form : connexion / inscription ; newpw : nouveau mot de passe ; code : code reçu par e-mail ; phone, password : derniers réglages d'un compte. */
 type Step = "gate" | "form" | "newpw" | "code" | "phone" | "password" | "done";
 type Errors = { phone?: string | undefined; email?: string | undefined; pw?: string | undefined; code?: string | undefined; form?: string | undefined };
-const PHONE_RE = /^\d{10}$/;
 
 function Field({ icon, error, children }: { icon: React.ReactNode; error?: string | undefined; children: React.ReactNode }) {
   return (
@@ -115,7 +115,12 @@ function Login() {
   const [busy, setBusy] = useState<"google" | "github" | "form" | null>(null);
   const [step, setStep] = useState<Step>("gate");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [country, setCountry] = useState(() => countryByCode(safeGet("fg-last-country")));
   const [phone, setPhone] = useState(() => safeGet("fg-last-phone"));
+  const fullPhone = storedPhone(phone, country);
+  const phoneValid = phone.length === country.digits;
+  const phoneError = `Entrez un numéro à ${country.digits} chiffres.`;
+  const rememberPhone = () => { safeSet("fg-last-phone", phone); safeSet("fg-last-country", country.code); };
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [code, setCode] = useState("");
@@ -189,8 +194,9 @@ function Login() {
   const claimPhone = async (p: string) => {
     const { error } = await db.rpc("claim_phone", { _phone: p });
     safeDel("fg-pending-phone");
-    // Fonction absente de la base : on ne bloque pas le joueur sur cette étape.
-    if (!error || error.code === "PGRST202") { if (session) safeSet(`fg-phone-ok-${session.user.id}`, "1"); finishAccount(); return; }
+    // Fonction absente de la base, ou qui n'accepte que les numéros ivoiriens : on ne bloque pas le joueur.
+    const otherCountry = p.startsWith("+") && !/phone_(taken|mismatch)/.test(error?.message ?? "");
+    if (!error || error.code === "PGRST202" || otherCountry) { if (session) safeSet(`fg-phone-ok-${session.user.id}`, "1"); finishAccount(); return; }
     const m = /phone_taken/.test(error.message) ? "Ce numéro est déjà utilisé par un autre compte." : /phone_mismatch/.test(error.message) ? "Ce compte est lié à un autre numéro de téléphone." : "Numéro refusé, réessayez.";
     toast.error(m);
     // Compte neuf : il garde sa session et saisit un autre numéro. Ancien compte : on déconnecte.
@@ -209,7 +215,7 @@ function Login() {
     handled.current = true;
     savePending(null); setBusy(null); endIntro();
     // Compte neuf : le numéro confirmé à l'entrée lui est rattaché, on ne le redemande pas.
-    const p = safeGet("fg-pending-phone") || (isNewAccount(session) ? safeGet("fg-last-phone") : "");
+    const p = safeGet("fg-pending-phone") || (isNewAccount(session) && phoneValid ? fullPhone : "");
     if (p) { void claimPhone(p); return; }
     if (!isNewAccount(session)) { nav({ to: "/" }); return; }
     if (safeGet(`fg-phone-ok-${session.user.id}`)) finishAccount(); else setStep("phone");
@@ -246,7 +252,7 @@ function Login() {
     setBusy("form");
     try {
       if (mode === "signup") {
-        safeSet("fg-pending-phone", phone); safeSet("fg-last-phone", phone);
+        safeSet("fg-pending-phone", fullPhone); rememberPhone();
         const { data, error } = await supabase.auth.signUp({ email: address, password: pw, options: { emailRedirectTo: `${window.location.origin}/login` } });
         if (error) { safeDel("fg-pending-phone"); setErrors({ form: authMessage(error) }); return; }
         // Supabase ne signale pas un compte existant par une erreur : il renvoie un utilisateur sans identité, et n'envoie rien.
@@ -329,16 +335,16 @@ function Login() {
   const backToForm = () => { savePending(null); safeDel("fg-pending-phone"); setReset(false); setPw(""); setErrors({}); setNote(""); setStep(phoneOk ? "form" : "gate"); };
 
   const confirmPhone = () => {
-    if (!PHONE_RE.test(phone)) { setErrors({ phone: "Entrez un numéro à 10 chiffres." }); return; }
-    setErrors({}); safeSet("fg-last-phone", phone);
+    if (!phoneValid) { setErrors({ phone: phoneError }); return; }
+    setErrors({}); rememberPhone();
     setAuto({ code: String(Math.floor(10000000 + Math.random() * 90000000)), shown: 0 });
   };
 
   const submitPhone = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!PHONE_RE.test(phone)) { setErrors({ phone: "Entrez un numéro à 10 chiffres." }); return; }
-    setErrors({}); safeSet("fg-last-phone", phone); setBusy("form");
-    void claimPhone(phone).finally(() => setBusy(null));
+    if (!phoneValid) { setErrors({ phone: phoneError }); return; }
+    setErrors({}); rememberPhone(); setBusy("form");
+    void claimPhone(fullPhone).finally(() => setBusy(null));
   };
 
   const submitNewPassword = async (e: React.FormEvent) => {
@@ -356,7 +362,7 @@ function Login() {
   const go = async (provider: "google" | "github") => {
     if (!supabaseConfigured) { toast("Aperçu : la connexion n'est pas branchée ici."); return; }
     if (mode === "signup") {
-      safeSet("fg-pending-phone", phone); safeSet("fg-last-phone", phone);
+      safeSet("fg-pending-phone", fullPhone); rememberPhone();
     } else safeDel("fg-pending-phone");
     savePending(null);
     setErrors({}); setBusy(provider);
@@ -391,8 +397,10 @@ function Login() {
 
   const phoneField = (
     <Field icon={<Phone />} error={errors.phone}>
-      <span className="pre">+225</span>
-      <input type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="Numéro de téléphone" aria-label="Numéro de téléphone" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); setErrors((x) => ({ ...x, phone: undefined })); }} />
+      <select className="pre" aria-label="Pays" value={country.code} onChange={(e) => { setCountry(countryByCode(e.target.value)); setPhone(""); setErrors({}); }}>
+        {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial}</option>)}
+      </select>
+      <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="Numéro de téléphone" aria-label="Numéro de téléphone" value={phone} onChange={(e) => { setPhone(cleanLocalPhone(e.target.value, country)); setErrors((x) => ({ ...x, phone: undefined })); }} />
     </Field>
   );
 

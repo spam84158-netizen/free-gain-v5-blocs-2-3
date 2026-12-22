@@ -1045,3 +1045,4 @@ html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
   .fga[data-step="code"] .fga-pad { gap: 8px; padding-block: 10px; }
   .fga[data-step="code"] .fga-pad button { height: 40px; font-size: 20px; }
 }
+.fga .fga-field select.pre { flex: none; min-height: 40px; border: 0; border-right: 2px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); }

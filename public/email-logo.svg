@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <rect width="600" height="600" rx="132" fill="#1c1412"/>
+  <rect x="16" y="16" width="568" height="568" rx="118" fill="none" stroke="#e52a30" stroke-width="10"/>
+  <g fill="#fff6e8" opacity=".7"><circle cx="92" cy="120" r="7"/><circle cx="508" cy="98" r="5"/><circle cx="530" cy="240" r="8"/><circle cx="66" cy="262" r="5"/><circle cx="160" cy="68" r="4"/></g>
+  <!-- dos de l'enveloppe, rabat ouvert -->
+  <path d="M86 300 L300 156 L514 300 Z" fill="#c81f27" stroke="#140d0b" stroke-width="12" stroke-linejoin="round"/>
+  <!-- lettre -->
+  <rect x="128" y="142" width="344" height="300" rx="30" fill="#fff6e8" stroke="#140d0b" stroke-width="12"/>
+  <!-- F -->
+  <path d="M184 196 H288 V232 H228 V258 H278 V292 H228 V346 H184 Z" fill="#1c1412"/>
+  <!-- G -->
+  <path d="M418 226 C405 204 385 192 360 192 C318 192 298 226 298 270 C298 318 322 348 362 348 C390 348 408 340 420 326 V262 H358 V294 H378 V310 C374 312 369 313 364 313 C346 313 342 296 342 270 C342 244 348 227 364 227 C374 227 382 233 388 244 Z" fill="#e52a30"/>
+  <!-- poche de l'enveloppe -->
+  <path d="M86 300 L300 430 L514 300 V478 Q514 506 486 506 H114 Q86 506 86 478 Z" fill="#ffd23f" stroke="#140d0b" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M94 498 L246 398 M506 498 L354 398" stroke="#140d0b" stroke-width="10" stroke-linecap="round"/>
+  <!-- code à 8 chiffres -->
+  <rect x="166" y="456" width="268" height="68" rx="34" fill="#140d0b" stroke="#fff6e8" stroke-width="7"/>
+  <g fill="#ffd23f"><circle cx="201" cy="490" r="9"/><circle cx="227" cy="490" r="9"/><circle cx="253" cy="490" r="9"/><circle cx="279" cy="490" r="9"/><circle cx="321" cy="490" r="9"/><circle cx="347" cy="490" r="9"/><circle cx="373" cy="490" r="9"/><circle cx="399" cy="490" r="9"/></g>
+  <!-- bonnet de Noël -->
+  <g stroke="#140d0b" stroke-width="11" stroke-linejoin="round">
+    <path d="M108 168 C116 98 158 66 214 70 C190 90 188 112 204 144 Z" fill="#e52a30"/>
+    <rect x="90" y="146" width="132" height="38" rx="19" fill="#fff" transform="rotate(-14 156 165)"/>
+    <circle cx="220" cy="74" r="22" fill="#fff"/>
+  </g>
+</svg>

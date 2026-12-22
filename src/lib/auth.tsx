@@ -2,8 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Session } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "@/lib/supabase/client";
 import { clearSessionBackup, readSessionBackup, readSessionBackups, saveSessionBackup } from "@/lib/session-backup";
-import { MAX_DEVICE_ACCOUNTS, registerDeviceAccount } from "@/lib/device-accounts";
-import { toast } from "sonner";
 
 export type Profile = { id: string; display_name: string | null; avatar_url: string | null; email: string | null; status: string; welcome_bonus: boolean; withdraw_verification_required?: boolean };
 export type Kyc = "none" | "pending" | "approved" | "rejected";
@@ -42,14 +40,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async (s: Session | null) => {
     if (!s) { setProfile(null); setIsAdmin(false); setKyc("none"); setProfileChecked(true); return; }
     const uid = s.user.id;
-    // Au plus 3 comptes différents par appareil : le 4e est déconnecté aussitôt.
-    if (!registerDeviceAccount(uid)) {
-      toast.error(`Limite atteinte : ${MAX_DEVICE_ACCOUNTS} comptes maximum sur cet appareil.`);
-      await clearSessionBackup();
-      await supabase.auth.signOut();
-      setProfile(null); setIsAdmin(false); setKyc("none"); setProfileChecked(true);
-      return;
-    }
     try {
     const [p, r, k] = await Promise.all([
       supabase.from("profiles").select("id, display_name, avatar_url, email, status, welcome_bonus, withdraw_verification_required").eq("id", uid).maybeSingle(),

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/image";
 import { useServerFn } from "@tanstack/react-start";
 import { startWaveCheckout } from "@/lib/wave.functions";
-import { COUNTRIES, DEFAULT_COUNTRY, cleanLocalPhone, countryByCode, showStoredPhone, storedPhone } from "@/lib/countries";
+import { COUNTRIES, DEFAULT_COUNTRY, cleanLocalPhone, countryByCode, isAllowedPhone, showStoredPhone, storedPhone } from "@/lib/countries";
 
 type Contact = { name: string; phone: string };
 const BOOK = "fg-numbers";
@@ -62,16 +62,16 @@ export function PayFlow({ mode, onClose, available, purpose = "wallet" }: { mode
   const uid = session?.user.id ?? "";
   const meKey = `${ME}:${uid}`, bookKey = `${BOOK}:${uid}`, lastKey = `fg-last-${mode}:${uid}`;
   useEffect(() => {
-    try { setMe(localStorage.getItem(meKey) ?? ""); setBook(JSON.parse(localStorage.getItem(bookKey) ?? "[]")); } catch { setBook([]); }
+    try { const m = localStorage.getItem(meKey) ?? ""; setMe(isAllowedPhone(m) ? m : ""); setBook((JSON.parse(localStorage.getItem(bookKey) ?? "[]") as Contact[]).filter((c) => isAllowedPhone(c.phone))); } catch { setBook([]); }
   }, [meKey, bookKey]);
   useEffect(() => {
-    void db.from("payment_numbers").select("name, phone").then(({ data, error }) => { if (!error && data?.length) setBook(data as Contact[]); });
+    void db.from("payment_numbers").select("name, phone").then(({ data, error }) => { if (!error && data?.length) setBook((data as Contact[]).filter((c) => isAllowedPhone(c.phone))); });
   }, [uid]);
   const chooseNetwork = (id: NetworkId) => {
     setNet(id);
     try {
       const last = JSON.parse(localStorage.getItem(lastKey) ?? "null") as Contact | null;
-      if (last?.phone) { setWho(last); setStep("amount"); return; } // la flèche retour permet de changer de numéro
+      if (last?.phone && isAllowedPhone(last.phone)) { setWho(last); setStep("amount"); return; } // la flèche retour permet de changer de numéro
     } catch { /* rien */ }
     setStep("number");
   };
