@@ -862,12 +862,12 @@ html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
 
 /* ===== Connexion (mouvement de la vidéo, polices et couleurs de Free Gain) : intro dessinée, en-tête sombre avec éclairs, feuille blanche ===== */
 .fga { position: relative; min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, var(--fg-red) 22%, var(--background)), var(--background) 72%); color: var(--foreground); font-family: var(--font-sans); }
-.fga-head { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 190px; padding: calc(var(--safe-top, 0px) + 22px) 22px 22px; text-align: center; opacity: 0; }
+.fga-head { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: calc(var(--safe-top, 0px) + 14px) 22px 18px; text-align: center; opacity: 0; }
 .fga-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; text-align: left; }
 .fga-head h1 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.035em; font-size: clamp(27px, 8vw, 34px); line-height: 1.1; animation: fga-up .45s both; }
 .fga-head > p { font-size: 13.5px; color: var(--muted-foreground); }
 .fga-brand, .fga-head h1, .fga-head > p { position: relative; z-index: 1; }
-.fga-sheet { --foreground: var(--ink); --muted-foreground: oklch(0.45 0.03 50); --edge: var(--ink); position: relative; width: 100%; max-width: 440px; margin: 0 auto; padding: 20px 20px calc(var(--safe-bottom, 0px) + 14px); border-radius: 30px 30px 0 0; border: 2px solid var(--ink); border-bottom: 0; box-shadow: 0 -5px 0 var(--fg-red); background: var(--cream); color: var(--ink); transform: translateY(105%); }
+.fga-sheet { z-index: 2; flex: 1 0 auto; --foreground: var(--ink); --muted-foreground: oklch(0.45 0.03 50); --edge: var(--ink); position: relative; width: 100%; max-width: 440px; margin: 0 auto; padding: 20px 20px calc(var(--safe-bottom, 0px) + 14px); border-radius: 30px 30px 0 0; border: 2px solid var(--ink); border-bottom: 0; box-shadow: 0 -5px 0 var(--fg-red); background: var(--cream); color: var(--ink); transform: translateY(105%); }
 .fga[data-in="true"] .fga-head { opacity: 1; transition: opacity .6s; }
 .fga[data-in="true"] .fga-sheet { transform: none; transition: transform .75s cubic-bezier(.2,.85,.25,1) .1s; }
 .fga[data-leave="true"] { animation: fga-leave .45s .65s forwards; }
@@ -960,3 +960,75 @@ html.dark .fg-stage .bg-card { background-color: #0c0a12b3; }
 .fga-count { margin: -4px 0 12px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted-foreground); }
 .fga-intro-text .fg-wordmark, .fga-brand .fg-wordmark { text-align: center; }
 .fga-brand .fg-wordmark { font-size: 22px; }
+
+/* Connexion : s'adapte à la taille choisie dans Mon compte (70 à 130 %). La feuille occupe le bas de l'écran, au-dessus du décor. */
+.fga-row { flex-wrap: wrap; }
+.fga-alt { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 999px; border: 2px dashed var(--ink); font-family: var(--font-display); font-size: 13.5px; font-weight: 800; }
+.fga-alt svg { width: 16px; height: 16px; }
+.fga-ok { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 11px 14px; border-radius: 16px; border: 2px solid var(--ink); background: #fff; font-size: 14px; font-weight: 800; }
+.fga-ok svg { flex: none; width: 18px; height: 18px; color: oklch(0.55 0.15 150); }
+.fga-ok span { flex: 1; min-width: 0; }
+.fga-ok .fga-link { font-size: 12px; }
+@media (max-width: 340px) {
+  .fga-head { padding-inline: 14px; }
+  .fga-head h1 { font-size: 24px; }
+  .fga-sheet { padding-inline: 14px; }
+  .fga-social { grid-template-columns: 1fr; }
+}
+/* Grand écran (tablette, ordinateur) : une carte entière, centrée. */
+@media (min-width: 600px) and (min-height: 760px) {
+  .fga { justify-content: center; padding-bottom: 24px; }
+  .fga-head { flex: 0 0 auto; max-height: none; }
+  .fga-sheet { flex: 0 0 auto; border-bottom: 2px solid var(--ink); border-radius: 30px; }
+}
+/* Ouverture du compte */
+.fgo-bar { display: flex; gap: 6px; margin-bottom: 18px; }
+.fgo-bar i { flex: 1; height: 8px; border-radius: 8px; border: 2px solid var(--ink); background: #fff; }
+.fgo-bar i[data-on="true"] { background: var(--fg-yellow); }
+.fgo-box { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; padding: 14px; border-radius: 16px; border: 2px solid var(--ink); background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.fgo-box[data-on="true"] { background: color-mix(in oklab, var(--fg-yellow) 30%, #fff); }
+.fgo-box input { flex: none; width: 22px; height: 22px; accent-color: var(--fg-red); }
+.fgo-box a { color: oklch(0.5 0.21 26); font-weight: 800; text-decoration: underline; }
+.fgo-wheels { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+.fgo-col { min-width: 0; }
+.fgo-col small { display: block; margin-bottom: 6px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.fgo-wheel { height: 136px; padding: 44px 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; border-radius: 16px; border: 2px solid var(--ink); background: #fff; }
+.fgo-wheel::-webkit-scrollbar { display: none; }
+.fga .fgo-wheel button { display: block; width: 100%; height: 44px; min-height: 0; scroll-snap-align: center; font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
+.fga .fgo-wheel button[aria-selected="true"] { background: var(--fg-yellow); color: var(--ink); font-weight: 800; }
+.fgo-age { margin: 14px 0; text-align: center; font-family: var(--font-display); font-size: 17px; font-weight: 800; }
+.fgo-age[data-bad="true"] { color: oklch(0.5 0.21 26); font-size: 13.5px; }
+
+/* Saisie du code : en-tête réduit, cases et clavier à chiffres. */
+.fga[data-step="code"] .fga-head { gap: 2px; padding-bottom: 12px; }
+.fga[data-step="code"] .fga-head h1 { font-size: 23px; }
+.fga[data-step="code"] .fga-brand { margin-bottom: 2px; }
+.fga[data-step="code"] .fga-head > p { display: none; }
+.fga-code { margin-bottom: 12px; }
+.fga-cells { position: relative; display: flex; justify-content: center; gap: 6px; }
+.fga-cells span { display: grid; place-items: center; flex: 1; min-width: 0; max-width: 46px; height: 50px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.fga-cells[data-long="true"] { gap: 3px; }
+.fga-cells[data-long="true"] span { font-size: 17px; border-radius: 8px; }
+.fga-cells span[data-on="true"] { box-shadow: 0 4px 0 var(--fg-yellow); }
+.fga-cells[data-bad="true"] { animation: fga-shake .42s; }
+.fga-cells[data-bad="true"] span { border-color: var(--fg-red); }
+.fga .fga-cells input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+.fga[data-step="code"] .fga-sheet { display: flex; flex-direction: column; padding-bottom: 0; }
+.fga[data-step="code"] .fga-step { display: flex; flex: 1; flex-direction: column; }
+.fga[data-step="code"] .fga-legal { display: none; }
+.fga[data-step="code"] .fga-foot { margin-top: 12px; }
+.fga[data-step="code"] .fga-back { margin: 8px auto 12px; }
+.fga-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 6px; margin: auto -20px 0; padding: 7px 6px calc(var(--safe-bottom, 0px) + 10px); background: #d1d4da; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "DM Sans", system-ui, sans-serif; }
+.fga .fga-pad button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 48px; border-radius: 6px; background: #fff; box-shadow: 0 1px 0 #898b8f; color: #000; line-height: 1; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+.fga-pad b { font-size: 25px; font-weight: 400; }
+.fga-pad small { height: 10px; margin-top: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: .16em; }
+.fga .fga-pad button:active:not(:disabled) { background: #b3b7c0; }
+.fga .fga-pad button.bare { background: transparent; box-shadow: none; font-size: 15px; font-weight: 500; }
+.fga .fga-pad button.bare:active:not(:disabled) { background: #fff; }
+.fga .fga-pad button:disabled { opacity: .4; }
+.fga-pad svg { width: 25px; height: 25px; }
+@media (max-width: 340px) { .fga-pad { margin-inline: -14px; } }
+@media (min-width: 600px) and (min-height: 760px) { .fga-pad { border-radius: 0 0 28px 28px; } }
+.fga-auto { display: grid; gap: 14px; padding: 18px 0 8px; }
+.fga-auto .fga-text { margin: 0; font-weight: 800; }
+.fga-auto > svg { justify-self: center; width: 40px; height: 40px; color: oklch(0.55 0.15 150); }

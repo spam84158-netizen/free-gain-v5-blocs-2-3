@@ -1,69 +1,133 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertCircle, ArrowLeft, User } from "lucide-react";
 import { db } from "@/lib/db";
+import { setIdentityDone } from "@/lib/welcome";
+import { Logo } from "./Logo";
+import { Wordmark } from "./AuthScene";
 
 const MONTHS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
-const Y = new Date().getFullYear();
+const ROW = 44;
 
-function Wheel({ items, value, onChange }: { items: (string | number)[]; value: number; onChange: (i: number) => void }) {
+/** Colonne à faire défiler (ou à toucher) pour choisir une valeur. */
+function Wheel({ label, items, value, onChange }: { label: string; items: (string | number)[]; value: number; onChange: (i: number) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (box.current) box.current.scrollTop = value * ROW; // position de départ seulement
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <div ref={(el) => { if (el && !el.dataset.init) { el.dataset.init = "1"; el.scrollTop = value * 44; } }}
-      onScroll={(e) => onChange(Math.max(0, Math.min(items.length - 1, Math.round(e.currentTarget.scrollTop / 44))))}
-      className="h-[132px] flex-1 snap-y snap-mandatory overflow-y-auto rounded-xl border-2 border-edge py-[44px]">
-      {items.map((t, i) => <div key={t} className={`flex h-11 snap-center items-center justify-center ${i === value ? "bg-fg-yellow font-bold text-ink" : "opacity-50"}`}>{t}</div>)}
+    <div className="fgo-col">
+      <small>{label}</small>
+      <div ref={box} className="fgo-wheel" role="listbox" aria-label={label}
+        onScroll={(e) => onChange(Math.max(0, Math.min(items.length - 1, Math.round(e.currentTarget.scrollTop / ROW))))}>
+        {items.map((t, i) => <button type="button" role="option" aria-selected={i === value} key={t} onClick={() => box.current?.scrollTo({ top: i * ROW, behavior: "smooth" })}>{t}</button>)}
+      </div>
     </div>
   );
 }
 
+function ageOn(y: number, m: number, d: number) {
+  const now = new Date();
+  return now.getFullYear() - y - (now.getMonth() < m || (now.getMonth() === m && now.getDate() < d) ? 1 : 0);
+}
+
+type Step = "load" | "terms" | "birth" | "name" | "ok";
+const TITLES = { terms: "Avant de continuer.", birth: "Votre âge.", name: "Votre nom." };
+const SUBTITLES = { terms: "Deux cases à cocher.", birth: "Faites défiler le jour, le mois et l’année.", name: "Dernière étape avant d’ouvrir votre compte." };
+
+/** Ouverture du compte : conditions et confidentialité, date de naissance, puis nom. */
 export function Onboarding({ userId, children }: { userId: string; children: ReactNode }) {
-  const [step, setStep] = useState<"load" | "name" | "terms" | "birth" | "ok">("load");
+  const [step, setStep] = useState<Step>("load");
   const [name, setName] = useState("");
-  const [a, setA] = useState(false);
-  const [b, setB] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
+  const years = useRef(Array.from({ length: 90 }, (_, i) => new Date().getFullYear() - i)).current;
   const [d, setD] = useState(0);
   const [m, setM] = useState(0);
   const [y, setY] = useState(20);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
-    void db.from("user_identity").select("user_id").eq("user_id", userId).maybeSingle()
-      .then(({ data, error }) => setStep(data || error ? "ok" : "name"));
+    void db.from("user_identity").select("full_name").eq("user_id", userId).maybeSingle()
+      .then(({ data, error }) => {
+        if (data || error) { setIdentityDone(userId, (data as { full_name?: string } | null)?.full_name ?? null); setStep("ok"); }
+        else setStep("terms");
+      });
   }, [userId]);
+
   if (step === "ok") return <>{children}</>;
   if (step === "load") return <div className="min-h-screen bg-background" />;
-  const years = Array.from({ length: 90 }, (_, i) => Y - i);
-  const save = async () => {
-    const day = new Date(years[y]!, m, d + 1);
-    if (day.getMonth() !== m) return setErr("Cette date n’existe pas.");
-    const iso = `${years[y]}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
-    const { error } = await db.rpc("save_identity", { _name: name, _birth: iso });
-    if (error) return setErr(/underage/.test(error.message) ? "Vous devez avoir au moins 18 ans." : "Enregistrement impossible, réessayez.");
+
+  const year = years[y]!;
+  const exists = new Date(year, m, d + 1).getMonth() === m;
+  const age = ageOn(year, m, d + 1);
+  const index = step === "terms" ? 0 : step === "birth" ? 1 : 2;
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const full = name.trim();
+    if (full.length < 2) { setErr("Entrez votre nom."); return; }
+    setBusy(true); setErr("");
+    const iso = `${year}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
+    const { error } = await db.rpc("save_identity", { _name: full, _birth: iso });
+    setBusy(false);
+    if (error) { setErr(/underage/.test(error.message) ? "Vous devez avoir au moins 18 ans." : "Enregistrement impossible, réessayez."); return; }
+    setIdentityDone(userId, full);
     setStep("ok");
   };
-  const btn = "ink-btn min-h-12 w-full bg-fg-yellow text-ink disabled:opacity-40";
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
-      <div className="w-full max-w-sm space-y-4 rounded-3xl border-2 border-edge bg-card p-5">
-        {step === "name" && <>
-          <h1 className="text-xl font-bold">Comment vous appelez-vous ?</h1>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom et prénom" className="min-h-12 w-full rounded-xl border-2 border-edge bg-background px-3" />
-          <button className={btn} disabled={name.trim().length < 2} onClick={() => setStep("terms")}>Continuer</button>
-        </>}
-        {step === "terms" && <>
-          <h1 className="text-xl font-bold">Avant de continuer</h1>
-          <label className="flex gap-3"><input type="checkbox" checked={a} onChange={(e) => setA(e.target.checked)} /><span>J’accepte les <a className="underline" href="/terms">conditions d’utilisation</a> et la <a className="underline" href="/privacy-policy">politique de confidentialité</a>.</span></label>
-          <label className="flex gap-3"><input type="checkbox" checked={b} onChange={(e) => setB(e.target.checked)} /><span>Je certifie avoir 18 ans ou plus.</span></label>
-          <button className={btn} disabled={!a || !b} onClick={() => setStep("birth")}>Continuer</button>
-        </>}
-        {step === "birth" && <>
-          <h1 className="text-xl font-bold">Votre date de naissance</h1>
-          <div className="flex gap-2">
-            <Wheel items={Array.from({ length: 31 }, (_, i) => i + 1)} value={d} onChange={setD} />
-            <Wheel items={MONTHS} value={m} onChange={setM} />
-            <Wheel items={years} value={y} onChange={setY} />
+    <div className="fga" data-in="true">
+      <header className="fga-head">
+        <div className="fga-brand"><Logo size={34} /><Wordmark /></div>
+        <h1 key={step}>{TITLES[step]}</h1>
+        <p>{SUBTITLES[step]}</p>
+      </header>
+      <main className="fga-sheet">
+        <div className="fgo-bar" role="img" aria-label={`Étape ${index + 1} sur 3`}>{[0, 1, 2].map((i) => <i key={i} data-on={i <= index} />)}</div>
+
+        {step === "terms" && (
+          <div key="terms" className="fga-step">
+            <label className="fgo-box" data-on={terms}>
+              <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+              <span>J’accepte les <a href="/terms" target="_blank" rel="noopener">conditions d’utilisation</a>.</span>
+            </label>
+            <label className="fgo-box" data-on={privacy}>
+              <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} />
+              <span>J’accepte la <a href="/privacy-policy" target="_blank" rel="noopener">politique de confidentialité</a>.</span>
+            </label>
+            <button type="button" className="fga-btn" disabled={!terms || !privacy} onClick={() => setStep("birth")}>Continuer</button>
           </div>
-          {err && <p role="alert" className="text-sm text-fg-amber">{err}</p>}
-          <button className={btn} onClick={save}>Confirmer</button>
-        </>}
-      </div>
+        )}
+
+        {step === "birth" && (
+          <div key="birth" className="fga-step">
+            <div className="fgo-wheels">
+              <Wheel label="Jour" items={Array.from({ length: 31 }, (_, i) => i + 1)} value={d} onChange={setD} />
+              <Wheel label="Mois" items={MONTHS} value={m} onChange={setM} />
+              <Wheel label="Année" items={years} value={y} onChange={setY} />
+            </div>
+            <p className="fgo-age" data-bad={!exists || age < 18} aria-live="polite">
+              {!exists ? "Cette date n’existe pas." : age < 18 ? "Vous devez avoir au moins 18 ans." : `Vous avez ${age} ans`}
+            </p>
+            <button type="button" className="fga-btn" disabled={!exists || age < 18} onClick={() => setStep("name")}>Continuer</button>
+            <button type="button" className="fga-back" onClick={() => setStep("terms")}><ArrowLeft />Retour</button>
+          </div>
+        )}
+
+        {step === "name" && (
+          <form key="name" className="fga-step" onSubmit={save} noValidate>
+            <div className="fga-group">
+              <label className="fga-field" data-bad={!!err}><User />
+                <input autoComplete="name" maxLength={60} placeholder="Nom et prénom" aria-label="Nom et prénom" value={name} onChange={(e) => { setName(e.target.value); setErr(""); }} />
+              </label>
+              {err && <p className="fga-err" role="alert"><AlertCircle />{err}</p>}
+            </div>
+            <button type="submit" className="fga-btn" disabled={busy || name.trim().length < 2}>Ouvrir mon compte</button>
+            <button type="button" className="fga-back" onClick={() => { setErr(""); setStep("birth"); }}><ArrowLeft />Retour</button>
+          </form>
+        )}
+      </main>
     </div>
   );
 }

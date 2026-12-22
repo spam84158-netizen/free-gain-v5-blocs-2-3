@@ -42,7 +42,7 @@ export function authMessage(e: AuthErr): string {
   return msg || "Une erreur est survenue. Réessayez.";
 }
 
-export const EXISTS_MESSAGE = "Un compte existe déjà avec cet email : aucun code n'est envoyé. Connectez-vous, utilisez Google, ou « Mot de passe oublié ? ».";
+export const EXISTS_MESSAGE = "Un compte existe déjà avec cet email. Connectez-vous, utilisez Google, ou créez un nouveau mot de passe.";
 
 /** Supabase répond la même erreur pour un code faux, remplacé ou expiré : on précise seulement ce qu'on sait. */
 export function otpMessage(e: AuthErr, sentAt: number, now = Date.now()): string {
@@ -55,7 +55,7 @@ export function otpMessage(e: AuthErr, sentAt: number, now = Date.now()): string
 
 // --- Inscription en cours : survit à la fermeture de l'application pendant qu'on lit l'e-mail (jamais le mot de passe). ---
 const PENDING = "fg-pending-email";
-export type PendingEmail = { email: string; sentAt: number };
+export type PendingEmail = { email: string; sentAt: number; reset?: boolean };
 export function readPending(now = Date.now()): PendingEmail | null {
   try {
     const p = JSON.parse(localStorage.getItem(PENDING) ?? "null") as PendingEmail | null;

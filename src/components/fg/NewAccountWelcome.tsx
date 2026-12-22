@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Volume2, VolumeX } from "lucide-react";
 import { Logo } from "./Logo";
+import { XmasScene } from "./XmasScene";
+import { Snow } from "./Festive";
 import { useAuth } from "@/lib/auth";
-import { friendlyName, isNewAccount, markWelcomed, SHOW_INTRO_EVENT } from "@/lib/welcome";
+import { friendlyName, isNewAccount, markWelcomed, SHOW_INTRO_EVENT, useIdentityDone } from "@/lib/welcome";
 import { setVoiceWanted, speak, stopSpeaking, voiceAvailable, voiceWanted } from "@/lib/voice-guide";
 
 const LAST_ACTIVE_KEY = "fg-last-active-time";
@@ -32,6 +34,8 @@ export function NewAccountWelcome() {
   const { session, profile } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const uid = session?.user.id;
+  const identity = useIdentityDone();
+  const ready = !!uid && identity?.uid === uid;
   const [open, setOpen] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
@@ -42,12 +46,12 @@ export function NewAccountWelcome() {
 
   // On ne l'affiche pas sur /login : la page de connexion finit d'abord (rattachement du numéro), puis la bienvenue arrive.
   useEffect(() => {
-    if (open || !session || path.startsWith("/login")) return;
+    if (open || !session || !ready || path.startsWith("/login")) return;
     if (isNewAccount(session)) setOpen(true);
-  }, [session, path, open]);
+  }, [session, ready, path, open]);
 
   const meta = session?.user.user_metadata as { full_name?: string; name?: string; user_name?: string } | undefined;
-  const name = friendlyName(profile?.display_name, meta?.full_name, meta?.name, meta?.user_name);
+  const name = friendlyName(identity?.name, profile?.display_name, meta?.full_name, meta?.name, meta?.user_name);
   const text = useMemo(
     () => `Bienvenue ${name} ! Nous sommes vraiment très heureux de vous accueillir sur Christmas Free Gain. Votre compte est prêt. Prenez votre temps pour découvrir les paris, le casino et les bonus du jour. Et surtout, amusez-vous, en jouant toujours avec mesure. ${name}, vous êtes ici chez vous !`,
     [name],
@@ -102,7 +106,9 @@ export function NewAccountWelcome() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[90] overflow-y-auto bg-background" role="dialog" aria-modal="true" aria-label={`Bienvenue ${name}`}>
-    <div className="fg-lg">
+    <XmasScene />
+    <Snow count={26} />
+    <div className="fg-lg" style={{ background: "transparent", zIndex: 2 }}>
       <div className="fg-lg-bg" aria-hidden="true">
         <span className="fg-lg-orb a" /><span className="fg-lg-orb b" /><span className="fg-lg-orb c" />
         <span className="fg-lg-grid" />
@@ -117,7 +123,7 @@ export function NewAccountWelcome() {
             <span className="fg-lg-wave" aria-hidden="true"><i /><i /><i /><i /></span>
           </div>
         </div>
-        <p className="fg-lg-sub" style={{ marginTop: 14 }}>Bienvenue</p>
+        <p className="fg-lg-sub" style={{ marginTop: 14 }}>Votre compte est ouvert · Bienvenue</p>
         <h1 className="fg-lg-title fg-lg-shine" style={{ fontSize: "2.2rem" }}>{name} !</h1>
       </div>
 

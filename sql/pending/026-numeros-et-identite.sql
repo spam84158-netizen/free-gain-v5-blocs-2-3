@@ -4,6 +4,7 @@ create table if not exists public.payment_numbers (
   name text not null default 'Moi',
   primary key (user_id, phone));
 alter table public.payment_numbers enable row level security;
+drop policy if exists pn_own on public.payment_numbers;
 create policy pn_own on public.payment_numbers for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on public.payment_numbers to authenticated;
 create or replace function public.pn_max3() returns trigger language plpgsql as $$
@@ -19,6 +20,7 @@ create table if not exists public.user_identity (
   user_id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null, birth_date date not null, accepted_at timestamptz not null default now());
 alter table public.user_identity enable row level security;
+drop policy if exists ui_read on public.user_identity;
 create policy ui_read on public.user_identity for select to authenticated using (user_id = auth.uid());
 grant select on public.user_identity to authenticated;
 create or replace function public.save_identity(_name text, _birth date) returns void

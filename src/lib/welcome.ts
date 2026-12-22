@@ -1,4 +1,5 @@
 // Page de bienvenue d'un compte tout neuf : affichée une seule fois par compte, juste après l'inscription.
+import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 
 const KEY = (uid: string) => `fg-welcomed-${uid}`;
@@ -29,3 +30,15 @@ export function friendlyName(...candidates: (string | null | undefined)[]): stri
 
 /** Demande à l'écran « Bon retour » (avec la musique) de s'afficher tout de suite. */
 export const SHOW_INTRO_EVENT = "fg:show-intro";
+
+// La page de bienvenue attend la fin des étapes d'ouverture du compte (conditions, naissance, nom).
+type Identity = { uid: string; name: string | null };
+let identity: Identity | null = null;
+const listeners = new Set<() => void>();
+export function setIdentityDone(uid: string, name: string | null = null) {
+  if (identity?.uid === uid && identity.name === name) return;
+  identity = { uid, name };
+  listeners.forEach((l) => l());
+}
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const useIdentityDone = () => useSyncExternalStore(subscribe, () => identity, () => null);
