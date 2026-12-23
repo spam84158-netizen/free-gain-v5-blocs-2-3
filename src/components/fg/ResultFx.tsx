@@ -3,13 +3,17 @@ import { useStore } from "@/lib/store";
 import { useSettings } from "@/lib/settings";
 import { fmtF } from "@/lib/format";
 
+// Dernier résultat déjà montré : gardé même quand la page change et recrée ce composant.
+let lastShown = 0;
+
 /** Full-screen win / loss animation, triggered by store.fx. */
 export function ResultFx() {
   const { fx } = useStore();
   const { animations } = useSettings();
   const [cur, setCur] = useState<typeof fx>(null);
   useEffect(() => {
-    if (!fx || (fx.kind === "win" && !animations.win) || (fx.kind === "loss" && !animations.loss)) return;
+    if (!fx || fx.id === lastShown || Date.now() - fx.id > 3000 || (fx.kind === "win" && !animations.win) || (fx.kind === "loss" && !animations.loss)) return;
+    lastShown = fx.id;
     setCur(fx);
     const t = setTimeout(() => setCur(null), fx.kind === "win" ? 1800 : 1200);
     return () => clearTimeout(t);

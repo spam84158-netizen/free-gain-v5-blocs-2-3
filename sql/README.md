@@ -34,3 +34,4 @@ Si une erreur cite une table ou une fonction absente, ne forcez pas : envoyez le
 - 018-correctif-acceptation-depot.sql — Corrige « déjà traité » à l'acceptation d'un dépôt (bonus non éligible). À exécuter après 017.
 - 019-bonus-200-groupe-videos-maj.sql — Bonus 200 % (dès 3 000 F, pièce approuvée), identité coupée pour les retraits, anti-doublon des dépôts, vidéos dans les annonces, Petit groupe, notification de mise à jour. À exécuter après 018.
 - 020-groupe-membres.sql — Liste des membres de la Communauté (nom + photo, jamais l'e-mail). Facultatif : sans lui, seuls les membres fictifs sont listés. À exécuter après 019.
+- 027-penalty-serveur.sql — Penalty joué par le serveur + verrou contre le solde inventé. À exécuter AVANT de déployer la v112. Testé sur PostgreSQL 16 avec des tables simulées.

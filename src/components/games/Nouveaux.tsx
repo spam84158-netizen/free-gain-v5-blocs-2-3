@@ -1,5 +1,5 @@
 // Quatre jeux au principe différent : Keno, Carte à gratter, Dragon Tigre, Course de chevaux (retour joueur ≈ 95-96 %).
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { askTopUp } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
@@ -16,8 +16,16 @@ function useRound(name: string) {
   const round = (draw: () => number, delay = 0) => {
     if (!take(stake, name)) { askTopUp(); return; }
     const win = Math.floor(stake * draw());
-    if (win > 0) pay(win, name);
-    window.setTimeout(() => { if (win > 0) { sfx("cash"); toast.success(`Gagné ${fmtF(win)}`); } else { sfx("lose"); toast.error("Perdu"); } }, delay);
+    // Le gain est crédité à la fin de l'animation (ou si la page se ferme avant).
+    let done = false;
+    const settle = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("pagehide", settle);
+      if (win > 0) { pay(win, name); sfx("cash"); toast.success(`Gagné ${fmtF(win)}`); } else { sfx("lose"); toast.error("Perdu"); }
+    };
+    window.addEventListener("pagehide", settle);
+    window.setTimeout(settle, delay);
   };
   return { stake, setStake, round };
 }
@@ -115,47 +123,83 @@ export function DragonTiger() {
   );
 }
 
-const HORSES = [["Éclair", 0.35, 2.74], ["Baoulé", 0.25, 3.84], ["Harmattan", 0.2, 4.8], ["Lagune", 0.12, 8], ["Surprise", 0.08, 12]] as const;
+const HORSES = [["Éclair", 0.4, 2.4, "#c81e28"], ["Baoulé", 0.3, 3.2, "#1e5ad2"], ["Harmattan", 0.2, 4.8, "#e6aa00"], ["Lagune", 0.1, 9.6, "#8232b4"]] as const;
+const TIMES = [60000, 75000, 90000]; // durée pour 1, 2, 3 tours
+const PX = 0.3; // défilement en pixels par milliseconde
 
-const COLORS = ["#c81e28", "#1e5ad2", "#e6aa00", "#8232b4", "#e6e6e6"];
+function Horse({ n, run, delay = 0, className }: { n: number; run: boolean; delay?: number; className: string }) {
+  return <div role="img" aria-label={`Cheval ${n}`} className={cn("aspect-[240/193] bg-no-repeat", className)} style={{ backgroundImage: `url(/chevaux/jockey-${n}.webp)`, backgroundSize: "1200% 100%", animation: run ? `fg-course .53s steps(12, jump-none) -${delay}s infinite` : "none" }} />;
+}
 
 export function HorseRace() {
   const g = useRound("Course de chevaux");
   const [mine, setMine] = useState(0);
-  const [pos, setPos] = useState([0, 0, 0, 0, 0]);
+  const [laps, setLaps] = useState(1);
+  const [pos, setPos] = useState([0, 0, 0, 0]);
   const [busy, setBusy] = useState(false);
-  const [noPhoto, setNoPhoto] = useState<number[]>([]);
+  const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const hoof = (ac: AudioContext) => [0, 0.09, 0.18].forEach((d) => {
+    const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + d;
+    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.07);
+    v.gain.setValueAtTime(0.35, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    o.connect(v).connect(ac.destination); o.start(t); o.stop(t + 0.09);
+  });
   const play = () => {
     if (busy) return;
+    const time = TIMES[laps - 1]!, total = time * PX;
     g.round(() => {
       let r = Math.random(), w = 0;
       while (w < HORSES.length - 1 && r >= HORSES[w]![1]) { r -= HORSES[w]![1]; w++; }
       setBusy(true);
-      setPos([0, 0, 0, 0, 0]);
-      window.setTimeout(() => setPos(HORSES.map((_, i) => (i === w ? 100 : 45 + rnd(45)))), 60);
-      window.setTimeout(() => setBusy(false), 2600);
+      // Retard à l'arrivée : 0 pour le gagnant, quelques longueurs pour les autres.
+      const gap = HORSES.map((_, i) => (i === w ? 0 : 25 + Math.random() * 55));
+      const phase = HORSES.map(() => Math.random() * 6);
+      const ac = new AudioContext();
+      const t0 = performance.now();
+      let beat = 0;
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / time);
+        // Les chevaux se dépassent sans arrêt, puis l'écart final se creuse au sprint.
+        const t = (k * time) / 1000, fight = Math.pow(Math.sin(Math.PI * k), 0.3);
+        setPos(gap.map((g, i) => Math.max(0, total * k + fight * (50 * Math.sin(t * 0.7 + phase[i]!) + 25 * Math.sin(t * 1.9 + phase[i]! * 2)) - g * Math.pow(k, 12))));
+        if (now - beat > 380) { beat = now; hoof(ac); }
+        if (k < 1) frame.current = requestAnimationFrame(step);
+        else { setBusy(false); void ac.close(); }
+      };
+      frame.current = requestAnimationFrame(step);
       return w === mine ? HORSES[w]![2] : 0;
-    }, 2500);
+    }, time);
   };
+  const lead = Math.max(...pos), total = TIMES[laps - 1]! * PX;
+  const first = pos.indexOf(lead);
   return (
-    <Panel {...g} label="Départ" onPlay={play}>
-      <div className="space-y-1">
-        {HORSES.map(([name, , m], i) => (
-          <button key={name} onClick={() => !busy && setMine(i)} className={cn("relative block h-20 w-full rounded-lg border-2 text-left text-white", mine === i ? "border-[#f5be32]" : "border-transparent")} style={{ background: "#78522d" }}>
-            <span className="absolute left-2 top-1 text-xs font-bold">{i + 1}. {name} · x{m}</span>
-            <span className="absolute inset-y-0 right-1 w-2 bg-[repeating-linear-gradient(#fff_0_7px,#000_7px_14px)]" />
-            {noPhoto.includes(i) ? (
-            <svg viewBox="-35 -10 145 95" className="absolute bottom-0 h-10" style={{ left: `calc(${pos[i]! * 0.75}% + 4px)`, transition: "left 2.4s cubic-bezier(.3,.2,.6,1)" }}>
-              <path d="M0 35L55 28L75 5L98 14L108 30L88 30L75 45L70 58H15ZM5 38L-35 30L-20 52Z" fill="#231208" />
-              <path d="M16 52L8 80M30 52L38 80M58 52L52 80M72 52L90 80" stroke="#231208" strokeWidth="8" />
-              <path d="M25 32L35 4L55 10L45 32Z" fill={COLORS[i]} /><circle cx="52" cy="2" r="10" fill={COLORS[i]} />
-            </svg>
-            ) : (
-              <img src={`/chevaux/${i + 1}.webp`} alt="" onError={() => setNoPhoto((a) => [...a, i])} className={cn("absolute bottom-0 h-16 w-24 object-contain", busy && "fg-galop")} style={{ left: `calc((100% - 6.5rem) * ${pos[i]! / 100} + 4px)`, transition: "left 2.4s cubic-bezier(.3,.2,.6,1)", animationDelay: `-${i * 0.09}s` }} />
-            )}
+    <Panel {...g} label={busy ? "Course en cours" : "Départ"} onPlay={play}>
+      <div className="mb-2 grid grid-cols-4 gap-1">
+        {HORSES.map(([name, , m, c], i) => (
+          <button key={name} disabled={busy} onClick={() => setMine(i)} className={cn("press rounded-lg border-2 p-1 text-xs font-bold", mine === i ? "border-[#f5be32]" : "border-transparent")}>
+            <span className="mx-auto flex size-7 items-center justify-center rounded-full text-white" style={{ background: c }}>{i + 1}</span>
+            {name}<br />x{m}
           </button>
         ))}
       </div>
+      <Horse n={mine + 1} className="mx-auto w-40" run />
+      <div className="my-2 grid grid-cols-3 gap-1">
+        {[1, 2, 3].map((n) => <button key={n} disabled={busy} onClick={() => { setLaps(n); setPos([0, 0, 0, 0]); }} className={choice(laps === n)}>{n} tour{n > 1 ? "s" : ""} · {TIMES[n - 1]! / 1000}s</button>)}
+      </div>
+      <p className="text-xs font-bold">Tour {Math.min(laps, 1 + Math.floor((lead / total) * laps))}/{laps}{lead > 0 && ` · En tête : n°${first + 1} ${HORSES[first]![0]}`}{lead > total * 0.85 && busy && " · SPRINT FINAL !"}</p>
+      <div className="h-14 rounded-t-lg" style={{ background: "radial-gradient(circle,#f0ad4e 2px,transparent 3px) 0 0/13px 11px, radial-gradient(circle,#eee 2px,transparent 3px) 6px 5px/17px 13px, #14213d", backgroundPositionX: -lead * 0.3 }} />
+      <div className="relative h-[22rem] overflow-hidden rounded-b-lg" style={{ background: "repeating-linear-gradient(90deg,#9a6b3f 0 40px,#8c5f36 40px 80px)", backgroundPositionX: -lead }}>
+        <div className="absolute inset-x-0 top-0 h-3" style={{ background: "repeating-linear-gradient(90deg,#fff 0 6px,#2f7a4e 6px 60px)", backgroundPositionX: -lead }} />
+        <div className="absolute inset-y-0 w-3 bg-[repeating-linear-gradient(#fff_0_8px,#000_8px_16px)]" style={{ left: `calc(75% + ${total - lead}px)` }} />
+        {HORSES.map(([name, , , c], i) => (
+          <div key={name} className="absolute h-20 w-24 drop-shadow-[0_5px_2px_rgba(0,0,0,.4)]" style={{ top: 14 + i * 76, scale: `${0.86 + i * 0.08}`, zIndex: i, left: `calc(75% - 6rem - ${lead - pos[i]!}px)` }}>
+            <Horse n={i + 1} className="w-full" run={busy} delay={i * 0.13} />
+            <span className="absolute -left-4 top-5 flex size-5 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ background: c }}>{i + 1}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-[10px] opacity-60">Animation : @green_screen1</p>
     </Panel>
   );
 }

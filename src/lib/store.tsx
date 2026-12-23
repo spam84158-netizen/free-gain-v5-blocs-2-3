@@ -50,7 +50,10 @@ type Ctx = State & {
   lose: (amount: number) => void;
   /** Va chercher les crédits validés par le serveur (dépôts, remboursements…) et les ajoute au solde. */
   collect: () => Promise<void>;
+  /** Action où le serveur modifie lui-même le solde (penalty) : on envoie d'abord nos changements, puis on reprend son état. */
+  serverAction: <T extends ServerState>(call: () => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>) => Promise<{ data: T; error: null } | { data: null; error: { message: string; code?: string } }>;
 };
+export type ServerState = { state: Record<string, unknown>; version: number };
 const C = createContext<Ctx | null>(null);
 /** Tant qu'aucune recharge n'est validée : aucun bonus, aucun tour gratuit, aucun pari. */
 export const hasRecharged = (x: Pick<State, "hasDeposit" | "deposited">) => x.hasDeposit || x.deposited > 0;
@@ -108,9 +111,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const lastJsonRef = useRef("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Vrai pendant qu'une action serveur modifie le solde : ni sauvegarde ni collecte en même temps. */
+  const serverRef = useRef(false);
+  /** Changements faits par l'application pendant ce temps-là : rejoués par-dessus l'état du serveur. */
+  const replayRef = useRef<((x: State) => State)[]>([]);
 
   /** Change l'état tout de suite (ref) et dans React : deux appels de suite voient le bon solde. */
-  const update = (fn: (x: State) => State) => { const next = fn(sRef.current); sRef.current = next; setS(next); };
+  const update = (fn: (x: State) => State) => { if (serverRef.current) replayRef.current.push(fn); const next = fn(sRef.current); sRef.current = next; setS(next); };
 
   const writeCache = () => {
     const uid = uidRef.current;
@@ -163,7 +170,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const { data, error } = await db.rpc("wallet_commit", { _state: snap, _expected: verRef.current, _applied: ids });
         if (uid !== uidRef.current) return;
         if (error) {
-          if (/conflict/i.test(error.message)) { savingRef.current = false; await resync(); return; }
+          // « unexplained balance » : le serveur refuse un solde que rien ne justifie, on reprend le sien.
+          if (/conflict|unexplained balance/i.test(error.message)) { savingRef.current = false; await resync(); return; }
           scheduleRetry();
           return;
         }
@@ -241,9 +249,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const collect = async () => {
     const uid = uidRef.current;
-    if (!uid || !readyRef.current) return;
+    if (!uid || !readyRef.current || serverRef.current) return;
     const { data, error } = await db.rpc("wallet_pending_credits");
-    if (error || !data || uid !== uidRef.current) return;
+    if (error || !data || uid !== uidRef.current || serverRef.current) return;
     const fresh = (data as ServerCredit[]).filter((c) => !seenRef.current.has(c.id));
     if (!fresh.length) return;
     fresh.forEach((c) => { seenRef.current.add(c.id); appliedRef.current.add(c.id); });
@@ -294,10 +302,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const serverAction: Ctx["serverAction"] = async <T extends ServerState>(call: () => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>) => {
+    const uid = uidRef.current;
+    const fail = (message: string) => ({ data: null, error: { message } });
+    if (!uid || !readyRef.current) return fail("not signed in");
+    if (serverRef.current) return fail("busy");
+    if (timerRef.current) clearTimeout(timerRef.current);
+    // Un changement fait à l'instant n'est peut-être pas encore noté « à envoyer » : on le note ici.
+    const local = JSON.stringify(persistable(sRef.current));
+    if (local !== lastJsonRef.current) { lastJsonRef.current = local; dirtyRef.current = true; }
+    // Tout ce qui attend (dont un crédit administrateur) doit être enregistré avant.
+    for (let i = 0, tries = 0; i < 80 && tries < 3 && (savingRef.current || dirtyRef.current); i++) {
+      if (savingRef.current) await new Promise((r) => setTimeout(r, 100)); else { tries++; await flush(); }
+    }
+    if (savingRef.current || dirtyRef.current) return fail("network");
+    serverRef.current = true; savingRef.current = true; replayRef.current = [];
+    try {
+      const { data, error } = await call();
+      if (uid !== uidRef.current) return fail("not signed in");
+      if (error || !data) {
+        // Réponse perdue en route : le serveur a peut-être déjà joué, on relit son solde.
+        if (!error?.code) void resync();
+        return { data: null, error: error ?? { message: "network" } };
+      }
+      const res = data as T;
+      adopt({ ...initial, ...(res.state as Partial<State>), ...readPrefs(), fx: sRef.current.fx }, Number(res.version), false);
+      const missed = replayRef.current;
+      serverRef.current = false; replayRef.current = [];
+      missed.forEach(update);
+      return { data: res, error: null };
+    } catch { void resync(); return fail("network"); }
+    finally { serverRef.current = false; savingRef.current = false; replayRef.current = []; }
+  };
+
   const api: Ctx = {
     ...s,
     ready,
     collect,
+    serverAction,
     set: (p) => update((x) => ({ ...x, ...p })),
     toggleSel: (sel) => update((x) => {
       const exists = x.slip.find((y) => y.id === sel.id);
